@@ -25,6 +25,8 @@ export interface SessionRecord {
   tokenHash: string;
   expiresAt: string;
   twoFactorVerified: boolean;
+  /** Last password / 2FA entry (WS-J1 "recent login" checks). */
+  authenticatedAt: string;
   impersonatorId: string | null;
   revokedAt: string | null;
   createdAt: string;

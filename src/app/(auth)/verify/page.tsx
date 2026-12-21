@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { resendVerificationAction, verifyEmailAction } from "../actions";
+import { AuthCard, ErrorNote, Field, InfoNote, btnCls, one } from "../ui";
+
+export const metadata = { title: "Verify your email – Uniplanr", robots: { index: false } };
+
+/** The emailed link opens this page; verification is a POST (button) so mail scanners that prefetch links cannot consume the token. */
+export default async function VerifyPage({ searchParams }: PageProps<"/verify">) {
+  const q = await searchParams;
+  const token = one(q.token);
+  return (
+    <AuthCard title="Verify your email">
+      <ErrorNote message={one(q.error)} />
+      {one(q.done) ? <InfoNote>Your email is verified. <Link className="underline" href="/">Continue</Link></InfoNote> : null}
+      {one(q.sent) ? <InfoNote>Check your inbox for the verification link.</InfoNote> : null}
+      {token ? (
+        <form action={verifyEmailAction}>
+          <input type="hidden" name="token" value={token} />
+          <button className={btnCls} type="submit">Confirm my email</button>
+        </form>
+      ) : (
+        <form action={resendVerificationAction} className="space-y-4">
+          <Field label="Send the link again to" name="email" type="email" autoComplete="email" />
+          <button className={btnCls} type="submit">Resend</button>
+        </form>
+      )}
+    </AuthCard>
+  );
+}

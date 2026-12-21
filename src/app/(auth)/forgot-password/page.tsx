@@ -1,0 +1,19 @@
+import { forgotPasswordAction } from "../actions";
+import { AuthCard, BotWidget, ErrorNote, Field, InfoNote, btnCls, one } from "../ui";
+
+export const metadata = { title: "Reset your password – Uniplanr" };
+
+export default async function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-password">) {
+  const q = await searchParams;
+  return (
+    <AuthCard title="Reset your password" intro="We will email you a link that works for one hour.">
+      <ErrorNote message={one(q.error)} />
+      {one(q.sent) ? <InfoNote>If that address has an account, a reset link is on its way.</InfoNote> : null}
+      <form action={forgotPasswordAction} className="space-y-4">
+        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <BotWidget />
+        <button className={btnCls} type="submit">Send reset link</button>
+      </form>
+    </AuthCard>
+  );
+}

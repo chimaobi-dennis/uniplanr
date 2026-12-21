@@ -23,7 +23,7 @@ export function createAccountsFake(opts: { signedIn?: boolean; roles?: Array<"st
       twoFactorSecret: null, twoFactorEnabledAt: null, lastLoginAt: null, createdAt: "2026-01-01T00:00:00Z",
     });
     void store.sessions.save({
-      id: "sess_1", userId: "user_1", tokenHash: hashToken(token), expiresAt: "2099-01-01T00:00:00Z", twoFactorVerified: true,
+      id: "sess_1", userId: "user_1", tokenHash: hashToken(token), expiresAt: "2099-01-01T00:00:00Z", twoFactorVerified: true, authenticatedAt: "2026-01-01T00:00:00Z",
       impersonatorId: null, revokedAt: null, createdAt: "2026-01-01T00:00:00Z",
     });
     void store.profiles.put("u:user_1", fixtureProfile);

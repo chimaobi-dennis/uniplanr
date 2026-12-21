@@ -22,7 +22,19 @@ export interface AccountsDeps {
   baseUrl?: string;
   clock?: () => Date;
   participants?: DataParticipant[];
+  /** Shared across per-request instances (real.ts). Hooks registered by other modules live here. */
+  registry?: AccountsRegistry;
 }
+
+export interface AuditEntryInput { actorId: string; action: string; target: { type: string; id: string }; before?: unknown; after?: unknown; reason?: string; ip?: string }
+export interface AccountsRegistry {
+  participants: DataParticipant[];
+  /** WS-J1's can(): when set, accounts asks it instead of its own default role map. */
+  can?: (actor: Actor, permission: Permission) => boolean | Promise<boolean>;
+  /** WS-J1's audit writer: when set, accounts writes audit rows through it. */
+  audit?: (entry: AuditEntryInput) => Promise<unknown>;
+}
+export const createRegistry = (): AccountsRegistry => ({ participants: [] });
 
 const DAY = 86_400_000, MIN = 60_000;
 export const TTL = {
@@ -33,9 +45,11 @@ export const TTL = {
 
 const E2E_ROLES: Role[] = ["student", "advisor", "support", "content_editor", "catalog_manager", "admin", "owner"];
 
-export function createAccountsService(deps: AccountsDeps): AccountsApi & { registerParticipant(p: DataParticipant): void } {
+export function createAccountsService(deps: AccountsDeps): AccountsApi {
   const { store, ctx, mailer, sms, bot, limiter } = deps;
-  const participants = [...(deps.participants ?? [])];
+  const registry = deps.registry ?? createRegistry();
+  const participants = registry.participants;
+  for (const p of deps.participants ?? []) participants.push(p);
   const clock = deps.clock ?? (() => new Date());
   const nowIso = () => clock().toISOString();
   const baseUrl = deps.baseUrl ?? process.env.APP_URL ?? "http://localhost:3000";
@@ -45,6 +59,11 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
   const expired = (iso: string) => new Date(iso).getTime() <= clock().getTime();
 
   async function audit(actorId: string | null, action: string, target: { type: string; id: string }, detail?: Record<string, unknown>) {
+    if (registry.audit && actorId) {
+      const { before, after, reason, ...rest } = detail ?? {};
+      await registry.audit({ actorId, action, target, before, after, reason: typeof reason === "string" ? reason : undefined, ...(Object.keys(rest).length ? { after: { ...(after as object | undefined), ...rest } } : {}) });
+      return;
+    }
     await store.audit.append({ id: newId("aud"), actorId, action, target, at: nowIso(), detail });
   }
   async function guardBot(token: string | undefined) {
@@ -75,7 +94,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
     return { id: rec.id, userId: user.id, anonymousId: null, roles: user.roles, twoFactorVerified: rec.twoFactorVerified, expiresAt: rec.expiresAt };
   }
   async function e2eSession(): Promise<{ session: Session; subject: AccessSubject } | null> {
-    if (process.env.E2E_AUTH !== "1" || process.env.NODE_ENV === "production") return null;
+    if (!["1", "true"].includes(process.env.E2E_AUTH ?? "") || process.env.NODE_ENV === "production") return null;
     const v = await ctx.get(E2E_COOKIE);
     if (!v || !E2E_ROLES.includes(v as Role)) return null;
     const role = v as Role;
@@ -83,7 +102,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
     const userId = `e2e_${role}`;
     return {
       session: { id: `e2e_sess_${role}`, userId, anonymousId: null, roles, twoFactorVerified: true, expiresAt: addMs(TTL.staff) },
-      subject: { userId, roles, permissions: permissionsFor(roles), twoFactorVerified: true, emailVerified: true },
+      subject: { userId, roles, permissions: permissionsFor(roles), twoFactorVerified: true, emailVerified: true, authenticatedAt: nowIso() },
     };
   }
   async function current(): Promise<{ rec: SessionRecord; user: UserRecord } | null> {
@@ -106,7 +125,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
     const ttl = opts.ttl ?? (staff ? TTL.staff : TTL.student);
     const token = newToken();
     const rec: SessionRecord = {
-      id: newId("ses"), userId: user.id, tokenHash: hashToken(token), expiresAt: addMs(ttl), createdAt: nowIso(),
+      id: newId("ses"), userId: user.id, tokenHash: hashToken(token), expiresAt: addMs(ttl), createdAt: nowIso(), authenticatedAt: nowIso(),
       twoFactorVerified: opts.twoFactorVerified ?? !staff, impersonatorId: opts.impersonatorId ?? null, revokedAt: null,
     };
     await store.sessions.save(rec);
@@ -153,18 +172,25 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
     if (!c) throw new AppError("unauthenticated", "Sign in required");
     return c;
   }
+  /** Permission check: WS-J1's can() when registered, otherwise the default role map. */
+  async function may(user: { id: string; roles: Role[] }, perm: Permission): Promise<boolean> {
+    if (registry.can) return registry.can({ userId: user.id, anonymousId: null, roles: user.roles }, perm);
+    return hasPermission(user.roles, perm);
+  }
   const notImpersonating = (rec: SessionRecord) => {
     if (rec.impersonatorId) throw new AppError("forbidden", "Not allowed while impersonating");
   };
   async function selfOrPermission(userId: string, perm: Permission) {
     const c = await requireSessionUser();
     if (c.user.id === userId) { notImpersonating(c.rec); return c; }
-    if (!hasPermission(c.user.roles, perm) || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
+    if (!(await may(c.user, perm)) || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
     return c;
   }
 
-  const api: AccountsApi & { registerParticipant(p: DataParticipant): void } = {
+  const api: AccountsApi = {
     registerParticipant(p) { if (!participants.some((x) => x.name === p.name)) participants.push(p); },
+    setPermissionChecker(fn) { registry.can = fn; },
+    setAuditWriter(fn) { registry.audit = fn; },
 
     async getSession() {
       const e = await e2eSession();
@@ -211,7 +237,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
       if (!c) return null;
       return {
         userId: c.user.id, roles: c.user.roles, permissions: permissionsFor(c.user.roles), twoFactorVerified: c.rec.twoFactorVerified,
-        emailVerified: !!c.user.emailVerifiedAt, ...(c.rec.impersonatorId ? { impersonatedBy: c.rec.impersonatorId } : {}),
+        emailVerified: !!c.user.emailVerifiedAt, authenticatedAt: c.rec.authenticatedAt, ...(c.rec.impersonatorId ? { impersonatedBy: c.rec.impersonatorId } : {}),
       };
     },
     async startAnonymousSession() {
@@ -388,7 +414,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
     async createInvite({ email, roles, name }) {
       const c = await requireSessionUser();
       notImpersonating(c.rec);
-      if (!hasPermission(c.user.roles, "users.invite") || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
+      if (!(await may(c.user, "users.invite")) || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
       assertGrantable(c.user.roles, roles);
       const e = lc(email);
       if (await store.users.byEmail(e)) throw new AppError("conflict", "A user with this email already exists");
@@ -458,7 +484,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
         throw new AppError("unauthenticated", "Incorrect code");
       }
       await limiter.reset(`twoFactor:${c.user.id}`);
-      c.rec.twoFactorVerified = true;
+      c.rec.twoFactorVerified = true; c.rec.authenticatedAt = nowIso();
       await store.sessions.save(c.rec);
       const guest = await currentGuest();
       if (guest) await claim(guest.id, c.user.id);
@@ -467,7 +493,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
     async startImpersonation({ targetUserId, reason, ttlMinutes }) {
       const c = await requireSessionUser();
       notImpersonating(c.rec);
-      if (!hasPermission(c.user.roles, "users.impersonate") || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
+      if (!(await may(c.user, "users.impersonate")) || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
       if (!reason.trim()) throw new AppError("validation_failed", "A reason is required");
       if (targetUserId === c.user.id) throw new AppError("validation_failed", "Cannot impersonate yourself");
       const target = await store.users.byId(targetUserId);
@@ -494,7 +520,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi & { regis
     },
     async forceLogout(targetUserId, reason) {
       const c = await requireSessionUser();
-      if (!hasPermission(c.user.roles, "users.force_logout") || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
+      if (!(await may(c.user, "users.force_logout")) || !c.rec.twoFactorVerified) throw new AppError("forbidden", "Not allowed");
       await store.sessions.revokeForUser(targetUserId);
       await audit(c.user.id, "users.force_logout", { type: "user", id: targetUserId }, { reason });
     },

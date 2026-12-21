@@ -1,3 +1,4 @@
+import type { DataParticipant } from "./types";
 import type { Actor, ConsentRecord, Permission, ProfilePatch, Role, Session, StudentProfile } from "@/contracts";
 
 /** What `can()` (WS-J1) needs about the caller. Always derived from the session, never from request input. */
@@ -7,6 +8,8 @@ export interface AccessSubject {
   permissions: Permission[];
   twoFactorVerified: boolean;
   emailVerified: boolean;
+  /** ISO time of the last password / 2FA entry in this session (for "recent login" rules). */
+  authenticatedAt: string;
   impersonatedBy?: string;
 }
 
@@ -20,6 +23,14 @@ export interface LoginInput { email: string; password: string; botToken?: string
 
 /** Public surface of the accounts module (the cookie-aware server API). Wire types only; no framework objects. */
 export interface AccountsApi {
+  // ---- hooks other modules register (idempotent by name) --------------------------------------------
+  /** Chat, billing, documents... register what claim/export/delete must touch. */
+  registerParticipant(p: DataParticipant): void;
+  /** WS-J1: route permission checks through can(). Without it accounts uses its default role map. */
+  setPermissionChecker(fn: (actor: Actor, permission: Permission) => boolean | Promise<boolean>): void;
+  /** WS-J1: write audit rows through the hash-chained writer. */
+  setAuditWriter(fn: (e: { actorId: string; action: string; target: { type: string; id: string }; before?: unknown; after?: unknown; reason?: string; ip?: string }) => Promise<unknown>): void;
+
   // ---- sessions --------------------------------------------------------------------------------
   getSession(): Promise<Session | null>;
   /** Throws AppError("unauthenticated") when there is no signed-in user. */
