@@ -22,3 +22,6 @@
 - WS-B: `requireActor()` is used when present (chat falls back to getSession/startAnonymousSession).
 - WS-C: chat components import path; WS-J: support settings (hours, WhatsApp, email) -> `ChatConfig.support`.
 - WS-0: add `evals/chat` ownership OK; consider adding chat events (`notice`, `error`) to contracts.
+
+## Integration TODO (from WS-M, branch claude/documents-ea540f)
+Adapt `tools.ts` startDocument/draftDocument when documents merges: pass userId first to buildContext/interview/draft/revise; questions are `{id,text}[]`; map AppError `entitlement_required` (use `.upgrade`), `budget_exhausted`, `ai_disabled` to tool results; for `aiAssistance: restricted` send the student to `documentStartHref(target, docType)` before starting. Chat never consumes slots.
