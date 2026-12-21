@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- provider JSON is untyped; only whitelisted fields are read after signature verification */
 import {
   ProviderError, SignatureError,
   type CheckoutInput, type HttpFn, type NormalizedEvent, type PaymentOrder, type PaymentProvider, type ProviderCredentials, type ProviderTxn,

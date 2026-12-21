@@ -126,7 +126,8 @@ export class BillingService {
    * crosses the line completes; the next check degrades to knowledge-base and
    * template answers. The upgrade offer is returned once per budget period.
    */
-  async checkBudget(userId: string, _estimateMicroUsd = 0): Promise<BudgetCheck> {
+  async checkBudget(userId: string, estimateMicroUsd = 0): Promise<BudgetCheck> {
+    void estimateMicroUsd; // by design only an already-exhausted budget blocks a call
     const e = await this.getEntitlements(userId);
     if (e.aiAccessMode === "open" || !e.aiBudget.exhausted) {
       return { allowed: true, degrade: false, upgradeOffer: null };
