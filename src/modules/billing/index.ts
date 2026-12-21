@@ -34,3 +34,5 @@ export { fetchHttp } from "./payments/util";
 export { createBudgetPort } from "./budget-port";
 export type { BudgetPort, GatewayUsage } from "./budget-port";
 export { BillingAdmin } from "./admin";
+export { createBillingParticipant } from "./participant";
+export type { BillingDataParticipant } from "./participant";
