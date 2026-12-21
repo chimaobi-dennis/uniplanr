@@ -10,6 +10,8 @@
 
 **Guide engine:** step templates with parameters, four tracks (Admission, Scholarships, Visa/Residence permit, Pre-arrival); **Admission, Visa and Pre-arrival are generated for everyone; the Scholarships track is generated only when `Entitlements.features.scholarshipMatching` is on** (Free users see its existence and the teaser count, not the steps), conditional steps by profile (for example non-EU tuition, language test missing), due dates computed backwards from programme/portal deadlines, programme-specific overrides (legacy `appSteps` and `appPortal` JSON map into this), progress and percent complete, re-planning when deadlines or requirements change.
 
+**Document steps:** each required document in a programme's plan is a step that links to the writing space (`documents`) and is marked ready when the student exports it. Knowledge entries include "what Swedish universities look for in an SOP/CV/motivation letter", each with sources.
+
 **Rules from the legacy guide:** steps are actionable, link to official pages, the student does the action outside Uniplanr and returns to mark done; copy never implies Uniplanr submits or collects fees for the university.
 
 **Targets:** T3 (every published programme yields a complete dated plan); T4 support (≥ 95% of chat answers cite an entry); tests for date computation (time zones, round boundaries); templates and KB are content files reviewed by the owner.

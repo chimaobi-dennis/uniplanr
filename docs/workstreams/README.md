@@ -16,8 +16,8 @@ Start every agent with: `docs/REBUILD_PLAN.md` + its own brief here. One agent p
 | [WS-I Student workspace](WS-I-student.md) | 2 |
 | [WS-J Admin console](WS-J-admin.md) | 2 |
 | [WS-K Notifications](WS-K-notifications.md) | 2 |
-| [WS-L Billing and premium](WS-L-billing.md) | 2 |
-| [WS-M Documents and AI drafting](WS-M-documents.md) | 2 |
+| [WS-L Billing, plans, entitlements](WS-L-billing.md) | 2 |
+| [WS-M Documents and AI writing from programme context](WS-M-documents.md) | 2 |
 | [WS-Q QA, evals, security](WS-Q-qa.md) | 1–3 |
 
 ## Brief template (for new workstreams)
