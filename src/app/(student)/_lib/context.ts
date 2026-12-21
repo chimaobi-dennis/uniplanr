@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { AppError, type Entitlements, type Guide, type StudentProfile, type Actor, type ProgramEditionView } from "@/contracts";
 import { getAccounts } from "@/modules/accounts";
 import { getBilling } from "@/modules/billing";
@@ -27,6 +28,7 @@ export function applyOverlay(guide: Guide, programs = programsOverride(guide.use
 }
 
 export async function requireStudent(next = "/dashboard"): Promise<{ userId: string; actor: StudentContext["actor"] }> {
+  await connection(); // request-time data: never prerender
   try {
     const actor = await getAccounts().requireUser();
     return { userId: actor.userId, actor };

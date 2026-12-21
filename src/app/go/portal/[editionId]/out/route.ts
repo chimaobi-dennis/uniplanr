@@ -5,8 +5,6 @@ import { logPortalClick } from "@/app/(student)/_lib/store";
 import { buildClickEntry, isPortalUrl } from "../../../_lib/handoff";
 import { resolveHandoff } from "../../../_lib/resolve";
 
-export const dynamic = "force-dynamic";
-
 /** Logs the click (ids only), then redirects to the generated portal URL. Falls back to portal search by code. */
 export async function GET(request: NextRequest, ctx: RouteContext<"/go/portal/[editionId]/out">) {
   const { editionId } = await ctx.params;

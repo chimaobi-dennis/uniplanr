@@ -1,13 +1,19 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AppError } from "@/contracts";
 import { getAccounts } from "@/modules/accounts";
 import { resolveHandoff } from "../../_lib/resolve";
 
 export const metadata = { title: "Add to your application · Uniplanr", robots: { index: false } };
-export const dynamic = "force-dynamic";
 
-export default async function PortalHandoffPage({ params, searchParams }: PageProps<"/go/portal/[editionId]">) {
+export default function PortalHandoffPage(props: PageProps<"/go/portal/[editionId]">) {
+  return <Suspense fallback={<p className="p-6 text-sm" role="status">Checking the portal link…</p>}><Handoff {...props} /></Suspense>;
+}
+
+async function Handoff({ params, searchParams }: PageProps<"/go/portal/[editionId]">) {
+  await connection();
   const { editionId } = await params;
   const sp = await searchParams;
   try { await getAccounts().requireUser(); } catch (e) {
