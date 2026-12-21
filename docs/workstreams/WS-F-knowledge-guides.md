@@ -12,6 +12,8 @@
 
 **Portal steps:** the "add programmes to your application" step is generated per chosen edition with the portal link, the portal's programme limit, round dates, and a confirm action; step text comes from knowledge entries (portal login, basket, fee, document upload) with sources.
 
+**Scholarship sub-plans:** generate from `ScholarshipRequirements`: apply step with link, one step per required document/essay/reference, deadlines from the scholarship (or relative to admission), dependency steps ("confirm admission status"), shown in the Scholarships track and on the timeline; only when the plan's entitlements include scholarship matching.
+
 **Document steps:** each required document in a programme's plan is a step that links to the writing space (`documents`) and is marked ready when the student exports it. Knowledge entries include "what Swedish universities look for in an SOP/CV/motivation letter", each with sources.
 
 **Rules from the legacy guide:** steps are actionable, link to official pages, the student does the action outside Uniplanr and returns to mark done; copy never implies Uniplanr submits or collects fees for the university.

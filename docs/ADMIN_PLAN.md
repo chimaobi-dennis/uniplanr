@@ -123,6 +123,34 @@ Scholarships follow the same stable-identity-plus-cycle model as programmes: `sc
 
 **Student-facing effect:** programme pages show "Scholarships you may be eligible for"; the **Funding (Pro) plan** unlocks details and the scholarship track in the plan; Free sees the honest count only.
 
+### 2.3b Scholarship application requirements (so each scholarship becomes a real plan)
+
+Knowing a scholarship *exists and fits* is not enough: students need to know **how to apply for it**. Each `scholarship_edition` therefore carries a typed **requirements record**, built the same way as programme requirements (fetch, extract with quotes, validate, review, publish).
+
+**Sources fetched per scholarship edition:** the funder's official scholarship page, its application guidelines/FAQ, linked PDFs (guidelines, forms, templates), and the university's scholarship page when it is a university scheme. Each is stored as a `scholarship_source` with URL, content hash and fetch time.
+
+**Typed record (`ScholarshipRequirements`):**
+| Field | Meaning |
+|---|---|
+| `application_mode` | `separate_application` (own form/portal, often after admission applications) · `automatic_with_admission` (considered when you apply to the programme) · `nomination_by_university` · `unknown` |
+| `apply_url` / portal | where the student applies; whether it needs an account there |
+| `eligibility_criteria` | typed (nationality/country lists, level, programme list link, minimum GPA/language, work experience, age, other), each with a source quote |
+| `documents[]` | type, required/optional, language, word/page limit, format, official template or form URL, who must sign, AI-assistance policy if stated |
+| `essay_prompts[]` | the **actual question text**, word limit, evaluation emphasis |
+| `references` | number of recommendation letters, who may write them, how submitted |
+| `selection_criteria[]` | what is assessed and weights if published |
+| `deadlines` | submission deadline(s), relation to the programme admission deadline (for example "after receiving admission" or a fixed date), notification date, acceptance deadline |
+| `award` | amount/coverage (tuition, living, travel), duration, conditions, obligations (return/leadership network/etc.) |
+| `renewal / reporting` | if any |
+
+Fields that cannot be read confidently are stored as `unknown` with a flag, **never guessed**; unparseable documents go to review. Extraction uses `scholarship.extract` (structured output with quotes; small model first, stronger on low confidence), validation catches impossible dates and missing apply URL, and an admin reviews the diff before publish. Year-to-year: *copy to next cycle* marks every time-sensitive field `needs verification` and re-fetches (same roll-forward logic as programmes). A staleness board lists scholarships with unverified requirements near their deadline.
+
+**How the requirements are used**
+1. **Plan:** when a student has a scholarship in their plan, the Scholarships track gets a **scholarship application sub-plan** generated from the record: one step per document/essay/reference, the apply step with link, and due dates computed from the scholarship's own deadline (or from admission date when it depends on it), plus the "check your admission status first" dependency where required. Programme-specific and scholarship-specific steps are separate and both show on the deadline timeline.
+2. **Writing documents with Uniplanr:** every scholarship `documents[]` and `essay_prompts[]` item gets a **"Write with Uniplanr"** entry (see REBUILD_PLAN §4.2). The context pack uses the scholarship's own prompt, limits, selection criteria and funder values, plus the programme the student is applying to and the student's profile and story bank.
+3. **Eligibility:** typed criteria feed the matching engine (T12).
+4. **Reminders:** scholarship deadlines flow into email/in-app and SMS reminders (Pro/Premium) like any other deadline.
+
 ### 2.4 Ingestion sources (WS-D)
 Central portal search results (legacy flow: paste HTML / upload JSON stays as a **manual fallback**), per-university pages, programme pages (AI extraction with quotes), and CSV/JSON upload. All feed the same review queue. Each source has a health status and a run history.
 
@@ -195,6 +223,7 @@ Site settings (name, logos, legal documents, maintenance mode, feature flags), e
 | A11 | AI assistance in roll-forward: anomaly flags catch ≥ 95% of seeded bad changes (fee spike, earlier deadline, removed requirement) on a test set; **0 AI-only publishes**; `ingest.match` agrees with expert labels ≥ 95% on ambiguous pairs, and every `same`/`unsure` verdict carries its evidence; cost preview shown before a run and per-run cap enforced | 
 | A12 | Portal hand-off: for every open edition, the generated add-to-basket and search URLs match the portal's format; link-health job detects a removed/renamed code; redirect logs clicks, never puts personal data in the URL, and falls back to search when the code fails; period ids/codes come from the `admission_period` table only |
 | A13 | Scholarships: SI PDF → matched links with ≥ 98% of rows either matched or explicitly queued (none dropped); diff vs previous year shown; every programme link has a source; dedupe merges one scholarship across programmes; no scholarship published without review |
+| A14 | Scholarship requirements: for the launch set of scholarships, every published edition has `application_mode`, apply URL, deadlines, document list and essay prompts with source quotes (or explicit `unknown` flags); ≥ 95% field accuracy on a labelled sample; each requirement item becomes a plan step with a due date and a "Write with Uniplanr" entry where it is a document | 
 | A5 | Catalogue freshness: dashboard shows stale editions; no published edition with unverified deadline fields within 30 days of its deadline |
 | A6 | User management: server-paginated list < 500 ms for 100k users; bulk export, segment message and advisor assignment work with dry-run |
 | A7 | Impersonation: time-boxed, banner, logged, blocked for owners and for payment actions |
