@@ -55,3 +55,15 @@ describe("resource rules", () => {
     expect(await can(actor("owner", "own_1"), "roles.assign", { type: "user", id: "own_1" })).toBe(false);
   });
 });
+
+describe("isAssigned (public)", () => {
+  it("is true only for the currently assigned advisor", async () => {
+    const { isAssigned } = await import("../index");
+    const rt = createAdminRuntime({ users: 60 });
+    const { resetAdminRuntime } = await import("../runtime");
+    resetAdminRuntime(rt);
+    const a = rt.state.assignments[0]!;
+    expect(await isAssigned(a.studentId, a.advisorId)).toBe(true);
+    expect(await isAssigned(a.studentId, "adv_nobody")).toBe(false);
+  });
+});

@@ -19,3 +19,8 @@ export type { AdminRuntime } from "./runtime";
 export * from "./types";
 export { EXPORT_COLUMNS } from "./services/users";
 export { renderTemplate, extractVars } from "./services/comms";
+
+/** For other modules (documents advisor sharing): is `advisorId` the currently assigned advisor of `studentId`? */
+export async function isAssigned(studentId: string, advisorId: string): Promise<boolean> {
+  return getAdminRuntime().facts.isAssigned(advisorId, studentId);
+}
