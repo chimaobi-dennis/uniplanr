@@ -1,11 +1,22 @@
 # WS-J Admin console
 
-**Mission:** let a small team run the catalogue, content and users with confidence.
+**Mission:** let a small team run the catalogue, students, content, plans and AI settings with confidence. **Full spec: `docs/ADMIN_PLAN.md`** (read it first; it covers what the legacy admin did, the screens, the yearly roll-forward, RBAC and the security rules).
 
-**Owns:** `src/app/(admin)/**`, `src/modules/admin/**`.
+**Owns:** `src/app/(admin)/**`, `src/modules/admin/**` (RBAC/`can()`, audit writer, admin-only services).
 
-**Consumes:** `ingestion`, `catalog`, `knowledge`, `guides` (templates), `accounts`, `billing`, `notifications`. **Provides:** pages and admin-only services.
+**Consumes:** `ingestion`, `catalog`, `knowledge`, `guides` (templates), `accounts`, `billing`, `notifications`, `documents`, `ai`. **Provides:** the admin UI and `can(user, permission, resource)`, `audit.record(...)`.
 
-**Deliverables:** ingestion dashboard (sources, runs, failures, costs) and **review queue** UI (source vs extracted, field accept/edit, publish with diff); programme and university CRUD; knowledge base editor with `last_verified` and stale flags; step-template editor; user management (roles, advisor assignment, impersonation with audit); chat monitoring (anonymised transcripts, eval failures, cost); email template/settings; audit log viewer. Role checks from session only.
+**Wave 1 (early, others need it):** admin shell and layout (with WS-C), **RBAC and `can()`**, **append-only audit log**, 2FA gating (with WS-B), admin route guard, dashboard skeleton with real metrics hooks. Ship the fakes so other workstreams can register their admin screens.
 
-**Targets:** T5 workflow end to end; every admin write is audit-logged; admin 2FA enforced; no admin API takes a user id in the URL as authority; e2e: ingest → review → publish → appears on public page.
+**Wave 2 deliverables (in this build order):**
+1. AI console (providers, models, task routes, fallbacks, test-before-activate, spend, kill switches), on `ai` services (WS-N).
+2. Knowledge base editor and step-template editor with previews.
+3. Catalogue: universities, programmes and **editions**, typed requirements editor, ingestion dashboard and **review queue with field-level diff**, **roll-forward wizard**, staleness board, duplicate merge, bulk actions and CSV/JSON import with dry run.
+4. Users and students: server-paginated list and filters, detail tabs, impersonation (logged, time-boxed), GDPR export/delete queue, bulk export and segment messaging; **advisor workspace** (assignment, review documents, notes into the plan).
+5. Plans, coupons, payments and refunds; email/SMS console (templates, rules, queue, logs); blog/content; system pages (audit viewer, jobs, feature flags, settings).
+
+**Targets:** A1–A10 (ADMIN_PLAN §6), T5, E9; every admin route and server action calls `can()`; authority comes from the session only (never a user id in the URL or body); every write and sensitive read audited; e2e: ingest → review → publish → appears publicly, and roll-forward on a seeded catalogue.
+
+**Out of scope:** the underlying services (each module owns its own logic; WS-J only composes them), student-facing UI.
+
+**Legacy reference:** `legacy/resources/js/react-dashboard/src/pages/admin/*`, `legacy/app/Http/Controllers/Api/ApplicationController.php`, `AdminEmailController.php`, `DataManagementController.php`. **Do not port** its authorization model (admin id in URL, unprotected endpoints) or any debug/db-info routes.

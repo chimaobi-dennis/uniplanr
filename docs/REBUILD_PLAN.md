@@ -65,6 +65,10 @@ Rules, enforced by lint (`eslint-plugin-boundaries`) and CI:
 5. All external calls (LLM, scraping, email, SMS, Stripe) go through an adapter with a fake for tests.
 6. **No module calls an LLM provider or names a model.** Modules call `ai.run(task, input)` with a *task key*; the gateway decides the model (see §3.1).
 
+### 3.0 Admin
+
+The admin console is specified in **`docs/ADMIN_PLAN.md`**: programme **editions** (a programme keeps its identity while the code, deadlines and fees change every admission round) with a yearly roll-forward wizard and diff review, user/student management, advisor workspace, knowledge and step-template editors, plans/coupons/payments, email/SMS console, AI console, RBAC, audit log. Its targets are A1–A10 and count toward launch.
+
 ### 3.1 AI gateway: providers, models, tasks, fallbacks (admin-managed)
 
 The owner uses **Anthropic directly and OpenRouter**, and wants admins to add models and assign them to tasks, with fallbacks, without a deploy. So models are **data**, not code.
@@ -163,7 +167,7 @@ The flagship use of AI after matching. A student never starts from a blank page 
 
 ## 5. Data strategy
 
-- **App schema v2 (new, clean):** about 25 core tables, designed in WS-A: `user`, `student_profile`, `university`, `program`, `program_requirement`, `program_intake`, `program_source` (provenance and hash for change detection), `match_result`, `guide`, `guide_step`, `step_template`, `knowledge_entry`, `document`, `document_version`, `conversation`, `message`, `notification`, `subscription`, `advisor_assignment`, `ingestion_job`, `ingestion_review_item`, `audit_log`, …
+- **App schema v2 (new, clean):** about 25 core tables, designed in WS-A: `user`, `student_profile`, `university`, `program` (stable identity), `program_edition` (per admission round: code, year, intake, status, deadlines, fees; see ADMIN_PLAN §2), `program_code_history`, `program_requirement`, `program_source` (provenance and hash for change detection), `match_result`, `guide`, `guide_step`, `step_template`, `knowledge_entry`, `document`, `document_version`, `conversation`, `message`, `notification`, `subscription`, `advisor_assignment`, `ingestion_job`, `ingestion_review_item`, `audit_log`, `role`/`permission`/`user_role`, `ai_provider`/`ai_model`/`ai_route`/`ai_usage`, `coupon`, `email_template`, `email_rule`, …
 - **The current 73-model `prisma/schema.prisma` is a legacy mirror** used only to read the old MySQL dump. WS-A writes an **ETL** (legacy → v2) with row-count and checksum reports. It is idempotent and rehearsed on staging.
 - Legacy columns were partly inferred (migrations have gaps, for example `documents` is never created). **Blocker for ETL:** a schema-only `mysqldump --no-data` from production.
 - Programme requirements move from free-text/JSON blobs to a **typed requirements model** (the heart of the eligibility engine).
@@ -205,6 +209,7 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | E7 | Observability: Sentry, structured logs without PII, LLM cost and latency per conversation, admin cost dashboard |
 | E8 | Cost guardrails and unit economics: per-conversation and monthly per-user token budgets, caching, model tiering; dashboard of AI cost per plan and per active user; the **free-tier AI cost per activated student** and the **gross margin per paid plan** have owner-set limits (set after a pilot) with alerts when breached |
 | E9 | AI gateway: no module imports a provider SDK or a model ID (lint rule); every LLM call goes through `ai.run(taskKey)`; fallback and circuit-breaker tests with a fake provider; a model disabled in admin stops being used within 60 s; route changes are audited and reversible | 
+| E10 | Admin security: every admin route/action behind `can()`; audit log complete; admin 2FA; see ADMIN_PLAN §4 and targets A1–A10 | 
 
 ## 7. Work breakdown (workstreams)
 
@@ -222,7 +227,7 @@ Detailed briefs live in `docs/workstreams/`. Each brief states what the agent **
 | WS-G | Chat agent | `src/modules/chat`, `src/app/(chat)` | 1–2 |
 | WS-H | Public catalogue pages | `src/app/(catalog)` | 2 |
 | WS-I | Student workspace | `src/app/(student)` | 2 |
-| WS-J | Admin console | `src/app/(admin)`, `src/modules/admin` | 2 |
+| WS-J | Admin console (see `ADMIN_PLAN.md`) | `src/app/(admin)`, `src/modules/admin` | 1 (shell, RBAC, audit) → 2 |
 | WS-K | Notifications and reminders | `src/modules/notifications` | 2 |
 | WS-L | Billing, plans, entitlements and advisor | `src/modules/billing` | 1 (entitlements) → 2 |
 | WS-M | Documents and AI drafting | `src/modules/documents` | 2 |

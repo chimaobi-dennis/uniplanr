@@ -1,0 +1,136 @@
+# Admin console plan
+
+Companion to `REBUILD_PLAN.md`. Built by WS-J on services from the other modules. Based on a scan of the legacy admin (React pages under `legacy/resources/js/react-dashboard/src/pages/admin/*`, API in `legacy/app/Http/Controllers/Api/ApplicationController.php` and `AdminEmailController.php`, scraping in `DataManagementController.php`).
+
+## 1. What the legacy admin does today (keep, fix, or drop)
+
+| Area | Legacy | Verdict |
+|---|---|---|
+| Dashboard | Counts of students/programmes/payments, 31-day sparkline, recent activity; growth figure hardcoded | **Rebuild** with real metrics (§3.1) |
+| Users/students | Search, filter by role/status, edit almost every field incl. subscription, credits, student profile; no bulk ops, no export, no impersonation, no delete | **Rebuild** (§3.2) |
+| Applications / case officers | Assign officer, officer edits applications, marks programme submitted/fees paid/admitted, chat with student, "create account for student" with emailed plaintext password | **Rebuild as advisor workspace** (§3.3); drop the plaintext password |
+| Programmes | Big CRUD modal with ~70 fields; unlabelled `status`; no year/intake concept | **Rebuild with editions** (§2) |
+| Universities, file manager | Livewire pages only; React sidebar links are dead | **Rebuild** (§3.4) |
+| Study destinations, steps | Per-country application portal, application/visa/scholarship steps, max programmes, application period | **Merge into knowledge base + step templates** (WS-F), edited from admin (§3.6) |
+| Plans, fees, coupons, global settings | Subscription plans (JSON features), fee breakdown, AI-access toggle, promo tasks and coupons | **Replace with** plan/entitlement config (WS-L) and coupons (§3.7) |
+| Email | Queue, templates, mailing lists, triggers, logs, Brevo settings | **Keep the idea**, rebuild on Inngest + Brevo (§3.8) |
+| Scraping / AI extraction | Paste HTML or JSON of search results, DOM parse, AI enrich per programme, upsert by code | **Replace with ingestion pipeline + review queue** (§2.3, WS-D) |
+| Blog, forum, messages | Blog CRUD without checks; no forum moderation; messages page is a stub | **Blog yes** (SEO), forum/moderation decide later (§3.9) |
+| Chatbot knowledge base | Table exists, seeded by an unauthenticated endpoint, no editor | **Rebuild as the knowledge base editor** (§3.5) |
+| Analytics | Visit/event tracking tables, public dashboard endpoint | **Use product analytics + our own funnel metrics** (§3.1) |
+| AI settings | None beyond a `model` request parameter that any client could set | **New: AI gateway console** (§3.10) |
+| Roles | `isAdmin` boolean and `role` string that can disagree | **New RBAC** (§4) |
+| Security | Admin API had no auth middleware; admin id passed in the URL; mail/blog/promo/settings endpoints unchecked; no audit log | **Never repeated** (§4) |
+
+## 2. Programmes: the yearly-change problem
+
+**The legacy gap:** programmes are identified by `course_code`, and the code changes every admission round. Saving upserts by code and overwrites in place, so a new year either creates a look-alike duplicate or silently overwrites last year's deadlines. There is no year/intake field, no archive, no diff, no bulk close.
+
+**The model: a programme has stable identity; each admission round is an edition.**
+
+```
+university 1──* programme (stable: slug, name, level, field, language, university)
+programme 1──* edition (one per admission round / intake)
+   edition: program_code (changes yearly), academic_year, intake_term, status,
+            deadlines (by round), tuition and fees, requirements (typed), documents,
+            portal links, source URLs + content hashes, verified_at, verified_by
+edition status: expected → open → closed → archived      (public lifecycle, mostly automatic)
+edition review: draft → in_review → published             (admin lifecycle)
+```
+
+- **Codes:** each edition stores its own `program_code`; `program_code_history` keeps old ones so a student's old link or an old code lookup still resolves.
+- **Student data points at an edition**, not at the bare programme, so a student's plan keeps the deadlines they were given; if the edition's deadline later changes, the guide re-plans and notifies (WS-F, WS-K).
+- **Public URLs are stable** (`/programs/<slug>`) and always show the current edition; older editions are visible as "previous round". Closed editions show "applications closed; next round expected <term>".
+
+### 2.1 Roll-forward wizard (the annual task)
+Admin picks a university or all, "Prepare 2027 intake":
+1. **Clone** each published edition into a `draft` edition for the new year, keeping the stable fields and marking time-sensitive fields (code, deadlines, tuition, language scores, document list) as **needs verification**.
+2. **Re-ingest:** the ingestion pipeline re-fetches each programme page / the central portal listing and proposes values with source quotes.
+3. **Match by identity, not by code:** new listings are matched to existing programmes by university + normalised name + level + language; confident matches become the new edition; ambiguous ones go to a "match or create new?" queue; unmatched old programmes are flagged "not listed this year (discontinued?)".
+4. **Diff review:** per programme, field-level diff against last year's edition (what changed: code, deadline, fee, requirements), accept/edit per field, then **publish**; bulk-accept for rows with only expected changes (date shift, new code).
+5. **Publish and propagate:** emits `edition.published`; students with a saved programme get "next round is open" and the nudge to start a new plan; sitemaps and caches refresh.
+6. Old edition auto-**closes** after its last deadline and **archives** after the cycle; nothing is deleted.
+
+### 2.2 Ongoing maintenance
+- **Staleness board:** editions not verified within N days, upcoming-deadline editions with unverified fields, and conflicting sources are highlighted; deadline-week monitoring re-checks the official pages more often.
+- **Change detection:** scheduled re-fetch; a content hash change creates a review item (never auto-publishes) and shows the diff.
+- **Bulk actions:** select editions, then set status, reassign university, re-run extraction on selected fields, export CSV/JSON, import corrections from a spreadsheet (validated, dry-run first, with an error report).
+- **Manual edit:** a clean form with the typed requirements editor (degree level, accepted fields, grade rules, language tests and minimums, prerequisite credits, documents with limits and AI-assistance rules, selection criteria). Every field shows its source and last verified date.
+- **Duplicates:** detection by name similarity within a university; merge tool preserving history and redirecting slugs.
+- **Scholarship records** use the same edition/review model (REBUILD_PLAN §4.1; per-cycle amounts and deadlines).
+
+### 2.3 Ingestion sources (WS-D)
+Central portal search results (legacy flow: paste HTML / upload JSON stays as a **manual fallback**), per-university pages, programme pages (AI extraction with quotes), and CSV/JSON upload. All feed the same review queue. Each source has a health status and a run history.
+
+## 3. Admin areas (screens)
+
+### 3.1 Dashboard
+Real-time and trend metrics: new visitors, chats started, profile completion rate, matched, plans created, step completion, deadline-week activity, conversion to Pro/Premium, MRR, AI cost per plan and per active user (links to §3.10), reminders sent/failed (email/SMS), ingestion health (queue size, stale editions, failures), support/advisor backlog. Funnel view from link click to plan. No hardcoded figures.
+
+### 3.2 Users and students
+- Searchable, server-paginated list; filters: role, status, plan, country, nationality, intake, profile completeness, last active, advisor, verified phone/email.
+- Detail page tabs: profile (as the student sees it, editable with reason), plans and programmes (guide progress), conversations (see §4 privacy rules), documents (metadata; content only with a grant), billing (plan, invoices, refunds, credits), notifications (sent, failed, preferences), activity, notes, audit.
+- Actions: change plan/entitlements (with reason), grant or revoke documents/credits, resend verification, force logout, suspend/reactivate, **impersonate (logged, time-boxed, banner shown to the admin, student notified in the audit view)**, merge duplicate accounts, GDPR export and delete (queued, confirmed twice), add internal notes.
+- Bulk: export CSV (with column choice and role-based redaction), message a segment (email/in-app/SMS honouring consent and plan), assign advisor in bulk.
+- **Not carried over:** editing a student's university-portal credentials, plaintext passwords by email; "create account for student" becomes an **invite link** the student sets their own password from.
+
+### 3.3 Advisor workspace (Premium)
+Replaces the legacy case-officer pages. Assigned-students list with SLA timers; the student's plan, profile, documents and chat summary on one screen; add notes into the plan; review a document with comments and suggested edits (versioned); mark milestones; message the student (in-app + email); capacity and assignment rules (round-robin, manual); advisor performance basics. Advisors see only their assigned students.
+
+### 3.4 Universities and files
+University CRUD (name, city, country, logo, website, portal/contact, per-university application notes, fee-exemption rules), logos and documents via the file manager (storage buckets, not the web server disk), duplicate merge, linked editions overview, per-university ingestion settings.
+
+### 3.5 Knowledge base editor (the "chatbot knowledge")
+CRUD for knowledge entries (title, body, tags, applies-to, **source URL**, `last_verified`, owner), stale flags, review reminders, preview of how the chat uses it, import of the legacy `ChatbotKnowledge` rows, version history and rollback. The chat only cites entries in `published` state.
+
+### 3.6 Plan content (step templates, study destination)
+Editor for step templates (four tracks), conditions, offsets from deadlines, programme-specific overrides; country-level settings (portal URL, application period, max programmes, application fee note) migrated from `StudyDestinations`; preview "generate a plan for profile X" before publishing a template change; template versioning with the number of active guides affected.
+
+### 3.7 Plans, coupons, payments
+Plan and price config (synced with Stripe products), entitlement limits (documents per period, SMS cap, AI budget) as data, coupons and promotions (code, percent, expiry, usage caps; the legacy "promotion tasks" idea is optional and decided later), payments list, refunds and disputes, failed-payment follow-up, invoices.
+
+### 3.8 Email, SMS and notifications
+Template editor with variables, preview, test send; trigger/rule list with on/off and last-run (welcome, verification reminder, profile completion, recommendations, abandonment, deadline alerts, re-engagement, payment reminders ported from legacy `EmailTriggerService`); queue and delivery log with retry, bounces, SMS cost and delivery status; segment broadcast with dry-run and send approval; provider connection tests (Brevo, SMS).
+
+### 3.9 Content and community
+Blog/guides CMS for SEO (categories, drafts, scheduled publish, images), required checks and audit. Forum/comments: ship **only if** the owner wants it; if so include reporting and moderation queue. (Legacy forum had no moderation UI.)
+
+### 3.10 AI console (new)
+Providers (Anthropic, OpenRouter) with key status and connection test; **models** (add, price, capabilities, enable/disable); **task routes** (primary + ordered fallbacks, parameters, per-plan overrides, canary); test-before-activate with golden prompts; health and error rates; spend by task/model/plan with budgets and alerts; kill switch per model and a global "AI off, templates only" switch. Details: REBUILD_PLAN §3.1, `WS-N`.
+
+### 3.11 Settings, audit and system
+Site settings (name, logos, legal documents, maintenance mode, feature flags), email verification policy, retention settings, **audit log viewer** (who, what, before/after, IP, filter and export), error and job monitor (Inngest runs, failed jobs, retry), data requests queue (export/delete).
+
+## 4. Roles, permissions, security (non-negotiable)
+
+- **RBAC with scoped permissions**, not a boolean: roles `student`, `advisor`, `support`, `content_editor`, `catalog_manager`, `admin`, `owner`; permissions are named (`users.read`, `users.impersonate`, `catalog.publish`, `billing.refund`, `ai.routes.edit`, `knowledge.publish`, …) and checked **server-side on every route, server action and API**, derived from the session, never from an id in the URL. One central `can(user, permission, resource)`; a lint/test fails any admin route without it.
+- **Admin routes sit behind middleware** (`requireRole`), the admin app is a separate route group with stricter headers and rate limits; admin sign-in requires **2FA**; session timeouts shorter than the student app; optional IP allow-list.
+- **Audit log** for every admin write and every sensitive read (viewing a student's conversation or documents, impersonation, exports): actor, action, target, before/after, reason, time, IP; append-only; visible to owners.
+- **Privacy by role:** advisors see only assigned students; support sees profiles but not document contents; conversation transcripts are viewable only for a stated reason (logged) or when the student shared them; exports redacted by role; bulk exports require `users.export` and are logged.
+- **Dangerous actions need confirmation and a reason:** refunds, deletes, role changes, publishing a route change, bulk messages; destructive deletes are soft by default with a retention window.
+- **Safe fetching:** the ingestion fetcher allow-lists domains per source and blocks internal addresses (the legacy "proxy" fetched DB-supplied URLs server-side).
+- **No debug endpoints or database info routes** in any environment; no secrets in client code; mass-assignment guarded (a user can never set their own role).
+- Test plan owned by WS-Q: every admin route/action × every role matrix must pass; unauthenticated and wrong-role calls return 401/403 and are logged.
+
+## 5. Build order for WS-J (so it stays parallel)
+
+1. Shell, RBAC, audit log, 2FA, dashboard skeleton (needs WS-B, WS-C).
+2. AI console (needs WS-N) and knowledge editor (WS-F) — unblocks chat work.
+3. Catalogue: universities, programme/edition CRUD, review queue, roll-forward wizard (needs WS-A, WS-D).
+4. Users, advisor workspace (needs WS-B, WS-L, WS-M).
+5. Plans/coupons/payments, email/SMS console, content, system pages (WS-L, WS-K).
+
+## 6. Admin targets
+
+| ID | Target |
+|---|---|
+| A1 | RBAC matrix test: every admin action × every role; 0 routes without a permission check; no admin id accepted from URL/body as authority |
+| A2 | Audit: 100% of admin writes and sensitive reads logged; audit log append-only |
+| A3 | **Roll-forward:** from a published year's catalogue, produce next year's draft editions, ingest, diff, and publish in under one working day of admin effort for 500 programmes; 0 silent overwrites; every change visible in a diff; old edition still reachable and student plans keep their deadlines |
+| A4 | Code change handling: a programme whose code changed is matched to its previous identity (≥ 95% on the golden set), ambiguous ones go to a queue, old codes still resolve |
+| A5 | Catalogue freshness: dashboard shows stale editions; no published edition with unverified deadline fields within 30 days of its deadline |
+| A6 | User management: server-paginated list < 500 ms for 100k users; bulk export, segment message and advisor assignment work with dry-run |
+| A7 | Impersonation: time-boxed, banner, logged, blocked for owners and for payment actions |
+| A8 | AI console: model add/test/activate/rollback works without deploy; disabling a model takes effect in < 60 s (REBUILD_PLAN E9) |
+| A9 | Knowledge editor: every chat-citable entry has source URL and verified date; stale entries flagged automatically |
+| A10 | Accessibility and usability: admin keyboard-navigable, usable at 1024 px, tables with saved filters and CSV export |
