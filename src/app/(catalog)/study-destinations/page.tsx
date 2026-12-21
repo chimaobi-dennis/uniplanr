@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { absUrl } from "../_lib/site";
+import Link from "next/link";
+import { loadAllViews, loadUniversities } from "../_lib/data";
+import { pickCurrent } from "../_lib/search";
+import { Breadcrumbs } from "../_components/breadcrumbs";
+
+export const metadata: Metadata = {
+  title: "Study destinations",
+  description: "Where you can study with Uniplanr: countries, cities and the programmes available in each.",
+  alternates: { canonical: absUrl("/study-destinations") },
+};
+
+export default async function StudyDestinationsPage() {
+  const [unis, all] = await Promise.all([loadUniversities(), loadAllViews()]);
+  const names = new Intl.DisplayNames("en", { type: "region" });
+  const programs = pickCurrent(all);
+  const countries = [...new Set(unis.map((u) => u.country))].sort();
+  return (
+    <section className="mx-auto max-w-6xl px-6 pb-16 pt-12">
+      <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Study destinations" }]} />
+      <h1 className="mt-6 font-display text-4xl font-bold tracking-tight">Study destinations</h1>
+      <ul className="mt-8 grid gap-5 sm:grid-cols-2">
+        {countries.map((c) => {
+          const us = unis.filter((u) => u.country === c);
+          const cities = [...new Set(us.map((u) => u.city).filter(Boolean))] as string[];
+          const n = programs.filter((v) => v.university.country === c).length;
+          return (
+            <li key={c} className="rounded-3xl border border-ink/10 bg-white p-6">
+              <h2 className="font-display text-2xl font-semibold">{names.of(c) ?? c}</h2>
+              <p className="mt-2 text-sm text-muted">{us.length} universities · {n} programmes{cities.length ? ` · ${cities.join(", ")}` : ""}</p>
+              <p className="mt-4 flex gap-4 text-sm font-medium">
+                <Link className="underline" href="/programs">Browse programmes</Link>
+                <Link className="underline" href="/universities">Universities</Link>
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

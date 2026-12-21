@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Facets } from "../_lib/search";
 import type { CatalogQuery } from "../_lib/search";
 import { humanize } from "../_lib/format";
@@ -6,7 +7,8 @@ const cls = "mt-1 w-full rounded-xl border border-ink/20 bg-white px-3 py-2 text
 
 /** Plain GET form: works without JavaScript, server-side results, shareable URLs. */
 export function Filters({ q, facets }: { q: CatalogQuery; facets: Facets }) {
-  const opt = (value: string, label: string, _sel?: string) => <option key={value} value={value}>{label}</option>;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- selection is handled by select defaultValue
+  const opt = (value: string, label: string, ..._unused: unknown[]) => <option key={value} value={value}>{label}</option>;
   return (
     <form action="/programs" method="get" role="search" aria-label="Filter programmes" className="grid gap-4 rounded-3xl border border-ink/10 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
       <label className="text-sm font-medium sm:col-span-2">Search
@@ -46,7 +48,7 @@ export function Filters({ q, facets }: { q: CatalogQuery; facets: Facets }) {
       </label>
       <div className="flex items-end gap-3 sm:col-span-2">
         <button type="submit" className="rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Apply filters</button>
-        <a href="/programs" className="text-sm underline underline-offset-2">Clear</a>
+        <Link href="/programs" className="text-sm underline underline-offset-2">Clear</Link>
       </div>
     </form>
   );

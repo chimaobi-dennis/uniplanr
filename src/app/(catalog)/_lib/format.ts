@@ -38,7 +38,7 @@ export const TEST_LABEL: Record<string, string> = {
 };
 export const DOC_LABEL = (type: string): string => humanize(type).replace(/^Sop$/, "Statement of purpose").replace(/^Cv$/, "CV");
 
-/** Universities have no slug in the contract yet (NEED sent to WS-0); derive a stable one from the name. */
-export function universitySlug(u: { name: string }): string {
-  return u.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+/** University.slug is optional in the contract until publish; derive one from the name as a fallback. */
+export function universitySlug(u: { name: string; slug?: string }): string {
+  return u.slug ?? u.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }

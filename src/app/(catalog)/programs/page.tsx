@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { absUrl } from "../_lib/site";
 import { Suspense } from "react";
 import { loadAllViews } from "../_lib/data";
 import { applyFilters, buildFacets, paginate, parseQuery, pickCurrent } from "../_lib/search";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   title: "Master's programmes in Sweden",
   description: "Search master's programmes in Sweden by field, city, tuition, duration, language, intake and deadline, with verified requirements and dates.",
   // Filtered and paginated views canonicalise to the base list so only one URL is indexed.
-  alternates: { canonical: "/programs" },
+  alternates: { canonical: absUrl("/programs") },
 };
 
 export default function ProgramsPage({ searchParams }: PageProps<"/programs">) {
