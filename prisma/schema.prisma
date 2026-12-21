@@ -81,7 +81,7 @@ enum SourceKind {
   si_pdf
   scholarship_page
   scholarship_guideline
-  csv_upload
+  csv
   manual
   other
 
@@ -89,7 +89,7 @@ enum SourceKind {
 }
 
 enum LinkHealth {
-  unknown
+  unchecked
   ok
   broken
   unmatched
@@ -187,12 +187,20 @@ enum StepOwner {
 
 enum StepScope {
   global
-  country
+  destination
   university
   program_edition
-  scholarship_edition
+  scholarship
 
   @@map("step_scope")
+}
+
+enum OverrideMode {
+  add
+  override
+  hide
+
+  @@map("override_mode")
 }
 
 enum ApplyMode {
@@ -820,7 +828,7 @@ model ProgramEdition {
   requirementsVersion         Int                          @default(1) @map("requirements_version")
   portal                      Json? /// { system, periodCode, periodId, programCode }
   portalInfo                  Json?                        @map("portal_info") /// free portal info (max programmes, notes)
-  linkHealth                  LinkHealth                   @default(unknown) @map("link_health")
+  linkHealth                  LinkHealth                   @default(unchecked) @map("link_health")
   linkCheckedAt               DateTime?                    @map("link_checked_at") @db.Timestamptz
   siEligible                  Boolean?                     @map("si_eligible")
   fieldMeta                   Json?                        @map("field_meta") /// per-field { sourceQuote, confidence, needsVerification, verifiedAt }
@@ -1120,30 +1128,30 @@ model Phase {
 }
 
 model StepTemplate {
-  id             String                @id @default(uuid(7)) @db.Uuid
-  key            String /// stable key, unique within scope
-  trackId        String                @map("track_id") @db.Uuid
-  phaseId        String?               @map("phase_id") @db.Uuid
-  scopeType      StepScope             @default(global) @map("scope_type")
-  scopeRef       String?               @map("scope_ref") /// country code | university id | edition id | scholarship edition id
-  /// How a more specific scope relates to the broader template with the same key.
-  overrideMode   String                @default("replace") @map("override_mode") /// replace | hide | add
-  status         ReviewStatus          @default(draft)
-  stepType       String                @map("step_type") /// registration program document payment admission information form verification appointment research
-  sortOrder      Int                   @default(0) @map("sort_order")
-  blocks         Json /// working draft: ordered content blocks (contracts StepTemplate)
-  rules          Json /// conditions, due-date rule, completion rule, dependencies, owner, reminders, plan gating
-  currentVersion Int                   @default(0) @map("current_version")
-  effectiveFrom  DateTime?             @map("effective_from") @db.Timestamptz
-  source         Json? /// AI-generation provenance (model, prompt version, sources)
-  legacyRef      String?               @map("legacy_ref")
-  createdBy      String?               @map("created_by") @db.Uuid
-  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz
-  track          Track                 @relation(fields: [trackId], references: [id])
-  phase          Phase?                @relation(fields: [phaseId], references: [id], onDelete: SetNull)
-  versions       StepTemplateVersion[]
-  guideSteps     GuideStep[]
+  id              String                @id @default(uuid(7)) @db.Uuid
+  key             String /// stable key, unique within scope
+  trackId         String                @map("track_id") @db.Uuid
+  phaseId         String?               @map("phase_id") @db.Uuid
+  scopeType       StepScope             @default(global) @map("scope_type")
+  scopeRef        String?               @map("scope_ref") /// destination country code | university id | edition id | scholarship id
+  overrideMode    OverrideMode          @default(add) @map("override_mode") /// how a more specific scope relates to the broader template with the same key
+  applicationType String?               @map("application_type") /// single_portal | multiple_portal (destination scope)
+  status          ReviewStatus          @default(draft)
+  stepType        String                @map("step_type") /// registration program document payment admission information form verification appointment research
+  sortOrder       Int                   @default(0) @map("sort_order")
+  blocks          Json /// working draft: ordered content blocks (contracts StepTemplate)
+  rules           Json /// conditions, due-date rule, completion rule, dependencies, owner, reminders, plan gating
+  currentVersion  Int                   @default(0) @map("current_version")
+  effectiveFrom   DateTime?             @map("effective_from") @db.Timestamptz
+  source          Json? /// AI-generation provenance (model, prompt version, sources)
+  legacyRef       String?               @map("legacy_ref")
+  createdBy       String?               @map("created_by") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+  track           Track                 @relation(fields: [trackId], references: [id])
+  phase           Phase?                @relation(fields: [phaseId], references: [id], onDelete: SetNull)
+  versions        StepTemplateVersion[]
+  guideSteps      GuideStep[]
 
   @@unique([key, scopeType, scopeRef])
   @@index([trackId, status])
@@ -1592,7 +1600,7 @@ model Plan {
 model PlanPrice {
   id               String              @id @default(uuid(7)) @db.Uuid
   planId           String              @map("plan_id") @db.Uuid
-  interval         String /// month | season | year | one_time
+  interval         String /// monthly | season_pass (contracts PlanPeriod)
   currency         String
   amountMinor      Int                 @map("amount_minor")
   region           String? /// price tier by country group
