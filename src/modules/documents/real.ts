@@ -1,4 +1,70 @@
-import { notImplemented } from "../_shared/select";
 import type { DocumentsApi } from "./api";
-// TODO(WS-M): replace with the real implementation.
-export function createDocumentsReal(): DocumentsApi { return notImplemented("documents"); }
+import type { DocumentsDeps, ScholarshipPort, ObjectStorage, VirusScanner, AdvisorPort } from "./ports";
+import { createDocumentsService } from "./service";
+import { createMemoryRepo, type DocumentsRepo } from "./repo";
+import { DOCUMENT_TASK_HANDLERS } from "./prompts";
+import { MemoryStorage, cleanScanner } from "./testkit";
+import { getAccounts } from "../accounts";
+import { getAi } from "../ai";
+import { getBilling } from "../billing";
+import { getCatalog } from "../catalog";
+import { getKnowledge } from "../knowledge";
+import { getMatching } from "../matching";
+
+/**
+ * Infrastructure the app wires at startup (Prisma repo, encrypted object storage, scanner, scholarship reader, advisor lookup).
+ * In production these are REQUIRED; outside production the in-memory defaults make `MODULE_DOCUMENTS=real` usable for local runs.
+ */
+export interface DocumentsInfra {
+  repo: DocumentsRepo; storage: ObjectStorage; scanner: VirusScanner; scholarships: ScholarshipPort; advisors: AdvisorPort;
+  guides?: DocumentsDeps["guides"]; audit?: DocumentsDeps["audit"];
+}
+let infra: Partial<DocumentsInfra> = {};
+export function configureDocuments(i: Partial<DocumentsInfra>) { infra = { ...infra, ...i }; instance = undefined; }
+let instance: DocumentsApi | undefined;
+
+/** Register WS-M prompts with the AI gateway when it exposes `registerHandler` (WS-N). Safe to call more than once. */
+export function registerDocumentAiHandlers(ai: unknown = getAi()) {
+  const reg = (ai as { registerHandler?: (k: string, h: unknown) => void }).registerHandler;
+  if (typeof reg !== "function") return;
+  for (const [key, handler] of Object.entries(DOCUMENT_TASK_HANDLERS)) reg.call(ai, key, handler);
+}
+
+export function createDocumentsReal(): DocumentsApi {
+  if (instance) return instance;
+  const prod = process.env.NODE_ENV === "production";
+  const need = <K extends keyof DocumentsInfra>(k: K, fallback: NonNullable<DocumentsInfra[K]>): NonNullable<DocumentsInfra[K]> => {
+    const v = infra[k]; if (v) return v as NonNullable<DocumentsInfra[K]>;
+    if (prod) throw new Error(`documents: ${String(k)} is not configured (call configureDocuments at startup)`);
+    return fallback;
+  };
+  registerDocumentAiHandlers();
+  const asActor = (userId: string) => ({ userId, anonymousId: null, roles: ["student"] }) as never;
+  const deps: DocumentsDeps = {
+    repo: need("repo", createMemoryRepo()), storage: need("storage", new MemoryStorage()), scanner: need("scanner", cleanScanner),
+    scholarships: need("scholarships", { async getScholarshipEdition() { return null; } }), // TODO(WS-D/WS-A): scholarship reader
+    advisors: need("advisors", { async isAssigned() { return false; } }), // TODO(WS-B): advisor assignment lookup
+    guides: infra.guides, audit: infra.audit,
+    catalog: {
+      async getEdition(id) { return getCatalog().getEdition(id); },
+      async listKnownNames() {
+        const page = await getCatalog().searchEditions({}, { limit: 200 });
+        return { universities: [...new Set(page.items.map((v) => v.university.name))], programmes: [...new Set(page.items.map((v) => v.program.name))] };
+      },
+    },
+    profiles: { async getProfile(u) { return getAccounts().getProfile(asActor(u)); }, async updateProfile(u, patch) { return getAccounts().updateProfile(asActor(u), patch); } },
+    matching: {
+      async fitReasons(u, editionId) {
+        const profile = await getAccounts().getProfile(asActor(u));
+        if (!profile) return [];
+        const results = await getMatching().matchPrograms(profile, {});
+        return results.find((r) => r.programEditionId === editionId)?.fitReasons.map((f) => f.text) ?? [];
+      },
+    },
+    knowledge: { async search(q, limit) { return getKnowledge().searchKnowledge(q, { limit }); } },
+    billing: { getEntitlements: (u) => getBilling().getEntitlements(u), consumeDocumentSlot: (i) => getBilling().consumeDocumentSlot(i), checkBudget: (u, e) => getBilling().checkBudget(u, e) },
+    ai: { run: (task, input, ctx) => getAi().run(task, input, ctx) as never },
+  };
+  instance = createDocumentsService(deps);
+  return instance;
+}
