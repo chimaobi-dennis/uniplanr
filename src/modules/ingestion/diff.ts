@@ -100,7 +100,7 @@ export function isExpectedChange(diffs: FieldDiff[], anomalies: Anomaly[], codeC
   return true;
 }
 
-function datesShiftedOneYear(before: unknown, after: unknown): boolean {
+export function datesShiftedOneYear(before: unknown, after: unknown): boolean {
   const asList = (v: unknown): string[] | null => {
     if (typeof v === "string") return [v];
     if (Array.isArray(v)) return v.map((x) => (x as { at?: string }).at ?? "");
