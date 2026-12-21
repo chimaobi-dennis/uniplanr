@@ -17,7 +17,7 @@
 6. Cost dashboard data (per plan, per user, per feature, including SMS) for WS-J; alerts when limits from E8 are breached.
 7. Receipts and billing emails via `notifications`.
 
-**Legacy parity (S12, S22, M12, M13):** terms-acceptance gate with a versioned, rewritten copy (no "non-refundable application fees" or partner-sharing language); ETL honours unexpired access and invoices, converts credits; Remita decision; unused coupons migrate, promotion tasks deferred; global `ai_access` mode kept as a beta/open-access flag.
+**Legacy parity (S12, S22, M12, M13):** terms-acceptance gate with a versioned, rewritten copy (no "non-refundable application fees" or partner-sharing language); ETL honours unexpired access and invoices and **ignores legacy credits** (owner compensates later via an admin grant of plan time or document slots); Remita decision; unused coupons migrate, promotion tasks deferred; global `ai_access` mode kept as a beta/open-access flag.
 
 **Payment providers (T21, A16):** adapters for Stripe, Paystack, Flutterwave and Remita behind one `PaymentProvider` interface (checkout, webhook verify, refund, status, reconcile, capabilities: currencies/countries/methods); provider credentials read from the encrypted store (write-only, env override) via `getProviderConfig`; routing by country/currency with fallback; one `order` model; per-provider webhook tests with fixtures; daily reconciliation. Verify each provider's current API and approval requirements from its docs at implementation.
 

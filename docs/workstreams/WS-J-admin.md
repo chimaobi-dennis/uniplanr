@@ -18,6 +18,8 @@
 
 **Legacy parity:** contributor/manager maker-checker (M2), university fields (M3), document-type catalogue and template editors (M7, M19), editorial-copy lane (M5), 1:1 email composer (M11), XLSX/PDF exports (M17), support-channel settings (S6), no secrets editable in the UI (M16), `AiSqlController` dropped (M15).
 
+**Portal access sharing (ADMIN_PLAN §3.3a):** advisor reveal (2FA, audited, student notified), student share/revoke UI (with WS-I), auto-expiry job; support/admin/owner cannot reveal.
+
 **Targets:** A1–A16, T20, T21 (ADMIN_PLAN §6), T5, E9; every admin route and server action calls `can()`; authority comes from the session only (never a user id in the URL or body); every write and sensitive read audited; e2e: ingest → review → publish → appears publicly, and roll-forward on a seeded catalogue.
 
 **Out of scope:** the underlying services (each module owns its own logic; WS-J only composes them), student-facing UI.

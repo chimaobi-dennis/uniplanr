@@ -14,10 +14,10 @@
 
 **Steps and payments tables:** `track`, `phase`, `step_template` (blocks JSONB, rules JSONB, scope, version, status), `step_template_version`, `guide_step` (template version snapshot, answers, due date, state), `payment_provider_config` (provider, mode, enabled, routing, **encrypted credential blob + key id**, never plaintext), `payment_order`, `payment_event`.
 
-**Legacy parity (see `docs/LEGACY_PARITY.md` §B–C):** `guide_programme` (rank, outcome, accepted), `thread`/`thread_message`, `document_type`, `city`, university `university_code`/`partnership`, programme late-application window and tuition fields, deadlines as instant + IANA time zone. **ETL maps all legacy enums** (programme/application/payment/user statuses, `track`, `payment_id`, `role`/`isAdmin`/`adminAccess`), reconciles SI data stored three ways into `scholarship_program_link`, honours unexpired paid entitlements and converts credits, migrates in-flight Premium cases without portal credentials, and **never migrates** portal logins, API keys or debug data.
+**Legacy parity (see `docs/LEGACY_PARITY.md` §B–C):** `guide_programme` (rank, outcome, accepted), `thread`/`thread_message`, `document_type`, `city`, university `university_code`/`partnership`, programme late-application window and tuition fields, deadlines as instant + IANA time zone. **ETL maps all legacy enums** (programme/application/payment/user statuses, `track`, `payment_id`, `role`/`isAdmin`/`adminAccess`), reconciles SI data stored three ways into `scholarship_program_link`, honours unexpired paid entitlements and converts credits, migrates in-flight Premium cases (their portal logins go only into the encrypted `portal_access` vault with student notification), ignores legacy credits, and **never migrates** other portal logins, API keys or debug data.
 
 **Blocker:** needs a schema-only `mysqldump --no-data` and, later, a data export from the owner. Until then, work from `prisma/legacy.prisma` and flag inferred columns.
 
-**Targets:** migrations apply on a blank DB and on staging; seed loads in < 30 s; ETL dry run on a dump reports 100% rows accounted for (migrated + quarantined); no credentials from legacy `applications` are migrated.
+**Targets:** migrations apply on a blank DB and on staging; seed loads in < 30 s; ETL dry run on a dump reports 100% rows accounted for (migrated + quarantined); legacy portal logins are imported only for in-flight cases, encrypted into `portal_access`; all others purged; legacy credits ignored.
 
 **Out of scope:** UI, business rules (those live in modules).

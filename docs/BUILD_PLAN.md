@@ -1,0 +1,50 @@
+# Build plan: first wave (10 agents)
+
+How the rebuild starts. Read `REBUILD_PLAN.md` for the product and targets, your own `workstreams/WS-x.md`, and this file. Wave 1a is **ten agents on ten disjoint path sets**, so nothing collides.
+
+## Why these ten, and what waits
+These workstreams need nothing from each other to start. They either produce pure logic (matching, guides, ingestion parsing, reminders, billing rules, AI routing) with their own types and fakes, or own files nobody else touches (design system, schema, test harness, foundations).
+
+**Waits for wave 1b (needs the above):** WS-B accounts/auth (needs schema + contracts), WS-G chat (needs ai, matching, guides, knowledge), WS-H catalogue pages, WS-I student workspace, WS-J admin console, WS-M documents/writing (needs ai, billing, catalogue). Do not start them yet.
+
+## Assignments
+
+| # | Agent | Branch | Owns (only edit these) |
+|---|---|---|---|
+| 1 | **WS-0 Foundations** | `ws-0/foundations` | `src/contracts/**`, `src/modules/*/index.ts` + fakes + fixtures (skeleton for all modules), `eslint.config.*`, `.github/workflows/ci.yml`, `CODEOWNERS`, `docs/rfc/**`, `package.json` scripts, `src/env.ts` |
+| 2 | **WS-C Design system** | `ws-c/design-system` | `src/components/**`, `src/app/globals.css`, `src/app/layout.tsx`, `src/app/design/**` (dev kitchen-sink page) |
+| 3 | **WS-A Schema v2** | `ws-a/schema-v2` | `prisma/**`, `prisma.config.ts`, `scripts/etl/**` |
+| 4 | **WS-N AI gateway** | `ws-n/ai-gateway` | `src/modules/ai/**`, `evals/ai/**` |
+| 5 | **WS-Q Test harness** | `ws-q/test-harness` | `tests/**`, `playwright.config.ts`, `evals/_harness/**`, `.github/workflows/evals.yml` |
+| 6 | **WS-E Matching** | `ws-e/matching` | `src/modules/matching/**`, `evals/matching/**` |
+| 7 | **WS-F Guides + knowledge** | `ws-f/guides-knowledge` | `src/modules/guides/**`, `src/modules/knowledge/**`, `content/**`, `evals/guides/**` |
+| 8 | **WS-D Ingestion** | `ws-d/ingestion` | `src/modules/ingestion/**`, `evals/ingestion/**` |
+| 9 | **WS-K Notifications** | `ws-k/notifications` | `src/modules/notifications/**` |
+| 10 | **WS-L Billing + crypto** | `ws-l/billing` | `src/modules/billing/**`, `src/lib/crypto/**` |
+
+## Common rules (every agent)
+1. Work in your own git worktree on your branch; commit small, real commits. **Do not push and do not open PRs**; the integrator merges.
+2. Read `AGENTS.md` first: this Next.js version differs from what you know; read the relevant guide in `node_modules/next/dist/docs/` (run `npm install` in your worktree) before writing any Next code.
+3. Edit only your owned paths. If you need a change elsewhere, write it under **Asks** in `docs/workstreams/status/WS-x.md` (create it; keep under 30 lines: Done / Next / Blocked / Asks).
+4. **Types:** `src/contracts` lands in parallel. Until it does, define the types you need in `src/modules/<name>/types.ts` with Zod schemas at boundaries and a `// TODO(contracts)` marker; the lead reconciles by RFC. Keep names close to the plan (REBUILD_PLAN, ADMIN_PLAN).
+5. **Safety:** never read or commit `.env*`, `files.zip`, keys or secrets; synthetic fixtures only (no real personal data); no real network or LLM/payment/SMS calls (use fakes and recorded fixtures); the legacy app is at `/Users/igsoftwebstudio/Documents/IGSOFT Web/uniplanr/legacy` (read-only reference, never read its `.env`).
+6. **Dependencies:** add only what you need; check the package's current docs/npm before coding against it; note additions in your status file. If lockfile conflicts appear at merge, regenerate with `npm install`.
+7. **Definition of done:** `npm run typecheck`, `npm run lint` and `npm test` pass in your worktree; your code has unit tests; modules expose a public `index.ts` and an in-memory/fake implementation; no module imports another module's internals (only its `index.ts`).
+8. Final message: what is done, what is not, the commands you ran with results, and your asks.
+
+## Integration
+- The integrator (WS-0 lead, helped by the main session) merges branches in this order: 1 (contracts, lint, CI) → 3 (schema) → 2, 4, 5, 10 → 6, 7, 8, 9, resolving `package.json`/lockfile conflicts and aligning local types to `src/contracts`.
+- Then **M0 is tagged**: `npm run check` green on `main`, every module has a stub and a fake, CI gates on.
+- Wave 1b starts from the merged `main`.
+
+## Per-agent assignments (summary; details in each brief)
+1. **WS-0:** `src/contracts` v1 (profile, program/edition, eligibility, match, guide with the step-block union, knowledge, scholarship, document-context, notification, billing/entitlements, ai tasks, errors) as Zod + inferred types; skeleton + fake + fixtures for every module in `src/modules/*`; `eslint-plugin-boundaries` rules (plus a rule forbidding provider SDKs and hard-coded model IDs outside `src/modules/ai`); `npm run check`; CI; CODEOWNERS; RFC template. Publish contracts in the **first commits** so others can read them.
+2. **WS-C:** primitives, shells (marketing, chat, student, admin as components), chat components, data components, tokens, a11y, kitchen-sink page; refine existing home page components; cookie-consent banner component.
+3. **WS-A:** schema v2 (editions, scholarships, step templates/blocks, payments/provider config, portal_access vault, audit, RBAC, AI registry, etc.); legacy mirror moved to a separate legacy schema; seed; ETL skeleton + enum mapping; use `prisma migrate diff` to produce SQL (no live database needed).
+4. **WS-N:** gateway with AI SDK providers (Anthropic, OpenRouter), model/route registry behind a repository interface (in-memory first), fallback + circuit breaker, metering, task catalogue, fake provider, tests.
+5. **WS-Q:** Playwright config and smoke tests, eval harness (datasets, scorers, runner CLI, JSON/markdown report, cost cap), nightly workflow.
+6. **WS-E:** deterministic eligibility engine, equivalence tables (versioned data), scholarship matching, 60 synthetic golden profiles, regression runner.
+7. **WS-F:** step-template resolver (scope, conditions, due-date and completion rules, dependencies, impact preview), seed templates as data files, knowledge store + search (in-memory), deadline computation with time zones.
+8. **WS-D:** portal listing parser (legacy fixtures), SI PDF table parser, programme/edition matching and roll-forward diff logic, anomaly flags, ingestion pipeline orchestration with fakes.
+9. **WS-K:** reminder rule engine with the legacy cadences, channel selection by entitlements, quiet hours/time zones, idempotency, adapters (Brevo, SMS) behind interfaces with fakes, template rendering, inbox model.
+10. **WS-L:** entitlements and plan config, document-slot and AI-budget accounting, `PaymentProvider` interface and Stripe/Paystack/Flutterwave/Remita adapters against fakes and recorded fixtures, webhook verification, encrypted credential store and the portal-access vault crypto in `src/lib/crypto`.
