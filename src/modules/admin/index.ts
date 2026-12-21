@@ -14,6 +14,7 @@ export { authorize, guardPage, requireStaff, adminAction, adminRoute, reflect, c
 export type { AdminContext, ActionResult, GuardDeps, AdminSession } from "./guard";
 export { createAuditWriter, createMemoryAuditStore, scrub } from "./audit";
 export type { AuditWriter, AuditStore, StoredAudit } from "./audit";
+import { getAdminRuntime } from "./runtime";
 export { getAdminRuntime, createAdminRuntime, resetAdminRuntime } from "./runtime";
 export type { AdminRuntime } from "./runtime";
 export * from "./types";

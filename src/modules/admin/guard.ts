@@ -10,7 +10,7 @@
 import { AppError, type Actor, type Role, type Session } from "@/contracts";
 import type { z } from "zod";
 import type { AuditWriter } from "./audit";
-import { can, decide, type Resource, type ResourceFacts } from "./can";
+import { can, canRole, decide, type Resource, type ResourceFacts } from "./can";
 import { ADMIN_APP_ROLES, ADMIN_SESSION_MAX_MINUTES, REASON_REQUIRED, RECENT_LOGIN_MINUTES, RECENT_LOGIN_REQUIRED, TWO_FACTOR_ROLES, type AdminPermission } from "./permissions";
 
 const AUTO_AUDITED_READS: ReadonlySet<string> = new Set(["audit.read", "billing.providers.read", "users.conversations.read", "users.documents.read"]);
@@ -118,6 +118,9 @@ export function adminAction<S extends z.ZodType, R>(
 ): (raw: unknown) => Promise<ActionResult<R>> {
   return async (raw) => {
     try {
+      // Authorize the role first so a forbidden caller learns nothing from validation errors (and is audited).
+      const pre = await requireStaff();
+      if (!canRole(pre.actor.roles, permission)) await authorize(permission, undefined, { view: true });
       const parsed = opts.schema.safeParse(raw instanceof FormData ? Object.fromEntries(raw.entries()) : raw);
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
