@@ -18,6 +18,7 @@ Start every agent with: `docs/REBUILD_PLAN.md` + its own brief here. One agent p
 | [WS-K Notifications](WS-K-notifications.md) | 2 |
 | [WS-L Billing, plans, entitlements](WS-L-billing.md) | 2 |
 | [WS-M Documents and AI writing from programme context](WS-M-documents.md) | 2 |
+| [WS-N AI gateway](WS-N-ai-gateway.md) | 0–1 |
 | [WS-Q QA, evals, security](WS-Q-qa.md) | 1–3 |
 
 ## Brief template (for new workstreams)

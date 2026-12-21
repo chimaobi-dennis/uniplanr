@@ -32,7 +32,7 @@ Legacy features and their fate:
 
 ## 3. Architecture
 
-**Stack:** Next.js 16 (App Router) · TypeScript strict · Tailwind · Prisma 7 + Postgres (Supabase) · Auth.js · Vercel AI SDK (model behind a config key, so the provider can change) · Inngest (background jobs and cron) · Zod everywhere · Vitest + Playwright · Vercel.
+**Stack:** Next.js 16 (App Router) · TypeScript strict · Tailwind · Prisma 7 + Postgres (Supabase) · Auth.js · Vercel AI SDK behind our own **AI gateway** (Anthropic and OpenRouter providers; models and task routing are admin-managed data, see §3.1) · Inngest (background jobs and cron) · Zod everywhere · Vitest + Playwright · Vercel.
 
 **One deployable app, strict module boundaries.** Agents work in parallel only if they cannot step on each other, so the code is split into modules with a public API each:
 
@@ -50,6 +50,7 @@ src/
     notifications/      # email (Brevo), in-app, reminders
     billing/            # Stripe, plans (Free/Pro/Premium), entitlements, credits, advisor
     knowledge/          # Sweden admissions knowledge base with sources + last_verified
+    ai/                 # AI gateway: providers, models, task routing, fallbacks, usage metering
     admin/              # admin-only services (users, analytics, settings)
   app/                  # routes: composition only, no business logic
   components/           # shared UI (design system)
@@ -61,7 +62,31 @@ Rules, enforced by lint (`eslint-plugin-boundaries`) and CI:
 2. Routes in `src/app` call module services; they hold no business logic.
 3. Cross-module data shapes live in `src/contracts`. Changing one needs an RFC (see §8).
 4. Every module ships **fixtures and an in-memory fake** of its public API, so other agents can build against it before the real implementation lands.
-5. All external calls (LLM, scraping, email, Stripe) go through an adapter with a fake for tests.
+5. All external calls (LLM, scraping, email, SMS, Stripe) go through an adapter with a fake for tests.
+6. **No module calls an LLM provider or names a model.** Modules call `ai.run(task, input)` with a *task key*; the gateway decides the model (see §3.1).
+
+### 3.1 AI gateway: providers, models, tasks, fallbacks (admin-managed)
+
+The owner uses **Anthropic directly and OpenRouter**, and wants admins to add models and assign them to tasks, with fallbacks, without a deploy. So models are **data**, not code.
+
+**Concepts**
+
+| Concept | What it is |
+|---|---|
+| **Provider** | `anthropic` (direct API) and `openrouter` (one key, many vendors). Built on AI SDK provider packages behind one `ProviderAdapter` interface so a third provider can be added later. API keys live in environment/secret storage; the database stores only the key *reference name* and status, never the key itself. |
+| **Model** | A row per usable model: provider, provider model ID (string copied from the provider's docs/list, never hard-coded in app code), display name, capabilities (tool calling, structured output, vision, context window, max output), price per million input/output tokens (so cost is computed), status (`draft | active | disabled | deprecated`), last health check. OpenRouter's model list can be synced into a picker; Anthropic models are added by ID. |
+| **Task** | A named job the product does, defined in code with its requirements (needs tools? needs structured output? needs vision? latency class). Initial tasks: `chat.main`, `chat.light` (routine Q&A), `profile.extract`, `ingest.extract`, `ingest.escalate`, `match.explain`, `scholarship.explain`, `doc.interview`, `doc.draft`, `doc.revise`, `doc.check`, `plan.personalize`, `transcript.parse`, `classify` (cheap routing/moderation), `embed` (if used). |
+| **Route** | Admin-editable assignment: `task → primary model`, an **ordered list of fallback models**, parameters (temperature, max tokens, timeout), optional **per-plan override** (for example Premium `chat.main` uses a stronger model than Free), and optional **canary** (send X% to a candidate model). |
+| **Usage record** | Every call logs task, model, provider, user/plan, tokens in/out, cost, latency, success/fallback used, error class. Powers budgets (T13) and the cost dashboard (E8). |
+
+**Behaviour**
+- **Fallback:** on provider error, rate limit (429), overload (5xx), timeout, or a model being disabled, the gateway tries the next model in the route. Streaming only falls back *before the first token*; after that it fails cleanly with a retry. A **circuit breaker** takes a failing model out of rotation for a cooldown and alerts admins. A fallback must satisfy the task's capability requirements (an admin cannot assign a model without tool-calling to `chat.main`; the UI blocks it).
+- **Safe changes:** a new model starts as `draft`. Before it can be set as a primary, the admin runs the task's **test set** (small golden prompts from `evals/`) and sees pass/fail, cost and latency against the current model. Route changes are versioned with a one-click rollback and an audit entry.
+- **Budgets:** `ai.run` checks the user's entitlements/budget (WS-L) before the call, records usage after, and applies per-call max tokens. Cheaper model tiers are the first lever for cost control; the admin sees projected cost per plan if a route changes.
+- **Prompts:** system prompts and task instructions live as **versioned prompt templates** in the repo (reviewed in PRs), referenced by task key; admins tune routes and parameters, not free-form prompts, in v1. (Editable prompts with versioning can come later.)
+- **Privacy:** only the minimum context goes to a model; provider zero-retention/no-training settings are configured per provider where available; OpenRouter routing is restricted to approved vendors/regions the owner selects; no student PII in logs or prompts beyond what the task needs.
+- **Provider health page** in admin: status, error rate, p95 latency, spend today per provider.
+- Initial model IDs are chosen at implementation time from each provider's current docs (the models page and OpenRouter's list), then recorded as seed data, not code.
 
 ### The key design decision: AI proposes, rules decide
 
@@ -179,6 +204,7 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | E6 | Privacy (GDPR): consent record, data export and delete, EU region for DB, vendor list, retention policy, no student passwords for third-party portals stored |
 | E7 | Observability: Sentry, structured logs without PII, LLM cost and latency per conversation, admin cost dashboard |
 | E8 | Cost guardrails and unit economics: per-conversation and monthly per-user token budgets, caching, model tiering; dashboard of AI cost per plan and per active user; the **free-tier AI cost per activated student** and the **gross margin per paid plan** have owner-set limits (set after a pilot) with alerts when breached |
+| E9 | AI gateway: no module imports a provider SDK or a model ID (lint rule); every LLM call goes through `ai.run(taskKey)`; fallback and circuit-breaker tests with a fake provider; a model disabled in admin stops being used within 60 s; route changes are audited and reversible | 
 
 ## 7. Work breakdown (workstreams)
 
@@ -200,6 +226,7 @@ Detailed briefs live in `docs/workstreams/`. Each brief states what the agent **
 | WS-K | Notifications and reminders | `src/modules/notifications` | 2 |
 | WS-L | Billing, plans, entitlements and advisor | `src/modules/billing` | 1 (entitlements) → 2 |
 | WS-M | Documents and AI drafting | `src/modules/documents` | 2 |
+| WS-N | AI gateway (providers, models, task routing, fallbacks) | `src/modules/ai` | 0–1 |
 | WS-Q | QA, evals, security, performance | `tests/`, `evals/` | 1→3 |
 
 ### Waves and dependency order
@@ -207,7 +234,7 @@ Detailed briefs live in `docs/workstreams/`. Each brief states what the agent **
 ```
 Wave 0  WS-0: contracts v1, schema v2 skeleton, fixtures/fakes, lint boundaries, CI, Supabase + Inngest + Sentry wired
            │   (everything below starts only after M0 is tagged)
-Wave 1  A, B, C, D, E, F, G(agent core on fakes), Q(eval harness)   ← all parallel
+Wave 1  A, B, C, D, E, F, G(agent core on fakes), N(AI gateway), L(entitlements), Q(eval harness)   ← all parallel
            │   M1: each module's real implementation passes its own tests; fakes still exported
 Wave 2  H, I, J, K, L, M, G(rich UI + memory)                        ← all parallel, on real modules
            │   M2: end-to-end journey works on staging with real data
@@ -254,7 +281,7 @@ Timeline assumes several agents in parallel plus the owner reviewing PRs; the ow
 ## 10. Open decisions for the owner
 
 1. **Auth providers:** email+password and Google only, or also magic link? (Recommended: add magic link for students.)
-2. **LLM provider and models:** default to one provider behind the AI SDK with model IDs in config; confirm choice and budget. Pin current model IDs from the provider's docs at implementation time.
+2. **LLM providers and models:** decided: **Anthropic + OpenRouter**, admin-managed models, task routes and fallbacks (§3.1). Still needed from you: monthly AI budget ceiling, which OpenRouter vendors/regions are allowed (privacy), and the initial model per task (I will propose a table, you approve).
 3. **Pricing:** prices for Pro and Premium; how many documents Pro includes per period and how many revisions each (and whether Premium is unlimited or has a fair-use cap); whether Free includes one starter document; monthly vs season pass (recommended: offer both); regional price tiers; whether visa/pre-arrival stays free (recommended: yes); size of the free AI allowance (decide after a cost pilot); is Premium a package of N sessions or time-boxed per cycle; refund policy; Remita still needed alongside Stripe?
 3c. **SMS:** which provider (for example Twilio, Vonage or a regional one), which countries students come from first (delivery and sender-ID registration rules differ by country), the monthly SMS cap for Pro vs Premium, and whether WhatsApp reminders come later.
 3b. **Scholarship coverage for launch:** which sources first (for example the Swedish Institute scholarships, university scholarships, external funders)? Scholarship data needs a source and an owner like programmes do.
