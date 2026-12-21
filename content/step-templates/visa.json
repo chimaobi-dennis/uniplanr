@@ -1,0 +1,314 @@
+[
+  {
+    "id": "tpl_visa.check-permit",
+    "key": "visa.check-permit",
+    "trackKey": "visa",
+    "stepType": "verification",
+    "title": "Check whether you need a residence permit",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Whether you need a permit depends on your citizenship and the length of your studies. Check the official migration agency page."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Swedish Migration Agency",
+            "style": "primary",
+            "action": {
+              "kind": "open_url",
+              "url": "https://www.migrationsverket.se/en/"
+            }
+          },
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 130,
+    "sources": [
+      {
+        "url": "https://www.migrationsverket.se/en/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_reply",
+      "offsetDays": 7
+    }
+  },
+  {
+    "id": "tpl_visa.gather-documents",
+    "key": "visa.gather-documents",
+    "trackKey": "visa",
+    "stepType": "document",
+    "title": "Gather your residence permit documents",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "The migration agency lists the documents it needs for study permits. Use its current list."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "documentChecklist",
+        "items": [
+          {
+            "documentType": "passport",
+            "required": true,
+            "writeWithUniplanr": false
+          }
+        ],
+        "fromTarget": false
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 140,
+    "sources": [
+      {
+        "url": "https://www.migrationsverket.se/en/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "dependencies": [
+      "visa.check-permit"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "conditions": {
+      "fact": "profile.requiresResidencePermit",
+      "op": "neq",
+      "value": false
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_reply",
+      "offsetDays": 14
+    }
+  },
+  {
+    "id": "tpl_visa.apply",
+    "key": "visa.apply",
+    "trackKey": "visa",
+    "stepType": "verification",
+    "title": "Apply for your residence permit",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "You apply with the migration agency yourself. Keep your application number and confirmation."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Apply on migrationsverket.se",
+            "style": "primary",
+            "action": {
+              "kind": "open_url",
+              "url": "https://www.migrationsverket.se/en/"
+            }
+          },
+          {
+            "label": "I did this",
+            "style": "secondary",
+            "action": {
+              "kind": "mark_done"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 150,
+    "sources": [
+      {
+        "url": "https://www.migrationsverket.se/en/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "dependencies": [
+      "visa.gather-documents"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "conditions": {
+      "fact": "profile.requiresResidencePermit",
+      "op": "neq",
+      "value": false
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_reply",
+      "offsetDays": 21
+    }
+  },
+  {
+    "id": "tpl_visa.appointment",
+    "key": "visa.appointment",
+    "trackKey": "visa",
+    "stepType": "appointment",
+    "title": "Book your biometrics or embassy appointment",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "If you are asked to attend an appointment, book it where the migration agency tells you, then enter the date here so we can remind you."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "form",
+        "title": "Your appointment",
+        "fields": [
+          {
+            "key": "date",
+            "type": "date",
+            "label": "Date",
+            "required": true,
+            "writesTo": {
+              "kind": "event",
+              "eventKey": "visa_appointment",
+              "part": "date"
+            }
+          },
+          {
+            "key": "time",
+            "type": "time",
+            "label": "Time",
+            "required": false,
+            "writesTo": {
+              "kind": "event",
+              "eventKey": "visa_appointment",
+              "part": "time"
+            }
+          },
+          {
+            "key": "place",
+            "type": "text",
+            "label": "Place",
+            "required": false,
+            "writesTo": {
+              "kind": "event",
+              "eventKey": "visa_appointment",
+              "part": "place"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 160,
+    "sources": [
+      {
+        "url": "https://www.migrationsverket.se/en/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "dependencies": [
+      "visa.apply"
+    ],
+    "completion": {
+      "kind": "form_submitted"
+    },
+    "optional": true,
+    "conditions": {
+      "fact": "profile.requiresResidencePermit",
+      "op": "neq",
+      "value": false
+    }
+  },
+  {
+    "id": "tpl_visa.track-decision",
+    "key": "visa.track-decision",
+    "trackKey": "visa",
+    "stepType": "verification",
+    "title": "Follow your permit decision",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Check your application status with the migration agency. Do not book travel before the decision unless the agency says it is safe."
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 170,
+    "sources": [
+      {
+        "url": "https://www.migrationsverket.se/en/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "dependencies": [
+      "visa.apply"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "conditions": {
+      "fact": "profile.requiresResidencePermit",
+      "op": "neq",
+      "value": false
+    }
+  }
+]

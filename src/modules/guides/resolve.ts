@@ -1,6 +1,6 @@
 import { addCalendarDays } from "./dates";
 import { evaluate, type Facts } from "./conditions";
-import type { Deadline, Scope, StepTemplate, Track } from "./types";
+import type { Deadline, StepScope, StepTemplate, Track } from "./types";
 
 export interface EditionContext {
   editionId: string;
@@ -58,15 +58,15 @@ export interface ResolveResult {
   issues: string[];
 }
 
-const SPECIFICITY: Record<Scope["kind"], number> = { global: 0, destination: 1, university: 2, programme_edition: 3, scholarship: 3 };
+const SPECIFICITY: Record<StepScope["level"], number> = { global: 0, destination: 1, university: 2, program_edition: 3, scholarship: 3 };
 
-function scopeApplies(s: Scope, ctx: ResolveContext, ed?: EditionContext, sch?: ScholarshipContext): boolean {
-  switch (s.kind) {
+function scopeApplies(s: StepScope, ctx: ResolveContext, ed?: EditionContext, sch?: ScholarshipContext): boolean {
+  switch (s.level) {
     case "global": return true;
-    case "destination": return s.destinationId === (ed?.destinationId ?? ctx.destinationId);
-    case "university": return !!ed && s.universityId === ed.universityId;
-    case "programme_edition": return !!ed && s.editionId === ed.editionId;
-    case "scholarship": return !!sch && s.scholarshipId === sch.scholarshipId;
+    case "destination": return !s.country || s.country === (ed?.destinationId ?? ctx.destinationId);
+    case "university": return !!ed && s.targetId === ed.universityId;
+    case "program_edition": return !!ed && s.targetId === ed.editionId;
+    case "scholarship": return !!sch && s.targetId === sch.scholarshipId;
   }
 }
 
@@ -81,10 +81,10 @@ function pickByKey(cands: StepTemplate[]): StepTemplate[] {
   const best = new Map<string, StepTemplate>();
   for (const t of cands) {
     const cur = best.get(t.key);
-    if (!cur || SPECIFICITY[t.scope.kind] > SPECIFICITY[cur.scope.kind] ||
-        (SPECIFICITY[t.scope.kind] === SPECIFICITY[cur.scope.kind] && t.version > cur.version)) best.set(t.key, t);
+    if (!cur || SPECIFICITY[t.scope.level] > SPECIFICITY[cur.scope.level] ||
+        (SPECIFICITY[t.scope.level] === SPECIFICITY[cur.scope.level] && t.version > cur.version)) best.set(t.key, t);
   }
-  return [...best.values()].filter((t) => t.mode !== "hide");
+  return [...best.values()].filter((t) => t.scope.mode !== "hide");
 }
 
 function active(t: StepTemplate, now: string): boolean {
@@ -101,8 +101,8 @@ export function resolveTemplates(ctx: ResolveContext): ResolveResult {
   const trackAllowed = (trackKey: string): boolean => {
     const tr = trackByKey.get(trackKey);
     if (!tr) { issues.push(`unknown track ${trackKey}`); return false; }
-    if (!hasFeature(ctx, tr.requiresEntitlement)) { gated.add(trackKey); return false; }
-    if (tr.requiresAcceptedOffer && !ctx.acceptedEditionId) return false;
+    if (!hasFeature(ctx, tr.gating.entitlement)) { gated.add(trackKey); return false; }
+    if (tr.gating.requiresAcceptedOffer && !ctx.acceptedEditionId) return false;
     return true;
   };
 
@@ -115,8 +115,8 @@ export function resolveTemplates(ctx: ResolveContext): ResolveResult {
 
   const emit = (t: StepTemplate, ed?: EditionContext, sch?: ScholarshipContext) => {
     if (!trackAllowed(t.trackKey)) return;
-    if (!hasFeature(ctx, t.requiresEntitlement)) { gated.add(t.trackKey); return; }
-    if (t.requiresAcceptedOffer && !ctx.acceptedEditionId) return;
+    if (!hasFeature(ctx, t.gating.entitlement)) { gated.add(t.trackKey); return; }
+    if (t.gating.requiresAcceptedOffer && !ctx.acceptedEditionId) return;
     if (!evaluate(t.conditions, factsFor(ed, sch))) return;
     const suffix = ed ? `@${ed.editionId}` : sch ? `@${sch.scholarshipId}` : "";
     out.push({
@@ -126,12 +126,12 @@ export function resolveTemplates(ctx: ResolveContext): ResolveResult {
   };
 
   // Per-plan steps (repeat once), with scope chain from the destination only (+ edition-scope overrides that apply to any chosen edition for "once" steps are ignored).
-  const onceCands = pool.filter((t) => t.repeat === "once" && t.scope.kind !== "scholarship" &&
-    (t.scope.kind === "global" || (t.scope.kind === "destination" && t.scope.destinationId === ctx.destinationId)));
+  const onceCands = pool.filter((t) => t.repeat === "once_per_plan" && t.scope.level !== "scholarship" &&
+    (t.scope.level === "global" || (t.scope.level === "destination" && scopeApplies(t.scope, ctx))));
   const accepted = ctx.editions.find((e) => e.editionId === ctx.acceptedEditionId);
   for (const t of pickByKey(onceCands)) {
     // accepted-offer tracks are parameterised by the accepted edition
-    emit(t, t.requiresAcceptedOffer || trackByKey.get(t.trackKey)?.requiresAcceptedOffer ? accepted : undefined);
+    emit(t, t.gating.requiresAcceptedOffer || trackByKey.get(t.trackKey)?.gating.requiresAcceptedOffer ? accepted : undefined);
   }
 
   // Per-programme steps: scope chain destination -> university -> edition, evaluated per edition.
@@ -139,9 +139,9 @@ export function resolveTemplates(ctx: ResolveContext): ResolveResult {
     if (ctx.acceptedEditionId && ed.editionId !== ctx.acceptedEditionId) {
       // accepted-offer tracks only for the accepted edition; admission steps still run for all
     }
-    const cands = pool.filter((t) => t.repeat === "per_programme" && scopeApplies(t.scope, ctx, ed));
+    const cands = pool.filter((t) => t.repeat === "per_program" && scopeApplies(t.scope, ctx, ed));
     for (const t of pickByKey(cands)) {
-      const needsAccepted = t.requiresAcceptedOffer || trackByKey.get(t.trackKey)?.requiresAcceptedOffer;
+      const needsAccepted = t.gating.requiresAcceptedOffer || trackByKey.get(t.trackKey)?.gating.requiresAcceptedOffer;
       if (needsAccepted && ed.editionId !== ctx.acceptedEditionId) continue;
       emit(t, ed);
     }
@@ -151,7 +151,7 @@ export function resolveTemplates(ctx: ResolveContext): ResolveResult {
 
   // Scholarship steps
   for (const sch of ctx.scholarships ?? []) {
-    const cands = pool.filter((t) => (t.repeat === "per_scholarship" || t.scope.kind === "scholarship") && scopeApplies(t.scope, ctx, undefined, sch));
+    const cands = pool.filter((t) => (t.repeat === "per_scholarship" || t.scope.level === "scholarship") && scopeApplies(t.scope, ctx, undefined, sch));
     for (const t of pickByKey(cands)) emit(t, undefined, sch);
   }
 
@@ -159,12 +159,16 @@ export function resolveTemplates(ctx: ResolveContext): ResolveResult {
   const byKey = new Map<string, ResolvedStep[]>();
   for (const s of out) byKey.set(s.stepKey, [...(byKey.get(s.stepKey) ?? []), s]);
   for (const s of out) {
-    for (const dep of s.template.dependsOn) {
+    for (const dep of s.template.dependencies) {
       const cands = byKey.get(dep) ?? [];
-      const match = cands.find((c) => c.editionId === s.editionId && c.scholarshipId === s.scholarshipId) ??
-        cands.find((c) => !c.editionId && !c.scholarshipId) ?? (s.editionId ? undefined : cands[0]);
-      if (match) s.dependsOn.push(match.instanceKey);
-      else s.issues.push(`dependency ${dep} not in plan (skipped)`);
+      const same = cands.find((c) => c.editionId === s.editionId && c.scholarshipId === s.scholarshipId);
+      if (same) { s.dependsOn.push(same.instanceKey); continue; }
+      const plan = cands.find((c) => !c.editionId && !c.scholarshipId);
+      if (plan) { s.dependsOn.push(plan.instanceKey); continue; }
+      // a plan-level step waits for every per-programme instance of the dependency
+      const all = s.editionId || s.scholarshipId ? [] : cands;
+      if (all.length) { s.dependsOn.push(...all.map((c) => c.instanceKey)); continue; }
+      s.issues.push(`dependency ${dep} not in plan (skipped)`);
     }
   }
 
@@ -204,13 +208,15 @@ function computeDue(s: ResolvedStep, ctx: ResolveContext, due: Map<string, Deadl
   const r = s.template.dueDate;
   switch (r.kind) {
     case "none": return null;
-    case "fixed": return { at: r.at, timeZone: r.timeZone };
+    case "fixed": return r.at;
     case "relative_to_deadline": {
       const ed = ctx.editions.find((e) => e.editionId === s.editionId);
       const sch = ctx.scholarships?.find((x) => x.scholarshipId === s.scholarshipId);
-      const base = ed?.deadlines[r.deadline] ?? sch?.deadlines[r.deadline] ?? ctx.deadlines?.[r.deadline];
-      if (!base) { s.issues.push(`deadline ${r.deadline} unknown: no due date`); return null; }
-      return addCalendarDays(base, r.offsetDays, r.timeOfDay);
+      // Plan-level steps follow the earliest matching deadline among the chosen editions.
+      const earliest = ed || sch ? undefined : ctx.editions.map((e) => e.deadlines[r.anchor]).filter((d): d is Deadline => !!d).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+      const base = ed?.deadlines[r.anchor] ?? sch?.deadlines[r.anchor] ?? earliest ?? ctx.deadlines?.[r.anchor];
+      if (!base) { s.issues.push(`deadline ${r.anchor} unknown: no due date`); return null; }
+      return addCalendarDays(base, r.offsetDays);
     }
     case "relative_to_step": {
       const cands = byKey.get(r.stepKey) ?? [];

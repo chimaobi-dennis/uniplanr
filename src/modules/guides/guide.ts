@@ -51,7 +51,7 @@ export interface GuideEnv {
   scholarships?: Record<string, { requirements: ScholarshipRequirements; deadlines?: Record<string, Deadline> }>;
   /** Portal limit on the number of programmes per application (from knowledge/destination), when known. */
   portalMaxProgrammes?: number;
-  /** Named deadline that locks the selection; default 'applicationDeadline'. */
+  /** Anchor that locks the selection; default 'program_application'. */
   lockDeadline?: string;
 }
 
@@ -76,7 +76,7 @@ export function buildContext(g: Guide, env: GuideEnv, overrideTemplates?: StepTe
   const generated = g.scholarshipIds.flatMap((id) => (env.scholarships?.[id] ? scholarshipSubplan(env.scholarships[id].requirements, { id }) : []));
   const sch: ScholarshipContext[] = g.scholarshipIds.map((id) => ({
     scholarshipId: id,
-    deadlines: { ...(env.scholarships?.[id]?.deadlines ?? {}), ...(env.scholarships?.[id]?.requirements.deadline ? { scholarshipDeadline: env.scholarships[id].requirements.deadline! } : {}) },
+    deadlines: { ...(env.scholarships?.[id]?.deadlines ?? {}), ...(env.scholarships?.[id]?.requirements.deadline ? { scholarship_submission: env.scholarships[id].requirements.deadline! } : {}) },
   }));
   return {
     templates: [...(overrideTemplates ?? env.templates), ...generated],
@@ -163,20 +163,20 @@ export function completeStep(g: Guide, instanceKey: string, env: GuideEnv, answe
   if (missing.length) throw new GuideError("missing_answers", `Required: ${missing.map((m) => m.key).join(", ")}`);
 
   const profileUpdates: { path: string; value: unknown }[] = [];
-  const evFields: Record<string, Partial<Record<"date" | "time" | "place", unknown>> & { tz?: string }> = {};
+  const evFields: Record<string, Partial<Record<"date" | "time" | "place" | "title", unknown>>> = {};
   for (const f of fields) {
     const v = answers[f.key];
-    if (v === undefined || !f.writes) continue;
-    if (f.writes.target === "profile") profileUpdates.push({ path: f.writes.path, value: v });
-    else { const e = (evFields[f.writes.eventKind] ??= {}); e[f.writes.role] = v; if (f.writes.timeZone) e.tz = f.writes.timeZone; }
+    if (v === undefined || !f.writesTo) continue;
+    if (f.writesTo.kind === "profile") profileUpdates.push({ path: f.writesTo.path, value: v });
+    else (evFields[f.writesTo.eventKey] ??= {})[f.writesTo.part] = v;
   }
   const events: GuideEvent[] = [];
+  const tz = typeof answers.timeZone === "string" ? answers.timeZone : typeof next.facts.timeZone === "string" ? next.facts.timeZone : "UTC";
   for (const [kind, e] of Object.entries(evFields)) {
     if (typeof e.date !== "string") continue;
-    const tz = e.tz ?? (typeof answers.timeZone === "string" ? answers.timeZone : "UTC");
     const [y, mo, d] = e.date.split("-").map(Number);
     const [h, mi] = (typeof e.time === "string" ? e.time : "00:00").split(":").map(Number);
-    const ev: GuideEvent = { id: `${next.id}:${instanceKey}:${kind}`, stepInstanceKey: instanceKey, kind, startsAt: new Date(zonedToInstant({ y, mo, d, h, mi, s: 0 }, tz)).toISOString(), timeZone: tz, place: typeof e.place === "string" ? e.place : undefined, title: step.template.title };
+    const ev: GuideEvent = { id: `${next.id}:${instanceKey}:${kind}`, stepInstanceKey: instanceKey, kind, startsAt: new Date(zonedToInstant({ y, mo, d, h, mi, s: 0 }, tz)).toISOString(), timeZone: tz, place: typeof e.place === "string" ? e.place : undefined, title: typeof e.title === "string" ? e.title : step.template.title };
     next.events = next.events.filter((x) => x.id !== ev.id).concat(ev);
     events.push(ev);
   }
@@ -203,7 +203,7 @@ export function progress(g: Guide, trackKey?: string): { done: number; total: nu
 
 /* ---------- programme selection, ranking and lock ---------- */
 export function selectionLockAt(g: Guide, env: GuideEnv): Deadline | null {
-  const name = env.lockDeadline ?? "applicationDeadline";
+  const name = env.lockDeadline ?? "program_application";
   const ds = g.programmes.map((p) => env.editions[p.editionId]?.deadlines[name]).filter((d): d is Deadline => !!d);
   if (!ds.length) return null;
   return ds.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];

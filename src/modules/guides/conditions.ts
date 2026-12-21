@@ -11,19 +11,22 @@ export function getFact(facts: Facts, path: string): unknown {
   return cur;
 }
 
-/** Unknown facts make comparisons false (never guess). `not` of an unknown is therefore true: use `exists` to guard. */
+const present = (v: unknown) => v !== undefined && v !== null && v !== "";
+
+/** Unknown facts make comparisons false (never guess). Guard `not` with `exists`. */
 export function evaluate(c: Condition | undefined, facts: Facts): boolean {
   if (!c) return true;
+  if ("all" in c) return c.all.every((x) => evaluate(x, facts));
+  if ("any" in c) return c.any.some((x) => evaluate(x, facts));
+  if ("not" in c) return !evaluate(c.not, facts);
+  const v = getFact(facts, c.fact);
   switch (c.op) {
-    case "all": return c.of.every((x) => evaluate(x, facts));
-    case "any": return c.of.some((x) => evaluate(x, facts));
-    case "not": return !evaluate(c.of, facts);
-    case "exists": { const v = getFact(facts, c.fact); return v !== undefined && v !== null && v !== ""; }
-    case "in": return c.values.includes(getFact(facts, c.fact) as never);
-    case "includes": { const v = getFact(facts, c.fact); return Array.isArray(v) && v.includes(c.value); }
+    case "exists": return present(v);
+    case "missing": return !present(v);
+    case "in": return Array.isArray(c.value) && (Array.isArray(v) ? v.some((x) => (c.value as unknown[]).includes(x)) : (c.value as unknown[]).includes(v));
+    case "nin": return Array.isArray(c.value) && present(v) && !(c.value as unknown[]).includes(v);
     default: {
-      const v = getFact(facts, c.fact);
-      if (v === undefined || v === null) return false;
+      if (!present(v)) return false;
       switch (c.op) {
         case "eq": return v === c.value;
         case "neq": return v !== c.value;

@@ -1,0 +1,113 @@
+[
+  {
+    "id": "tpl_sch.research",
+    "key": "sch.research",
+    "trackKey": "scholarships",
+    "stepType": "research",
+    "title": "Review scholarships that may fit you",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Check the scholarships matched to you and read each one's official page for who may apply and by when."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Study in Sweden: scholarships",
+            "style": "primary",
+            "action": {
+              "kind": "open_url",
+              "url": "https://studyinsweden.se/"
+            }
+          },
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 110,
+    "sources": [
+      {
+        "url": "https://studyinsweden.se/"
+      }
+    ],
+    "gating": {
+      "entitlement": "scholarshipMatching",
+      "requiresAcceptedOffer": false
+    },
+    "completion": {
+      "kind": "manual"
+    }
+  },
+  {
+    "id": "tpl_sch.prepare-documents",
+    "key": "sch.prepare-documents",
+    "trackKey": "scholarships",
+    "stepType": "document",
+    "title": "Prepare documents you will reuse for scholarships",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Most scholarships ask for a CV, a motivation text and transcripts. Start these early; each scholarship below has its own requirements."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "documentChecklist",
+        "items": [
+          {
+            "documentType": "cv",
+            "required": true,
+            "writeWithUniplanr": true
+          },
+          {
+            "documentType": "transcript",
+            "required": true,
+            "writeWithUniplanr": false
+          }
+        ],
+        "fromTarget": false
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 120,
+    "sources": [
+      {
+        "url": "https://studyinsweden.se/"
+      }
+    ],
+    "gating": {
+      "entitlement": "scholarshipMatching",
+      "requiresAcceptedOffer": false
+    },
+    "dependencies": [
+      "sch.research"
+    ],
+    "completion": {
+      "kind": "manual"
+    }
+  }
+]
