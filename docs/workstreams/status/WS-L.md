@@ -22,3 +22,9 @@ Branch `claude/billing-0d79a5` (merged `ws-0/foundations` for contracts). Not pu
 - WS-J/WS-I: setCredentials/updateSettings need RBAC (billing permission, 2FA, recent login) before calling ProviderConfigService.
 
 ## Deps added: none (node:crypto, zod).
+
+## Schema mapping (from WS-A, claude/schema-v2-43b958)
+- Revisions: `document_project.revisionsUsed` (ledger is append-only), so the Prisma `DocumentSlotStore.incrementRevision` writes there.
+- Terms acceptance: `consent_log` (kind terms, version, context), not a separate table.
+- Grants: `entitlement_grant`; subscriptions: currentPeriodStart/End + orderId + periodKind; `portal_access.guideId` = applicationId, `source` = origin.
+- Provider credentials: keep `keyId` populated alongside the envelope (CHECK constraint).
