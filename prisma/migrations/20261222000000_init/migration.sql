@@ -125,7 +125,7 @@ CREATE TYPE "thread_sender_role" AS ENUM ('student', 'advisor', 'support', 'syst
 CREATE TYPE "ai_model_status" AS ENUM ('enabled', 'disabled');
 
 -- CreateEnum
-CREATE TYPE "route_version_status" AS ENUM ('draft', 'canary', 'active', 'retired');
+CREATE TYPE "route_version_status" AS ENUM ('draft', 'testing', 'active', 'superseded');
 
 -- CreateEnum
 CREATE TYPE "job_status" AS ENUM ('queued', 'running', 'succeeded', 'failed', 'cancelled');
@@ -188,6 +188,7 @@ CREATE TABLE "session" (
     "user_agent" TEXT,
     "impersonator_id" UUID,
     "revoked_at" TIMESTAMPTZ,
+    "two_factor_verified" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "session_pkey" PRIMARY KEY ("id")
@@ -201,6 +202,7 @@ CREATE TABLE "verification_token" (
     "token_hash" TEXT NOT NULL,
     "expires_at" TIMESTAMPTZ NOT NULL,
     "used_at" TIMESTAMPTZ,
+    "payload" JSONB,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "verification_token_pkey" PRIMARY KEY ("id")
@@ -1324,6 +1326,9 @@ CREATE TABLE "ai_provider" (
     "name" TEXT NOT NULL,
     "enabled" BOOLEAN NOT NULL DEFAULT true,
     "credential_env_var" TEXT,
+    "zero_retention" BOOLEAN NOT NULL DEFAULT false,
+    "no_training" BOOLEAN NOT NULL DEFAULT false,
+    "vendor_allow_list" TEXT[],
     "credential_ciphertext" BYTEA,
     "key_id" TEXT,
     "last_tested_at" TIMESTAMPTZ,
@@ -1375,6 +1380,7 @@ CREATE TABLE "ai_route_version" (
     "params" JSONB,
     "plan_overrides" JSONB,
     "canary_percent" INTEGER,
+    "note" TEXT,
     "eval_score" DECIMAL(5,4),
     "created_by" UUID,
     "activated_at" TIMESTAMPTZ,
@@ -1399,10 +1405,55 @@ CREATE TABLE "ai_usage" (
     "status" TEXT NOT NULL DEFAULT 'ok',
     "fallback_used" BOOLEAN NOT NULL DEFAULT false,
     "prompt_version" TEXT,
+    "provider_id" UUID,
+    "attempts" INTEGER NOT NULL DEFAULT 1,
+    "error_class" TEXT,
     "error" TEXT,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "ai_usage_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ai_test_report" (
+    "id" UUID NOT NULL,
+    "model_id" UUID NOT NULL,
+    "task_key" TEXT NOT NULL,
+    "cases" INTEGER NOT NULL,
+    "passed" INTEGER NOT NULL,
+    "pass_rate" DECIMAL(5,4) NOT NULL,
+    "cost_micros" BIGINT NOT NULL DEFAULT 0,
+    "p50_ms" INTEGER,
+    "p95_ms" INTEGER,
+    "baseline" JSONB,
+    "at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "ai_test_report_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ai_settings" (
+    "id" TEXT NOT NULL DEFAULT 'global',
+    "global_kill_switch" BOOLEAN NOT NULL DEFAULT false,
+    "daily_cost_ceiling_micros" BIGINT,
+    "debug_sample" JSONB,
+    "updated_by" UUID,
+    "updated_at" TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT "ai_settings_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ai_debug_sample" (
+    "id" UUID NOT NULL,
+    "task_key" TEXT NOT NULL,
+    "model_id" UUID,
+    "request" JSONB NOT NULL,
+    "response" JSONB,
+    "at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "expires_at" TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT "ai_debug_sample_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1897,6 +1948,15 @@ CREATE INDEX "ai_usage_task_key_created_at_idx" ON "ai_usage"("task_key", "creat
 CREATE INDEX "ai_usage_created_at_idx" ON "ai_usage"("created_at");
 
 -- CreateIndex
+CREATE INDEX "ai_test_report_model_id_task_key_at_idx" ON "ai_test_report"("model_id", "task_key", "at");
+
+-- CreateIndex
+CREATE INDEX "ai_debug_sample_expires_at_idx" ON "ai_debug_sample"("expires_at");
+
+-- CreateIndex
+CREATE INDEX "ai_debug_sample_task_key_at_idx" ON "ai_debug_sample"("task_key", "at");
+
+-- CreateIndex
 CREATE INDEX "ingestion_job_status_created_at_idx" ON "ingestion_job"("status", "created_at");
 
 -- CreateIndex
@@ -2180,6 +2240,9 @@ ALTER TABLE "ai_route_version" ADD CONSTRAINT "ai_route_version_route_id_fkey" F
 
 -- AddForeignKey
 ALTER TABLE "ai_route_version" ADD CONSTRAINT "ai_route_version_primary_model_id_fkey" FOREIGN KEY ("primary_model_id") REFERENCES "ai_model"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ai_test_report" ADD CONSTRAINT "ai_test_report_model_id_fkey" FOREIGN KEY ("model_id") REFERENCES "ai_model"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ingestion_review_item" ADD CONSTRAINT "ingestion_review_item_job_id_fkey" FOREIGN KEY ("job_id") REFERENCES "ingestion_job"("id") ON DELETE SET NULL ON UPDATE CASCADE;

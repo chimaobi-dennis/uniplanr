@@ -388,9 +388,9 @@ enum AiModelStatus {
 
 enum RouteVersionStatus {
   draft
-  canary
+  testing
   active
-  retired
+  superseded
 
   @@map("route_version_status")
 }
@@ -510,16 +510,17 @@ model AuthAccount {
 }
 
 model Session {
-  id             String    @id @default(uuid(7)) @db.Uuid
-  userId         String    @map("user_id") @db.Uuid
-  tokenHash      String    @unique @map("token_hash")
-  expiresAt      DateTime  @map("expires_at") @db.Timestamptz
-  ipHash         String?   @map("ip_hash")
-  userAgent      String?   @map("user_agent")
-  impersonatorId String?   @map("impersonator_id") @db.Uuid
-  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid(7)) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash")
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz
+  ipHash            String?   @map("ip_hash")
+  userAgent         String?   @map("user_agent")
+  impersonatorId    String?   @map("impersonator_id") @db.Uuid
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz
+  twoFactorVerified Boolean   @default(false) @map("two_factor_verified")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
@@ -533,6 +534,7 @@ model VerificationToken {
   tokenHash  String    @unique @map("token_hash")
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz
   usedAt     DateTime? @map("used_at") @db.Timestamptz
+  payload    Json? /// e.g. the new address for an email change
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([identifier, purpose])
@@ -1880,6 +1882,9 @@ model AiProvider {
   name                 String
   enabled              Boolean   @default(true)
   credentialEnvVar     String?   @map("credential_env_var") /// env var name that takes precedence
+  zeroRetention        Boolean   @default(false) @map("zero_retention")
+  noTraining           Boolean   @default(false) @map("no_training")
+  vendorAllowList      String[]  @map("vendor_allow_list") /// OpenRouter vendors allowed
   credentialCiphertext Bytes?    @map("credential_ciphertext") /// write-only encrypted key, optional
   keyId                String?   @map("key_id")
   lastTestedAt         DateTime? @map("last_tested_at") @db.Timestamptz
@@ -1905,6 +1910,7 @@ model AiModel {
   updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   provider          AiProvider       @relation(fields: [providerId], references: [id])
   aiRouteVersions   AiRouteVersion[]
+  aiTestReports     AiTestReport[]
 
   @@unique([providerId, modelId])
   @@map("ai_model")
@@ -1933,6 +1939,7 @@ model AiRouteVersion {
   params           Json?
   planOverrides    Json?              @map("plan_overrides")
   canaryPercent    Int?               @map("canary_percent")
+  note             String?
   evalScore        Decimal?           @map("eval_score") @db.Decimal(5, 4)
   createdBy        String?            @map("created_by") @db.Uuid
   activatedAt      DateTime?          @map("activated_at") @db.Timestamptz
@@ -1959,6 +1966,9 @@ model AiUsage {
   status         String   @default("ok") /// ok | error | fallback | blocked
   fallbackUsed   Boolean  @default(false) @map("fallback_used")
   promptVersion  String?  @map("prompt_version")
+  providerId     String?  @map("provider_id") @db.Uuid
+  attempts       Int      @default(1)
+  errorClass     String?  @map("error_class")
   error          String?
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
 
@@ -1966,6 +1976,51 @@ model AiUsage {
   @@index([taskKey, createdAt])
   @@index([createdAt])
   @@map("ai_usage")
+}
+
+model AiTestReport {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  modelId    String   @map("model_id") @db.Uuid
+  taskKey    String   @map("task_key")
+  cases      Int
+  passed     Int
+  passRate   Decimal  @map("pass_rate") @db.Decimal(5, 4)
+  costMicros BigInt   @default(0) @map("cost_micros")
+  p50Ms      Int?     @map("p50_ms")
+  p95Ms      Int?     @map("p95_ms")
+  baseline   Json?
+  at         DateTime @default(now()) @db.Timestamptz
+  model      AiModel  @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@index([modelId, taskKey, at])
+  @@map("ai_test_report")
+}
+
+/// Singleton row (id = "global").
+model AiSettings {
+  id                     String   @id @default("global")
+  globalKillSwitch       Boolean  @default(false) @map("global_kill_switch")
+  dailyCostCeilingMicros BigInt?  @map("daily_cost_ceiling_micros")
+  debugSample            Json?    @map("debug_sample") /// sampling config
+  updatedBy              String?  @map("updated_by") @db.Uuid
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("ai_settings")
+}
+
+/// Short-lived request/response samples for debugging; purged after expiresAt. Never holds secrets or user PII by policy.
+model AiDebugSample {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  taskKey   String   @map("task_key")
+  modelId   String?  @map("model_id") @db.Uuid
+  request   Json
+  response  Json?
+  at        DateTime @default(now()) @db.Timestamptz
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  @@index([expiresAt])
+  @@index([taskKey, at])
+  @@map("ai_debug_sample")
 }
 
 // ═════════════════════════ Ingestion ═════════════════════════
