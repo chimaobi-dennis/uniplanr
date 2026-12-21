@@ -1,14 +1,8 @@
-export * from "./types";
-export * from "./text";
-export { parseListing, extractHtml, type ListingParseResult } from "./portal/parse-listing";
-export * from "./portal/urls";
-export * from "./portal/link-health";
-export * from "./pdf/si-table";
-export * from "./si-match";
-export * from "./matching";
-export * from "./diff";
-export * from "./rollforward";
-export * from "./validation";
-export * from "./extraction";
-export * from "./repository";
-export * from "./review-queue";
+import { selectModule } from "../_shared/select";
+import { createIngestionFake } from "./fake";
+import { createIngestionReal } from "./real";
+export type { IngestionApi } from "./api";
+export { createIngestionFake } from "./fake";
+
+export const getIngestion = selectModule("ingestion", { fake: () => createIngestionFake(), real: createIngestionReal });
+export * as pipeline from "./pipeline";

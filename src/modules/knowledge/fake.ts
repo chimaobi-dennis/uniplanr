@@ -1,0 +1,22 @@
+import type { KnowledgeApi } from "./api";
+import { fixtureKnowledge } from "./fixtures";
+import type { KnowledgeEntry } from "@/contracts";
+
+const stale = (e: KnowledgeEntry, now: Date) => !e.lastVerified || now.getTime() - new Date(e.lastVerified).getTime() > e.reverifyAfterDays * 86_400_000;
+
+export function createKnowledgeFake(seed: KnowledgeEntry[] = fixtureKnowledge): KnowledgeApi {
+  const store = new Map(seed.map((e) => [e.id, e]));
+  return {
+    async searchKnowledge(query, opts) {
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      return [...store.values()].filter((e) => e.status === "published" && e.sourceUrl && e.lastVerified)
+        .map((e) => ({ e, score: words.filter((w) => (e.title + " " + e.body + " " + e.tags.join(" ")).toLowerCase().includes(w)).length }))
+        .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, opts?.limit ?? 5)
+        .map(({ e, score }) => ({ entryId: e.id, title: e.title, snippet: e.body.slice(0, 200), score, sourceUrl: e.sourceUrl!, lastVerified: e.lastVerified!, stale: stale(e, new Date()) }));
+    },
+    async getEntry(id) { return store.get(id) ?? null; },
+    async upsertEntry(e) { store.set(e.id, e); return e; },
+    async publishEntry(id) { const e = store.get(id); if (!e) throw new Error("not found"); const p = { ...e, status: "published" as const }; store.set(id, p); return p; },
+    async listStale(now) { const n = now ? new Date(now) : new Date(); return [...store.values()].filter((e) => e.status === "published" && stale(e, n)); },
+  };
+}
