@@ -1,0 +1,9 @@
+University | Programme | Code | Credits | Notes
+Luleå University of Technology | Master's Programme in Applied AI | LTU-97396 | 120 |
+KTH Royal Institute of Technology | Aerospace Engineering | KTH-E0701 | 120 | track A
+# page 2
+Swedish Defence University
+Politics, Security and Crisis	FHS-P2604	120
+War and Defence Studies	FHS-P2601	120
+Computational Linguistics (no code)  	60
+???  garbled ###
