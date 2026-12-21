@@ -35,9 +35,11 @@ export const ButtonActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("upload_document"), documentType: DocumentTypeKeySchema }),
   z.object({ kind: z.literal("ask_uniplanr"), prompt: z.string().optional() }),
   z.object({ kind: z.literal("mark_done") }),
+  /** Record an admission outcome / accept an offer (LEGACY_PARITY S1). */
+  z.object({ kind: z.literal("record_decision") }),
 ]);
 export type ButtonAction = z.infer<typeof ButtonActionSchema>;
-export const ButtonActionKinds = ["open_url", "portal_handoff", "write_document", "upload_document", "ask_uniplanr", "mark_done"] as const;
+export const ButtonActionKinds = ["open_url", "portal_handoff", "write_document", "upload_document", "ask_uniplanr", "mark_done", "record_decision"] as const;
 
 // ───────────────────────── Content blocks ─────────────────────────
 const blockBase = { id: z.string(), condition: ConditionSchema.optional() };
@@ -157,6 +159,8 @@ export type CompletionRule = z.infer<typeof CompletionRuleSchema>;
 export const GatingSchema = z.object({
   /** Feature key from Entitlements.features, e.g. "scholarshipMatching". */
   entitlement: z.string().optional(),
+  /** Visa and Pre-arrival steps unlock once an offer is accepted (S1). */
+  requiresAcceptedOffer: z.boolean().default(false),
 });
 
 export const TemplateStatusSchema = ReviewStatusSchema;
