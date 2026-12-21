@@ -1,7 +1,11 @@
 import { Clock, MapPin } from "lucide-react";
 import type { SampleProgram } from "@/lib/sample-programs";
+import { EditionBadge, type EditionStatus } from "@/components/display/edition-badge";
 
-export function ProgramCard({ p, layout }: { p: SampleProgram; layout: "grid" | "list" }) {
+export type ProgramEdition = { intake: string; status: EditionStatus };
+
+export function ProgramCard({ p, layout, edition }: { p: SampleProgram; layout: "grid" | "list"; edition?: ProgramEdition }) {
+  const ed = edition && <EditionBadge intake={edition.intake} status={edition.status} />;
   const meta = (
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <span className="flex items-center gap-1.5"><MapPin size={14} aria-hidden /> {p.city}</span>
@@ -27,7 +31,7 @@ export function ProgramCard({ p, layout }: { p: SampleProgram; layout: "grid" | 
         <div>
           <p className="text-sm font-medium text-muted">{p.university} · {p.field}</p>
           <h3 className="mt-1 font-display text-lg font-semibold leading-snug">{p.title}</h3>
-          <div className="mt-3 space-y-3">{meta}{docs}</div>
+          <div className="mt-3 space-y-3">{ed}{meta}{docs}</div>
         </div>
         <div className="md:text-right">{price}</div>
         <span className="w-fit rounded-full bg-brand px-3 py-1 text-xs font-bold">{p.match}% match</span>
@@ -43,7 +47,7 @@ export function ProgramCard({ p, layout }: { p: SampleProgram; layout: "grid" | 
       </div>
       <h3 className="mt-3 font-display text-lg font-semibold leading-snug">{p.title}</h3>
       <p className="mt-1 text-sm text-muted">{p.field}</p>
-      <div className="mt-4 space-y-4">{meta}{docs}</div>
+      <div className="mt-4 space-y-4">{ed}{meta}{docs}</div>
       <div className="mt-auto pt-6">{price}</div>
     </li>
   );

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { DM_Sans, Outfit } from "next/font/google";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+import { AppChrome } from "@/components/shells/app-chrome";
+import { ToastProvider } from "@/components/ui/toast";
+import { ConsentBanner } from "@/components/display/consent-banner";
+import { links } from "@/lib/links";
 import "./globals.css";
 
 const heading = Outfit({ variable: "--font-heading", subsets: ["latin"] });
@@ -17,9 +19,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold">
+          Skip to content
+        </a>
+        <ToastProvider>
+          <AppChrome>{children}</AppChrome>
+          {/* Analytics scripts must be wrapped in <AnalyticsGate> so they load only after consent. */}
+          <ConsentBanner privacyHref={links.privacy} />
+        </ToastProvider>
       </body>
     </html>
   );
