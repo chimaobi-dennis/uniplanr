@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- suites are heterogeneous; variance needs any */
 import { fakeJudge } from "./scorers";
 import { hash, noCache, type Cache } from "./cache";
 import type { CaseResult, EvalCase, JudgeFn, Mode, Report, RunContext, SuiteDefinition } from "./types";

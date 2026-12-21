@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- suites are heterogeneous; variance needs any */
 import type { SuiteDefinition } from "./types";
 
 /** Identity helper that gives suite files full type inference: `export default defineSuite({...})`. */
