@@ -479,7 +479,7 @@
     "id": "tpl_adm.decision",
     "key": "adm.decision",
     "trackKey": "admission",
-    "stepType": "admission",
+    "stepType": "decision",
     "title": "Record your results and accept one offer",
     "blocks": [
       {

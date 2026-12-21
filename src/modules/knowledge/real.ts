@@ -1,0 +1,22 @@
+import type { KnowledgeEntry } from "../../contracts/knowledge";
+import type { KnowledgeApi } from "./api";
+import { findStale, KnowledgeStore, type KnowledgeRepository } from "./store";
+
+/** Real implementation over a repository (in-memory now; Prisma-backed repository comes with WS-A merge). */
+export function createKnowledgeReal(repo?: KnowledgeRepository, now: () => string = () => new Date().toISOString()): KnowledgeApi {
+  const store = new KnowledgeStore(repo);
+  return {
+    searchKnowledge: (q, o) => store.searchKnowledge(q, { ...o, now: now() }),
+    getEntry: (id) => store.getEntry(id),
+    async upsertEntry(entry: KnowledgeEntry) { await store.put(entry); return entry; },
+    async publishEntry(id) {
+      const e = await store.getEntry(id);
+      if (!e) throw new Error(`Unknown entry ${id}`);
+      const p: KnowledgeEntry = { ...e, status: "published", version: e.version + 1, lastVerified: e.lastVerified ?? now() };
+      if (!p.sourceUrl) throw new Error("Cannot publish without a source URL");
+      await store.put(p);
+      return p;
+    },
+    async listStale(at = now()) { return findStale(await store.all(), at).map((s) => s.entry); },
+  };
+}
