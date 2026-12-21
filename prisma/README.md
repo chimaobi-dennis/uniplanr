@@ -4,7 +4,7 @@ Owner: WS-A. Postgres on Supabase, Prisma 7 (`prisma-client` generator, `@prisma
 
 | Path | What |
 |---|---|
-| `prisma/schema.prisma` | App schema v2 (84 models). Generated client: `src/generated/prisma` (git-ignored; `npm install` runs `prisma generate`). |
+| `prisma/schema.prisma` | App schema v2 (83 models). Generated client: `src/generated/prisma` (git-ignored; `npm install` runs `prisma generate`). |
 | `prisma/legacy/schema.prisma` | Read-only mirror of the old MySQL schema (73 models, INFERRED columns marked). Used only by `scripts/etl`. Output `src/generated/legacy`. Generate: `npx prisma generate --schema prisma/legacy/schema.prisma`. App code must never import it. |
 | `prisma/migrations/20261222000000_init` | `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` (no database needed). |
 | `prisma/migrations/20261222000100_constraints` | Hand-written: partial unique indexes, CHECKs, append-only triggers, GIN/FTS, RLS on. |
