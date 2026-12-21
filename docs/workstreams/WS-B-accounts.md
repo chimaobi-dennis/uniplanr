@@ -1,0 +1,13 @@
+# WS-B Accounts, auth and privacy
+
+**Mission:** frictionless entry (anonymous first) with safe, GDPR-ready accounts.
+
+**Owns:** `src/modules/accounts/**`, `src/app/(auth)/**`, `src/proxy.ts` auth gating (see Next docs for the current proxy convention).
+
+**Provides:** `getSession()`, `requireUser()`, `requireRole()`, `startAnonymousSession()`, `claimSession(anonId, userId)`, consent log, `exportUserData()`, `deleteUser()`.
+
+**Deliverables:** Auth.js with email+password (verify legacy `$2y$` bcrypt hashes with `bcryptjs`), Google, optional magic link; email verification; password reset; roles `student | advisor | admin`; anonymous session cookie that holds a conversation/profile and is **claimed** on signup/login without data loss; consent capture; data export (JSON) and account deletion (cascading, audit-logged); rate limiting on auth endpoints; 2FA for admin.
+
+**Targets:** T6 (claim survives device change via login); legacy user logs in with the old password; authorization always from session, never from URL ids; unit + e2e tests for signup/claim/reset/delete.
+
+**Out of scope:** profile content (WS-E/G), billing.

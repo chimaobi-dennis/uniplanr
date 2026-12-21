@@ -1,0 +1,17 @@
+# WS-F Knowledge base and guide templates
+
+**Mission:** correct, sourced knowledge of the Swedish master's process and the engine that turns it into a personal, dated plan.
+
+**Owns:** `src/modules/knowledge/**`, `src/modules/guides/**`, `content/knowledge/**`, `content/step-templates/**`, `evals/guides/**`.
+
+**Provides:** `searchKnowledge(query)`, `getEntry(id)`, `createGuide(profile, programs)`, `getGuide`, `completeStep`, `replan(guide, change)`, `computeDeadlines(guide)`.
+
+**Knowledge base:** entries with `title, body, source_url, last_verified, owner, region, applies_to` covering: the central application portal and its rules, application rounds and intake dates, fees and exemptions, required documents and formats, grade/credit conversion notes, language requirements, SI and other scholarships, tuition and payment, residence permit steps and proof-of-funds rules, insurance, housing, arrival. **Every fact needs a source URL; unknown facts are marked `unverified`, never guessed.** Add a review job that flags entries older than N days. (Do not hard-code numbers from memory; they change yearly.)
+
+**Guide engine:** step templates with parameters, four tracks (Admission, Scholarships, Visa/Residence permit, Pre-arrival), conditional steps by profile (for example non-EU tuition, language test missing), due dates computed backwards from programme/portal deadlines, programme-specific overrides (legacy `appSteps` and `appPortal` JSON map into this), progress and percent complete, re-planning when deadlines or requirements change.
+
+**Rules from the legacy guide:** steps are actionable, link to official pages, the student does the action outside Uniplanr and returns to mark done; copy never implies Uniplanr submits or collects fees for the university.
+
+**Targets:** T3 (every published programme yields a complete dated plan); T4 support (≥ 95% of chat answers cite an entry); tests for date computation (time zones, round boundaries); templates and KB are content files reviewed by the owner.
+
+**Out of scope:** chat orchestration (WS-G), student UI (WS-I).

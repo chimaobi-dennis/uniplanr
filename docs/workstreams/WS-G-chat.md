@@ -1,0 +1,20 @@
+# WS-G Chat agent (the heart of the product)
+
+**Mission:** the conversation that takes a student from "hello" to a correct, personal plan.
+
+**Owns:** `src/modules/chat/**`, `src/app/(chat)/**` (`/start`, `/chat/[id]`), `evals/chat/**`.
+
+**Consumes (via index.ts, fakes first):** `matching`, `catalog`, `guides`, `knowledge`, `accounts`, `documents`, `notifications`. **Provides:** streaming chat route, conversation store, memory, tool registry.
+
+**Deliverables**
+1. **Orchestrator** on the AI SDK: system prompt (tone and phrase rules from the legacy guide, scope limits, refusal rules), tool loop, streaming, retries, model tiering via config, per-conversation token budget.
+2. **Tools** exactly as in `contracts/chat-tools.ts` (profile updates are structured and validated; the agent asks only for missing fields).
+3. **Profile extraction** from free text and uploaded transcripts (documents flow via WS-M) with confirm-before-save for uncertain values.
+4. **Rich UI**: tool results render as cards in-thread; a side panel shows profile → matches → plan live. Mobile layout with bottom sheet.
+5. **Memory:** summarised long-term memory per user; conversation resume; anonymous → account claim hooks (WS-B).
+6. **Safety and scope:** never claims to submit applications; says "verify on the official page" when knowledge is stale or missing; no legal guarantees about visas; prompt-injection hardening for tool results and uploaded documents; PII-safe logging.
+7. **Evals** (`evals/chat`): scripted student personas, grounding and tone checks, tool-call correctness, refusal cases, cost and latency tracking; nightly CI.
+
+**Targets:** T1 (onboarding ≤ 12 turns), T4 (grounded ≥ 95%), E3 (first token p95 < 2 s), E4, E8; zero tool calls with unvalidated input.
+
+**Out of scope:** matching logic (WS-E), plan logic (WS-F), visual primitives (WS-C).
