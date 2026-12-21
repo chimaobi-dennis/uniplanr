@@ -3,12 +3,8 @@
 import { redirect } from "next/navigation";
 import { AppError } from "@/contracts";
 import { getAccounts } from "@/modules/accounts";
+import { safeNext } from "./safe-next";
 
-/** Only same-site relative paths: blocks open redirects (`//evil.com`, `https://...`, `/\evil`). */
-export function safeNext(v: FormDataEntryValue | string | null | undefined, fallback = "/"): string {
-  const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/\\") ? s : fallback;
-}
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
 const bot = (f: FormData) => str(f, "cf-turnstile-response") || undefined;
 const back = (path: string, msg: string, extra = ""): never => redirect(`${path}?error=${encodeURIComponent(msg)}${extra}`);

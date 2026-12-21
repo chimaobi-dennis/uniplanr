@@ -9,7 +9,7 @@ Branch `claude/accounts-83573c` (merged `ws-0/foundations`). Owned: `src/modules
 - RBAC role→permission map (default; WS-J1's `can()` can replace it via `setPermissionChecker`), staff 2FA (TOTP, RFC 6238 tested), 2-hour staff sessions, invites, `setUserRoles` guards, impersonation (reason, ≤30 min, audited, staff not impersonable, restricted actions), force logout.
 - Consent log, phone capture + one-time code (dial codes, E.164), SMS opt-in/out, export JSON, cascading delete (audit without PII).
 - Pages `(auth)`: login, register, forgot/reset password, verify, 2fa, magic, invite; `proxy.ts` optimistic gate + headers; e2e cookie `uniplanr-e2e-session` (E2E_AUTH=1|true, never in production).
-- 40 tests (`service.test.ts`).
+- 30 accounts tests (`service.test.ts`, `safe-next.test.ts`); typecheck, lint, test and build pass.
 
 ## Next (needs peers)
 - Prisma repos once WS-A merges (adds session.two_factor_verified, verification_token.payload: done on their branch); lower-case emails.
