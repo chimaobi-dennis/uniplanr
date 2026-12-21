@@ -11,12 +11,12 @@ const STARTERS = ["I have a bachelor's degree and want a master's in Sweden", "W
 let uid = 0;
 const nid = () => `m${Date.now().toString(36)}${uid++}`;
 
-export function ChatClient({ initialId, initialMessages = [] }: { initialId?: string; initialMessages?: UiMessage[] }) {
+export function ChatClient({ initialId, initialMessages = [], prefill }: { initialId?: string; initialMessages?: UiMessage[]; prefill?: string }) {
   const [id, setId] = useState(initialId);
   const [messages, setMessages] = useState<UiMessage[]>(initialMessages);
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(prefill ?? "");
   const endRef = useRef<HTMLDivElement>(null);
   const lastText = useRef("");
   const cards: Card[] = messages.flatMap((m) => m.cards);
