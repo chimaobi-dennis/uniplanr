@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck  TODO(WS-Q merge): remove once `evals/_harness` is merged into this branch; the harness types are not present here yet.
 import { defineSuite, check } from "../_harness";
 import { runDocCase, type DocCase, type DocCaseResult } from "./run-case";
