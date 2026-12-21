@@ -173,7 +173,7 @@ export const TrackKeySchema = z.string().regex(/^[a-z][a-z0-9_-]*$/);
 
 export const TrackSchema = z.object({
   id: IdSchema, key: TrackKeySchema, name: z.string(), icon: z.string().optional(), order: z.number().int(),
-  gating: GatingSchema.default({}), scope: StepScopeSchema.default({ level: "global", mode: "add" }),
+  gating: GatingSchema.default({ requiresAcceptedOffer: false }), scope: StepScopeSchema.default({ level: "global", mode: "add" }),
   status: TemplateStatusSchema,
 });
 export type Track = z.infer<typeof TrackSchema>;
@@ -200,7 +200,7 @@ export const StepTemplateSchema = z.object({
   /** Template keys that must be completed first. */
   dependencies: z.array(z.string()).default([]),
   owner: z.enum(["student", "advisor"]).default("student"),
-  gating: GatingSchema.default({}),
+  gating: GatingSchema.default({ requiresAcceptedOffer: false }),
   optional: z.boolean().default(false),
   repeat: z.enum(["once_per_plan", "per_program", "per_scholarship"]).default("once_per_plan"),
   /** inherit = default reminder rules; otherwise an override reference. */
