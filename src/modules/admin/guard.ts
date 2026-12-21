@@ -1,0 +1,139 @@
+/**
+ * Server-side guards. Every admin page, route handler and server action goes through one of:
+ *   guardPage(permission, resource?)  — in a page/layout (redirect-safe, throws AppError)
+ *   adminAction(permission, opts, fn) — server actions: validates input, requires a reason when the matrix says so,
+ *                                       checks can(), runs fn, records the audit entry, returns a result object
+ *   adminRoute(permission, fn)        — route handlers (JSON/CSV downloads)
+ * The actor comes from the session only. Ids in URL/body are *targets*, never authority.
+ * `src/modules/admin/__tests__/route-guards.test.ts` fails if any admin page/route/action file lacks one of these.
+ */
+import { AppError, type Actor, type Role, type Session } from "@/contracts";
+import type { z } from "zod";
+import type { AuditWriter } from "./audit";
+import { can, decide, type Resource, type ResourceFacts } from "./can";
+import { ADMIN_APP_ROLES, ADMIN_SESSION_MAX_MINUTES, REASON_REQUIRED, RECENT_LOGIN_MINUTES, RECENT_LOGIN_REQUIRED, TWO_FACTOR_ROLES, type AdminPermission } from "./permissions";
+
+export interface RequestInfo { ip?: string; userAgent?: string }
+export interface AdminSession extends Session { /** Set by WS-B when the password/2FA was last entered. Optional until WS-B ships it. */ authenticatedAt?: string }
+
+export interface GuardDeps {
+  getSession: () => Promise<AdminSession | null>;
+  getRequestInfo: () => Promise<RequestInfo>;
+  facts: ResourceFacts;
+  audit: AuditWriter;
+  now: () => Date;
+  /** Roles that may use the admin app at all (overridable in tests). */
+  adminRoles?: readonly Role[];
+}
+
+let deps: GuardDeps | undefined;
+/** Wired once by `getAdminRuntime()`; tests call it with fakes. */
+export function configureGuard(d: GuardDeps) { deps = d; }
+function need(): GuardDeps { if (!deps) throw new AppError("internal", "Admin guard is not configured"); return deps; }
+
+export interface AdminContext {
+  actor: Actor & { userId: string };
+  session: AdminSession;
+  ip?: string;
+  at: string;
+  audit: AuditWriter;
+  /** Convenience: record a write with before/after and the reason from the request. */
+  write(action: string, target: Resource, change?: { before?: unknown; after?: unknown }, reason?: string): Promise<void>;
+  /** Record a sensitive read (viewing conversations, documents, exports…). */
+  sensitiveRead(action: string, target: Resource, reason?: string): Promise<void>;
+}
+
+async function deny(code: "unauthenticated" | "forbidden", reason: string, permission: string, resource: Resource | undefined, actor?: Actor, info?: RequestInfo): Promise<never> {
+  const d = need();
+  await d.audit.recordDenied({ actorId: actor?.userId ?? "anonymous", action: `denied:${permission}`, target: resource ?? { type: "route", id: permission }, reason, ip: info?.ip });
+  throw new AppError(code, code === "unauthenticated" ? "Sign in required" : "Not allowed", { details: { reason } });
+}
+
+/** Resolve and authorize the caller for `permission`. Throws AppError(unauthenticated|forbidden). */
+export async function authorize(permission: AdminPermission, resource?: Resource, opts: { reason?: string } = {}): Promise<AdminContext> {
+  const d = need();
+  const info = await d.getRequestInfo();
+  const session = await d.getSession();
+  if (!session?.userId) return deny("unauthenticated", "no_session", permission, resource, undefined, info);
+  const actor: Actor & { userId: string } = { userId: session.userId, anonymousId: null, roles: session.roles };
+  const now = d.now();
+  if (Date.parse(session.expiresAt) <= now.getTime()) return deny("unauthenticated", "session_expired", permission, resource, actor, info);
+  const adminRoles = d.adminRoles ?? ADMIN_APP_ROLES;
+  if (!actor.roles.some((r) => adminRoles.includes(r))) return deny("forbidden", "not_staff", permission, resource, actor, info);
+  if (actor.roles.some((r) => TWO_FACTOR_ROLES.includes(r)) && !session.twoFactorVerified) return deny("forbidden", "two_factor_required", permission, resource, actor, info);
+  // Short admin sessions: refuse sessions older than the cap when the issuer tells us when they started.
+  if (session.authenticatedAt && now.getTime() - Date.parse(session.authenticatedAt) > ADMIN_SESSION_MAX_MINUTES * 60_000) return deny("unauthenticated", "admin_session_too_old", permission, resource, actor, info);
+  if (RECENT_LOGIN_REQUIRED.has(permission) && session.authenticatedAt && now.getTime() - Date.parse(session.authenticatedAt) > RECENT_LOGIN_MINUTES * 60_000) return deny("forbidden", "recent_login_required", permission, resource, actor, info);
+  const decision = await decide(actor, permission, resource, d.facts);
+  if (!decision.allowed) return deny("forbidden", decision.reason, permission, resource, actor, info);
+  if (REASON_REQUIRED.has(permission) && !(opts.reason && opts.reason.trim().length >= 5)) {
+    throw new AppError("validation_failed", "A reason (at least 5 characters) is required for this action", { details: { field: "reason" } });
+  }
+  const at = now.toISOString();
+  return {
+    actor, session, ip: info.ip, at, audit: d.audit,
+    async write(action, target, change, reason) {
+      await d.audit.record({ actorId: actor.userId, action, target, before: change?.before, after: change?.after, reason: reason ?? opts.reason, ip: info.ip });
+    },
+    async sensitiveRead(action, target, reason) {
+      await d.audit.recordSensitiveRead({ actorId: actor.userId, action, target, reason: reason ?? opts.reason, ip: info.ip });
+    },
+  };
+}
+
+/** For pages and layouts. Sensitive reads must additionally call ctx.sensitiveRead(). */
+export const guardPage = authorize;
+
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string; field?: string; details?: Record<string, unknown> } };
+
+/**
+ * Wrap a server action. `permission` may be a function of the parsed input when the resource is a target id:
+ *   adminAction("users.suspend", { schema, resource: (i) => ({type:"user", id:i.userId}) }, async (ctx, input) => ...)
+ * The returned function accepts `unknown` (FormData entries or JSON) so callers can never skip validation.
+ */
+export function adminAction<S extends z.ZodType, R>(
+  permission: AdminPermission,
+  opts: { schema: S; resource?: (input: z.infer<S>) => Resource | undefined; reasonField?: string },
+  fn: (ctx: AdminContext, input: z.infer<S>) => Promise<R>,
+): (raw: unknown) => Promise<ActionResult<R>> {
+  return async (raw) => {
+    try {
+      const parsed = opts.schema.safeParse(raw instanceof FormData ? Object.fromEntries(raw.entries()) : raw);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        return { ok: false, error: { code: "validation_failed", message: issue?.message ?? "Invalid input", field: issue?.path.join(".") } };
+      }
+      const reason = (parsed.data as Record<string, unknown>)[opts.reasonField ?? "reason"];
+      const ctx = await authorize(permission, opts.resource?.(parsed.data), { reason: typeof reason === "string" ? reason : undefined });
+      return { ok: true, data: await fn(ctx, parsed.data) };
+    } catch (e) {
+      if (e instanceof AppError) return { ok: false, error: { code: e.code, message: e.message, field: (e.details?.field as string | undefined), details: e.details } };
+      throw e;
+    }
+  };
+}
+
+/** For route handlers (CSV/XLSX/PDF downloads, JSON). Maps AppError to 401/403/400. */
+export function adminRoute(permission: AdminPermission, fn: (ctx: AdminContext, req: Request) => Promise<Response>, resource?: (req: Request) => Resource | undefined) {
+  return async (req: Request): Promise<Response> => {
+    try {
+      const ctx = await authorize(permission, resource?.(req));
+      return await fn(ctx, req);
+    } catch (e) {
+      if (e instanceof AppError) {
+        const status = e.code === "unauthenticated" ? 401 : e.code === "forbidden" ? 403 : e.code === "validation_failed" ? 400 : 500;
+        return Response.json({ error: { code: e.code, message: e.message } }, { status });
+      }
+      throw e;
+    }
+  };
+}
+
+export { can };
+
+/** Reflect a permission for UI (nav, buttons). Never a substitute for the server check. */
+export async function reflect(actor: Actor, permissions: readonly AdminPermission[]): Promise<Record<string, boolean>> {
+  const out: Record<string, boolean> = {};
+  for (const p of permissions) out[p] = await can(actor, p, undefined, need().facts).catch(() => false);
+  return out;
+}
