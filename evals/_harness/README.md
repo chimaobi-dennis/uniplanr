@@ -22,3 +22,7 @@ export default defineSuite<In, Out>({
 3. Scorers: `exact`, `setOverlap` (f1/recall/precision), `numericTolerance`, `check` (any programmatic invariant), `contains`, `forbids`, `llmJudge` (uses `ctx.judge`; harness never imports a provider; fake mode uses deterministic `fakeJudge`). Custom: `{ name, passAt?, informational?, score({case, output, ctx}) -> {score, pass, reason?} }`.
 4. A case passes when every non-informational scorer scores >= its `passAt` (default 1; judge 0.7). Suite fails when a threshold is missed, a case errors, or the cost cap trips.
 5. `npm run eval -- _example` shows a working suite. Suites in `all` = folders with `suite.ts` not starting with `_`.
+
+## Live judge and cost (from WS-N)
+`ai.run` returns `usage.costMicroUsd`: report it with `ctx.addCost(r.usage.costMicroUsd / 1e6)`.
+Live judge: register the `eval.judge` task (output `{score 0..1, reason?}`) and pass `judge: (req) => ai.run("eval.judge", req, {}).then(r => r.output)` from the suite's `setup(mode)` when `mode === "live"`.
