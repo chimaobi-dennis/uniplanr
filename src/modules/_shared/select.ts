@@ -1,0 +1,29 @@
+/**
+ * Module implementation selection: MODULE_<NAME>=fake|real.
+ * Default: "fake" in development/test (so nothing blocks on another workstream), "real" in production.
+ * Each module's index.ts calls `selectModule` once, lazily, so env changes in tests take effect via `resetModules`.
+ */
+export type ModuleMode = "fake" | "real";
+
+export function moduleMode(name: string): ModuleMode {
+  const v = process.env[`MODULE_${name.toUpperCase()}`];
+  if (v === "fake" || v === "real") return v;
+  return process.env.NODE_ENV === "production" ? "real" : "fake";
+}
+
+export function selectModule<T>(name: string, impl: { fake: () => T; real: () => T }): () => T {
+  let cached: { mode: ModuleMode; value: T } | undefined;
+  return () => {
+    const mode = moduleMode(name);
+    if (!cached || cached.mode !== mode) cached = { mode, value: mode === "fake" ? impl.fake() : impl.real() };
+    return cached.value;
+  };
+}
+
+export function notImplemented(module: string): never {
+  throw new Error(`Module "${module}" has no real implementation yet. Set MODULE_${module.toUpperCase()}=fake.`);
+}
+
+/** Deterministic clock for fakes/tests. */
+export const FIXED_NOW = "2026-12-22T09:00:00Z";
+export const now = (): string => (process.env.MODULE_FAKE_NOW ?? new Date().toISOString());
