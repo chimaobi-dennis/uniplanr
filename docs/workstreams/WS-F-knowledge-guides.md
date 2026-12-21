@@ -14,6 +14,8 @@
 
 **Scholarship sub-plans:** generate from `ScholarshipRequirements`: apply step with link, one step per required document/essay/reference, deadlines from the scholarship (or relative to admission), dependency steps ("confirm admission status"), shown in the Scholarships track and on the timeline; only when the plan's entitlements include scholarship matching.
 
+**Legacy-parity steps (LEGACY_PARITY S1–S3, M8, M9):** (1) **Decision step** in the Admission track: record admitted/rejected per programme and **accept one offer**, which unlocks and parameterises Visa and Pre-arrival for that edition; rejected → next-round/alternatives suggestions. (2) **Ranking and lock:** the portal-basket step carries each programme's `rank`, shows the order to add them in, and locks selection after the round deadline. (3) **Visa appointment** step with student-entered date/time/place driving an "event date" reminder. (4) Deadlines stored as **instant + institution IANA time zone**. (5) Step schema and types per M8; the scholarship track comes from `ScholarshipRequirements`, never hard-coded.
+
 **Document steps:** each required document in a programme's plan is a step that links to the writing space (`documents`) and is marked ready when the student exports it. Knowledge entries include "what Swedish universities look for in an SOP/CV/motivation letter", each with sources.
 
 **Rules from the legacy guide:** steps are actionable, link to official pages, the student does the action outside Uniplanr and returns to mark done; copy never implies Uniplanr submits or collects fees for the university.

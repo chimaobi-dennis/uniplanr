@@ -17,6 +17,8 @@
 6. Cost dashboard data (per plan, per user, per feature, including SMS) for WS-J; alerts when limits from E8 are breached.
 7. Receipts and billing emails via `notifications`.
 
+**Legacy parity (S12, S22, M12, M13):** terms-acceptance gate with a versioned, rewritten copy (no "non-refundable application fees" or partner-sharing language); ETL honours unexpired access and invoices, converts credits; Remita decision; unused coupons migrate, promotion tasks deferred; global `ai_access` mode kept as a beta/open-access flag.
+
 **Targets:** T11, T13, T14 (limits part), E8; webhooks replay-safe; no secret keys on the client; entitlement changes visible in < 5 s; every gated tool and route has a test for each plan; copy never calls payments university application fees.
 
 **Legacy reference:** `legacy/docs-old/PAYMENT_QUICK_REFERENCE.md`, `legacy/docs/*PAYMENT*`, `legacy/app/Services/AIMatchingService.php` (the old free/premium split, now replaced by this ladder).

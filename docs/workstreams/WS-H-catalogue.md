@@ -10,6 +10,8 @@
 
 **Also:** programme pages show the two official sources (university page, portal page), the current admission round, and "Add to my application" via the redirect; scholarships section from `scholarship_program_link`.
 
+**Legacy parity (S13, S14):** show late-application window, first-instalment vs total tuition, ranking, study pace, editorial sections (marked as editorial); reviews/ratings deferred. Legacy match percentage is not carried over (verdict + fit reasons instead).
+
 **Targets:** LCP < 2.5 s; Lighthouse SEO and a11y ≥ 95; pages statically generated or cached with revalidation on `program.changed`; the unknown-slug 404 (a legacy bug) handled; redirects tested against a URL list.
 
 **Starting point:** `/programs` and `/programs/[slug]` exist on sample data; replace the sample source with `catalog` calls.

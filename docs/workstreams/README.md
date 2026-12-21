@@ -21,6 +21,8 @@ Start every agent with: `docs/REBUILD_PLAN.md` + its own brief here. One agent p
 | [WS-N AI gateway](WS-N-ai-gateway.md) | 0–1 |
 | [WS-Q QA, evals, security](WS-Q-qa.md) | 1–3 |
 
+Also read `docs/LEGACY_PARITY.md` (what the old app did that must be preserved, deferred or dropped) and `docs/ADMIN_PLAN.md`.
+
 ## Brief template (for new workstreams)
 
 ```

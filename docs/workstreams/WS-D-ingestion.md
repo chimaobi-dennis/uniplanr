@@ -25,6 +25,8 @@
 
 **SI PDF pipeline:** upload → deterministic table parse (AI `scholarship.extract` only if needed) → match to editions by code, then name+university → queue ambiguous/unmatched → diff vs last year → publish links with source/page. See ADMIN_PLAN §2.3a.
 
+**Reuse and lanes (LEGACY_PARITY M4, M5):** the legacy repo's 29 saved portal listing pages and its parser/prompt are **test fixtures and golden data**; keep **facts** (source-quoted, validated) separate from **editorial copy** (AI-drafted, marked, human-approved, never used for eligibility).
+
 **Scholarship requirements:** per scholarship edition fetch the funder page, guidelines, linked PDFs/forms and university scholarship page; extract typed `ScholarshipRequirements` (`application_mode`, apply URL, eligibility criteria, documents, essay prompts verbatim with limits, references, selection criteria, deadlines incl. dependency on admission, award, obligations) with source quotes and `unknown` flags (`scholarship.extract_requirements`). Copy-to-next-cycle and staleness like programmes. See ADMIN_PLAN §2.3b.
 
 **Scholarships:** the same pipeline ingests scholarships (name, funder, amount/coverage, eligibility rules typed like programme requirements, programme/nationality restrictions, deadlines, source URL). Scholarship records carry the same provenance, confidence and review gates. Start with the sources the owner picks (REBUILD_PLAN §10, 3b); T12 depends on this data.

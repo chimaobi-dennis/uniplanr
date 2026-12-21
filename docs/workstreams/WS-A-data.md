@@ -12,6 +12,8 @@
 3. Migrations, seed (synthetic universities/programmes), RLS or app-level access rules documented.
 4. ETL: legacy → v2 (each legacy programme row becomes a programme + one edition; group by university + normalised name + level to collapse legacy duplicates created by yearly code changes, flagging uncertain groupings for admin review) for users (keep bcrypt hashes), universities, programmes (parse JSON/text requirements into typed form, flag unparseable ones), applications → guides, documents metadata. Idempotent, resumable, with row-count and checksum report and a quarantine table for rejects.
 
+**Legacy parity (see `docs/LEGACY_PARITY.md` §B–C):** `guide_programme` (rank, outcome, accepted), `thread`/`thread_message`, `document_type`, `city`, university `university_code`/`partnership`, programme late-application window and tuition fields, deadlines as instant + IANA time zone. **ETL maps all legacy enums** (programme/application/payment/user statuses, `track`, `payment_id`, `role`/`isAdmin`/`adminAccess`), reconciles SI data stored three ways into `scholarship_program_link`, honours unexpired paid entitlements and converts credits, migrates in-flight Premium cases without portal credentials, and **never migrates** portal logins, API keys or debug data.
+
 **Blocker:** needs a schema-only `mysqldump --no-data` and, later, a data export from the owner. Until then, work from `prisma/legacy.prisma` and flag inferred columns.
 
 **Targets:** migrations apply on a blank DB and on staging; seed loads in < 30 s; ETL dry run on a dump reports 100% rows accounted for (migrated + quarantined); no credentials from legacy `applications` are migrated.

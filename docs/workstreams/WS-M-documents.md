@@ -16,6 +16,8 @@
 7. **Storage and privacy:** encrypted storage, signed URLs, virus-scan hook, retention and delete (E6); sharing only by explicit grant (advisor review for Premium); PII minimised in prompts.
 8. **Transcript/CV import** to propose profile fields (feeds WS-G; always confirm-before-save).
 
+**Legacy parity (S17, M7, M14, M19):** per-programme/scholarship folders auto-created, "All documents", versions with restore, soft delete with a purge job (tested; the legacy purge never ran), metadata (word count, language, `is_ai_generated`), DOCX text extraction on upload, canonical `document_type` catalogue shared with requirements, review states for advisors. Public folders and peer sharing are dropped; sharing is only with the student's advisor by grant. Template editor for writing templates (via WS-J).
+
 **Integrity rules (non-negotiable):** drafts are a starting point the student must edit and the UI says so; show the university's AI-assistance rule before starting; never fabricate achievements, grades or references; never reuse other students' content; prompt-injection hardening for uploaded documents.
 
 **Targets:** T18, T14 (draft in ≤ 5 min; 0 hallucinated programme facts; 100% limit compliance; 0 invented personal facts), T8, T11 (limits enforced server-side), E6; files > 10 MB via direct upload; eval suite in `evals/documents` runs in CI.
