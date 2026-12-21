@@ -1,0 +1,51 @@
+# Path ownership by workstream (docs/BUILD_PLAN.md). Replace @uniplanr/ws-* with real GitHub users/teams;
+# until then the repository owner reviews everything.
+# Rule: merged PRs must not edit another workstream's paths without the owner's approval.
+
+*                               @chimaobi-dennis
+
+# WS-0 foundations / lead
+/src/contracts/                 @chimaobi-dennis   # ws-0 (changes via RFC)
+/src/modules/_shared/           @chimaobi-dennis   # ws-0
+/src/env.ts                     @chimaobi-dennis   # ws-0
+/eslint.config.mjs              @chimaobi-dennis   # ws-0
+/.github/                       @chimaobi-dennis   # ws-0 (ci.yml); evals.yml is ws-q
+/package.json                   @chimaobi-dennis   # ws-0
+/docs/rfc/                      @chimaobi-dennis   # ws-0
+
+# WS-A schema / ETL
+/prisma/                        @chimaobi-dennis   # ws-a
+/prisma.config.ts               @chimaobi-dennis   # ws-a
+/scripts/etl/                   @chimaobi-dennis   # ws-a
+
+# WS-C design system
+/src/components/                @chimaobi-dennis   # ws-c
+/src/app/globals.css            @chimaobi-dennis   # ws-c
+/src/app/layout.tsx             @chimaobi-dennis   # ws-c
+/src/app/design/                @chimaobi-dennis   # ws-c
+
+# Module owners (index.ts skeletons are ws-0 until the owner replaces them)
+/src/modules/ai/                @chimaobi-dennis   # ws-n
+/evals/ai/                      @chimaobi-dennis   # ws-n
+/src/modules/matching/          @chimaobi-dennis   # ws-e
+/evals/matching/                @chimaobi-dennis   # ws-e
+/src/modules/guides/            @chimaobi-dennis   # ws-f
+/src/modules/knowledge/         @chimaobi-dennis   # ws-f
+/content/                       @chimaobi-dennis   # ws-f
+/evals/guides/                  @chimaobi-dennis   # ws-f
+/src/modules/ingestion/         @chimaobi-dennis   # ws-d
+/evals/ingestion/               @chimaobi-dennis   # ws-d
+/src/modules/notifications/     @chimaobi-dennis   # ws-k
+/src/modules/billing/           @chimaobi-dennis   # ws-l
+/src/lib/crypto/                @chimaobi-dennis   # ws-l
+/src/modules/accounts/          @chimaobi-dennis   # ws-b (wave 1b)
+/src/modules/chat/              @chimaobi-dennis   # ws-g (wave 1b)
+/src/modules/documents/         @chimaobi-dennis   # ws-m (wave 1b)
+/src/modules/admin/             @chimaobi-dennis   # ws-j (wave 1b)
+/src/modules/catalog/           @chimaobi-dennis   # ws-a/ws-h (wave 1b)
+
+# WS-Q QA
+/tests/                         @chimaobi-dennis   # ws-q
+/playwright.config.ts           @chimaobi-dennis   # ws-q
+/evals/_harness/                @chimaobi-dennis   # ws-q
+/.github/workflows/evals.yml    @chimaobi-dennis   # ws-q
