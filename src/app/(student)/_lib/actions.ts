@@ -28,14 +28,13 @@ export function resolveAction(action: ButtonAction, ctx: ActionContext): Resolve
       return id ? { type: "link", href: `/go/portal/${encodeURIComponent(id)}?from=plan`, external: false, newTab: false } : { type: "disabled", reason: "Choose a programme first." };
     }
     case "write_document": {
-      const q = new URLSearchParams({ type: action.documentType });
-      if (step.context.scholarshipEditionId) { q.set("targetType", "scholarship_edition"); q.set("targetId", step.context.scholarshipEditionId); }
-      else if (step.context.programEditionId ?? ctx.fallbackEditionId) { q.set("targetType", "program_edition"); q.set("targetId", (step.context.programEditionId ?? ctx.fallbackEditionId)!); }
-      return { type: "link", href: `/documents/new?${q}`, external: false, newTab: false };
+      // Same shape as documentStartHref() in @/modules/documents (pinned by a test; the module index is server code, so not imported into client bundles).
+      const target = step.context.scholarshipEditionId ? `scholarship_edition:${step.context.scholarshipEditionId}` : (step.context.programEditionId ?? ctx.fallbackEditionId) ? `program_edition:${step.context.programEditionId ?? ctx.fallbackEditionId}` : null;
+      if (!target) return { type: "disabled", reason: "Choose a programme first." };
+      return { type: "link", href: `/documents/start?${new URLSearchParams({ target, type: action.documentType })}`, external: false, newTab: false };
     }
     case "upload_document": {
-      const q = new URLSearchParams({ type: action.documentType });
-      return { type: "link", href: `/documents/upload?${q}`, external: false, newTab: false };
+      return { type: "link", href: "/documents", external: false, newTab: false };
     }
     case "ask_uniplanr": {
       const q = new URLSearchParams({ step: step.id });

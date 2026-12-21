@@ -12,6 +12,7 @@ import { REMINDER_TYPES, defaultMatrix, isE164, sanitizeMatrix, smsState, valida
 import { upgradePrompts, usageMeters } from "./usage";
 import { expiryFor, validateShare } from "./sharing";
 import { shareAccess, revokeAccess, shareStatus, type PortalAccessPort } from "./portal-access";
+import { documentStartHref } from "@/modules/documents";
 import { resetStudentState, userState } from "./store";
 
 const NOW = "2026-12-22T09:00:00Z";
@@ -111,8 +112,8 @@ describe("actions registry", () => {
     expect(resolveAction({ kind: "open_url", url: "https://x.test/a" }, { step, guideId: "g" })).toMatchObject({ type: "link", external: true });
     expect(resolveAction({ kind: "portal_handoff" }, { step, guideId: "g" })).toMatchObject({ href: "/go/portal/ed1?from=plan" });
     expect(resolveAction({ kind: "portal_handoff" }, { step: { ...step, context: {} }, guideId: "g" })).toMatchObject({ type: "disabled" });
-    expect(resolveAction({ kind: "write_document", documentType: "sop" }, { step, guideId: "g" })).toMatchObject({ href: "/documents/new?type=sop&targetType=program_edition&targetId=ed1" });
-    expect(resolveAction({ kind: "write_document", documentType: "scholarship_essay" }, { step: { ...step, context: { scholarshipEditionId: "se1" } }, guideId: "g" })).toMatchObject({ href: expect.stringContaining("targetType=scholarship_edition") });
+    expect(resolveAction({ kind: "write_document", documentType: "sop" }, { step, guideId: "g" })).toMatchObject({ href: documentStartHref({ type: "program_edition", id: "ed1" }, "sop") });
+    expect(resolveAction({ kind: "write_document", documentType: "scholarship_essay" }, { step: { ...step, context: { scholarshipEditionId: "se1" } }, guideId: "g" })).toMatchObject({ href: documentStartHref({ type: "scholarship_edition", id: "se1" }, "scholarship_essay") });
     expect(resolveAction({ kind: "upload_document", documentType: "cv" }, { step, guideId: "g" })).toMatchObject({ type: "link" });
     expect(resolveAction({ kind: "ask_uniplanr", prompt: "help" }, { step, guideId: "g" })).toMatchObject({ href: "/start?step=s1&prompt=help" });
     expect(resolveAction({ kind: "mark_done" }, { step, guideId: "g" })).toEqual({ type: "mark_done" });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { documentStartHref } from "@/modules/documents";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, DeadlineText } from "../../../../_components/bits";
@@ -25,7 +26,7 @@ export default async function ScholarshipPage({ params }: PageProps<"/plan/[id]/
   if (!v) notFound();
   const r = v.edition.requirements;
   const apply = r.applyUrl ? safeExternalHref(r.applyUrl) : null;
-  const write = (type: string, extra = "") => `/documents/new?type=${type}&targetType=scholarship_edition&targetId=${editionId}${extra}`;
+  const write = (type: string, promptId?: string) => documentStartHref({ type: "scholarship_edition", id: editionId }, type, promptId);
 
   return (
     <article className="mx-auto max-w-2xl space-y-5">
@@ -54,7 +55,7 @@ export default async function ScholarshipPage({ params }: PageProps<"/plan/[id]/
             {r.essayPrompts.map((p) => (
               <li key={p.id} className="space-y-2"><blockquote className="border-l-4 border-ink/20 pl-3 text-sm">{p.prompt}</blockquote>
                 <p className="text-xs text-muted">{p.wordLimit ? `${p.wordLimit} words max` : ""}{p.evaluationEmphasis ? ` · Judged on: ${p.evaluationEmphasis}` : ""}</p>
-                <ButtonLink size="sm" href={write("scholarship_essay", `&prompt=${encodeURIComponent(p.id)}`)}>Write with Uniplanr</ButtonLink></li>
+                <ButtonLink size="sm" href={write("scholarship_essay", p.id)}>Write with Uniplanr</ButtonLink></li>
             ))}
           </ul>
         </Card>

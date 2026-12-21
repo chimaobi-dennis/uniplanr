@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Guide, ProgramEditionView, Step } from "@/contracts";
 import { loadEditions, loadStudent, type StudentContext } from "./context";
 import { hasAcceptedOffer, trackLock } from "./plan";
+import { documentStartHref } from "@/modules/documents";
 import type { DocRow } from "../_components/step-view";
 
 export async function loadPlan(id: string, next: string): Promise<StudentContext & { guide: Guide; editions: Map<string, ProgramEditionView>; now: string }> {
@@ -31,7 +32,7 @@ export function docRowsFor(step: Step, editions: Map<string, ProgramEditionView>
     out[b.id] = view.edition.requirements.documents.map((d) => ({
       documentType: d.type, label: d.type.replace(/_/g, " "), required: d.required, wordLimit: d.wordLimit, pageLimit: d.pageLimit, note: d.instructions,
       writeWithUniplanr: d.aiAssistance !== "forbidden", aiNote: d.aiAssistance === "forbidden" ? "This university does not allow AI assistance for this document." : d.aiAssistance === "restricted" ? d.aiAssistanceNote ?? "AI help is restricted for this document." : undefined,
-      href: d.aiAssistance === "forbidden" ? undefined : `/documents/new?type=${d.type}&targetType=program_edition&targetId=${edId}`,
+      href: d.aiAssistance === "forbidden" ? undefined : documentStartHref({ type: "program_edition", id: edId! }, d.type),
     }));
   }
   return out;
