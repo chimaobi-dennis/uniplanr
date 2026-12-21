@@ -86,6 +86,8 @@ export function toEngineEdition(v: ProgramEditionView): MatchEdition {
   // A mandatory test we cannot map (e.g. 'none', unknown test) must never silently disappear.
   if (langs.some((l) => !TEST[l.test] && l.test !== "none")) unknown.add("language");
   const notes = r.languages.flatMap((l) => l.exemptions);
+  const exNat = [...new Set(r.languages.flatMap((l) => l.exemptionRules?.nationalities ?? []))];
+  const exEmi = r.languages.some((l) => l.exemptionRules?.englishMediumDegree);
   const months = r.workExperienceYearsMin !== undefined ? Math.round(r.workExperienceYearsMin * 12) : undefined;
   const g = r.grade?.minimum && SCALE[r.grade.minimum.scale];
   if (r.grade?.minimum && !g) unknown.add("minGrade");
@@ -96,7 +98,7 @@ export function toEngineEdition(v: ProgramEditionView): MatchEdition {
   return {
     id: e.id, programId: e.programId, programName: pr.name, universityId: pr.universityId, universityName: v.university.name,
     status: e.status, fieldKeys: [key(pr.field)], keywords: pr.keywords, intake: e.portal.periodCode,
-    startDate: e.intakeTerm === "autumn" ? `${e.academicYear}-08-31` : `${e.academicYear}-01-15`,
+    startDate: e.startDate ?? (e.intakeTerm === "autumn" ? `${e.academicYear}-08-31` : `${e.academicYear}-01-15`),
     ...(app ? { deadline: { instant: app.at, ianaTimeZone: app.timeZone } } : {}),
     ...(docs ? { documentsDeadline: { instant: docs.at, ianaTimeZone: docs.timeZone } } : {}),
     tuition: { ...(annual !== undefined ? { annualSek: annual } : {}), ...(t && t.currency === "SEK" ? { totalSek: t.amountMinor / 100 } : {}), euEeaExempt: e.tuition.euFree },
@@ -104,9 +106,9 @@ export function toEngineEdition(v: ProgramEditionView): MatchEdition {
       degreeLevel: r.degree ? LEVEL[r.degree.minLevel] : "bachelor",
       ...(r.degree && r.degree.acceptedFields.length ? { acceptedFields: { fields: r.degree.acceptedFields.map(key), acceptRelated: false } } : {}),
       ...(r.grade?.minimum && g ? { minGrade: { value: r.grade.minimum.value, scale: g, mandatory: r.grade.mandatory } } : {}),
-      ...(tests.length || notes.length ? { language: { tests, exemptNationalities: [], exemptDegreeCountries: [], exemptEnglishMediumDegree: false, maxTestAgeMonths: 60, exemptionNotes: notes } } : {}),
+      ...(tests.length || notes.length ? { language: { tests, exemptNationalities: exNat, exemptDegreeCountries: [], exemptEnglishMediumDegree: exEmi, maxTestAgeMonths: 60, exemptionNotes: exNat.length || exEmi ? notes.filter(() => false) : notes } } : {}),
       prerequisiteCredits: r.prerequisites.map((x) => ({ area: key(x.subject), credits: x.minCredits, mandatory: x.mandatory })),
-      ...(months !== undefined ? { workExperienceMonths: { min: months, mandatory: true } } : {}),
+      ...(months !== undefined ? { workExperienceMonths: { min: months, mandatory: r.workExperienceMandatory ?? true } } : {}),
       documents: r.documents.map((d) => d.type), selectionCriteria: r.selectionCriteria,
       unknown: [...unknown],
     },
@@ -154,7 +156,7 @@ export function toContractCriterion(c: CriterionResult): ContractCriterion {
   return {
     criterionId: c.key, kind: KIND(c.key), status: c.status, hard: c.severity === "mandatory",
     ...(str(d.required) ? { expected: str(d.required) } : {}), ...(str(d.actual) ? { actual: str(d.actual) } : {}),
-    reason: describeCriterion(c), ...(missingProfileField ? { missingProfileField } : {}),
+    reason: describeCriterion(c), reasonCode: c.reason, remediable: c.remediable, ...(c.tablesVersion ? { tablesVersion: c.tablesVersion } : {}), ...(missingProfileField ? { missingProfileField } : {}),
   };
 }
 export function toContractResult(v: EligibilityVerdict, profileVersion: number): EligibilityResult {
