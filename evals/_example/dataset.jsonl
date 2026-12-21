@@ -1,0 +1,4 @@
+// example dataset: one JSON case per line; `expected` is free-form and read by this suite's scorers
+{"id":"add-1","tags":["core"],"input":{"a":1,"b":2,"words":["apple","fig","banana"],"name":"Ada"},"expected":{"sum":3,"longWords":["apple","banana"]}}
+{"id":"add-2","tags":["core"],"input":{"a":10,"b":20,"words":[],"name":"Chidi"},"expected":{"sum":30,"longWords":[]}}
+{"id":"add-3","tags":["edge"],"input":{"a":-5,"b":5,"words":["strawberry"],"name":"Zoë"},"expected":{"sum":0,"longWords":["strawberry"]}}
