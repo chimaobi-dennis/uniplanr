@@ -8,6 +8,6 @@ it("clock is deterministic", () => {
 });
 it("builders produce stable synthetic ids", () => {
   resetBuilderSequence();
-  expect(buildProfile().email).toBe("profile-0001@example.test");
-  expect(buildProfile({ plan: "premium" }).plan).toBe("premium");
+  expect(buildProfile().id).toBe("profile-0001");
+  expect(buildProfile({ personal: { nationality: "GH" } }).personal.nationality).toBe("GH");
 });

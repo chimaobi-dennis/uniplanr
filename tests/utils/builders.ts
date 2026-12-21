@@ -1,19 +1,7 @@
-// TODO(contracts): replace these local shapes with types from src/contracts once ws-0/foundations is merged.
-// Synthetic data only: no real people, emails use the reserved example.test domain.
+import { StudentProfileSchema, type StudentProfile } from "../../src/contracts";
 
-export interface SyntheticProfile {
-  id: string;
-  name: string;
-  email: string;
-  nationality: string;
-  countryOfStudy: string;
-  degreeLevelTarget: "bachelor" | "master" | "phd";
-  cgpa: { value: number; scale: number };
-  fieldOfStudy: string;
-  languageTests: Array<{ test: "IELTS" | "TOEFL"; overall: number }>;
-  plan: "free" | "premium";
-  createdAt: string;
-}
+// Profiles use src/contracts (validated via the Zod schema). Programme shape below is still local: TODO(contracts) map to ProgramEdition once stable.
+// Synthetic data only: no real people, emails use the reserved example.test domain.
 
 export interface SyntheticProgramme {
   id: string;
@@ -31,22 +19,35 @@ const nextId = (p: string) => `${p}-${String(++seq).padStart(4, "0")}`;
 /** Call in beforeEach for stable ids across tests. */
 export const resetBuilderSequence = () => void (seq = 0);
 
-export function buildProfile(over: Partial<SyntheticProfile> = {}): SyntheticProfile {
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? (T[K] extends unknown[] ? T[K] : DeepPartial<T[K]>) : T[K] };
+
+/** A valid, synthetic StudentProfile (contracts-validated). Override any field, nested objects merge one level deep. */
+export function buildProfile(over: DeepPartial<StudentProfile> = {}): StudentProfile {
   const id = over.id ?? nextId("profile");
-  return {
+  const base = {
     id,
-    name: `Test Student ${id}`,
-    email: `${id}@example.test`,
-    nationality: "NG",
-    countryOfStudy: "NG",
-    degreeLevelTarget: "master",
-    cgpa: { value: 4.2, scale: 5 },
-    fieldOfStudy: "Computer Science",
-    languageTests: [{ test: "IELTS", overall: 7 }],
-    plan: "free",
-    createdAt: "2026-01-01T00:00:00.000Z",
-    ...over,
+    userId: `user-${id}`,
+    anonymousId: null,
+    version: 1,
+    personal: { displayName: `Test Student ${id}`, nationality: "NG", residenceCountry: "NG", timeZone: "Africa/Lagos", locale: "en" },
+    academic: {
+      highestDegree: { level: "bachelor", field: "Computer Science", country: "NG", completionYear: 2025, expected: false },
+      grade: { scale: "gpa_5", value: 4.2 },
+      coursework: [],
+      languageTests: [{ test: "ielts_academic", overall: 7, year: 2025, planned: false }],
+      workExperience: "0-1",
+    },
+    preferences: { desiredDegreeType: "master", interestKeywords: [], desiredFields: ["Computer Science"], studyEnvironments: [] },
+    updatedAt: "2026-01-01T00:00:00.000Z",
   };
+  const merged = {
+    ...base,
+    ...over,
+    personal: { ...base.personal, ...over.personal },
+    academic: { ...base.academic, ...over.academic },
+    preferences: { ...base.preferences, ...over.preferences },
+  };
+  return StudentProfileSchema.parse(merged);
 }
 
 export function buildProgramme(over: Partial<SyntheticProgramme> = {}): SyntheticProgramme {

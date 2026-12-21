@@ -1,6 +1,7 @@
 # WS-Q status (branch claude/test-harness-074e4c)
 
 ## Done
+- Merged ws-0/foundations (fa2e28b); buildProfile now returns contracts-validated StudentProfile.
 - Eval harness `evals/_harness/**`: Zod dataset loader (jsonl/json), scorers (exact, setOverlap, numericTolerance, check, contains, forbids, llmJudge with injected judge, fakeJudge), runner (parallel, file cache, cost cap, thresholds), JSON+MD reports, CLI `npm run eval -- <suite|all>`; example suite `evals/_example`; README = the API.
 - Playwright: `playwright.config.ts` (mobile 375 + desktop, webServer on :3100), `tests/e2e/smoke.e2e.ts`, axe helper, fake-auth helper stub, 8 journey skeletons (test.fixme).
 - `tests/utils` (deterministic clock, synthetic profile/programme builders, TODO(contracts)); 15 unit tests.
@@ -8,7 +9,7 @@
 - ANNOUNCEd harness to WS-D/F/E/N/K/L/0.
 
 ## Next
-- Merge ws-0/foundations; swap builders to contracts; wire `npm run eval -- all` into check.
+- Wire `npm run eval -- all` into check.
 - Security eval suite, roll-forward/reminder/plan-gating/payment tests as module fakes land; launch-readiness report.
 
 ## Blocked
