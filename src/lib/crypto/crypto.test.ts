@@ -3,7 +3,7 @@ import { inspect } from "node:util";
 import {
   CryptoError, decrypt, encrypt, generateMasterKey, keyringFromEnv, parseEnvelope,
   rewrap, serializeEnvelope, testKeyring, Secret, redact,
-  PortalVault, InMemoryPortalAccessStore, VaultAccessError, type VaultAuditEvent,
+  PortalVault, InMemoryPortalAccessStore, VaultAccessError, type VaultAuditEvent, type VaultActor,
 } from "./index";
 
 describe("envelope", () => {
@@ -23,7 +23,11 @@ describe("envelope", () => {
   it("detects tampering in payload, tag and wrapped key", () => {
     const ring = testKeyring();
     const e = encrypt("secret", "c", ring);
-    const flip = (s: string) => Buffer.from(s, "base64").map((v, i) => (i === 0 ? v ^ 1 : v)).toString("base64");
+    const flip = (s: string) => {
+      const b = Buffer.from(s, "base64");
+      b[0] ^= 1;
+      return b.toString("base64");
+    };
     expect(() => decrypt({ ...e, data: { ...e.data, ct: flip(e.data.ct) } }, "c", ring)).toThrow(CryptoError);
     expect(() => decrypt({ ...e, data: { ...e.data, tag: flip(e.data.tag) } }, "c", ring)).toThrow(CryptoError);
     expect(() => decrypt({ ...e, wk: { ...e.wk, ct: flip(e.wk.ct) } }, "c", ring)).toThrow(CryptoError);
@@ -100,14 +104,15 @@ describe("portal vault", () => {
     expect((await t.vault.reveal({ id: "adv1", role: "advisor", twoFactorVerified: true }, "s1", "a1", "review")).username).toBe(login.username);
     expect(t.notified).toEqual(["s1"]);
   });
-  it.each([
-    [{ id: "adv1", role: "advisor" as const }, "no 2FA"],
-    [{ id: "adv2", role: "advisor" as const, twoFactorVerified: true }, "other advisor"],
-    [{ id: "x", role: "admin" as const, twoFactorVerified: true }, "admin"],
-    [{ id: "x", role: "owner" as const, twoFactorVerified: true }, "owner"],
-    [{ id: "x", role: "support" as const }, "support"],
-    [{ id: "s2", role: "student" as const }, "other student"],
-  ])("denies %j (%s) and audits the denial", async (actor) => {
+  const denied: [VaultActor, string][] = [
+    [{ id: "adv1", role: "advisor" }, "no 2FA"],
+    [{ id: "adv2", role: "advisor", twoFactorVerified: true }, "other advisor"],
+    [{ id: "x", role: "admin", twoFactorVerified: true }, "admin"],
+    [{ id: "x", role: "owner", twoFactorVerified: true }, "owner"],
+    [{ id: "x", role: "support" }, "support"],
+    [{ id: "s2", role: "student" }, "other student"],
+  ];
+  it.each(denied)("denies %j (%s) and audits the denial", async (actor) => {
     const t = setup();
     await t.vault.share("s1", "a1", login, { expiresAt: day(10), consentVersion: "v1" });
     await expect(t.vault.reveal(actor, "s1", "a1", "why")).rejects.toThrow(VaultAccessError);

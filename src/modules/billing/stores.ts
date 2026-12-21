@@ -1,4 +1,5 @@
-import type { DocTarget, PlanCatalog, Subscription, UsageRecord } from "./types";
+import type { DocumentTarget as DocTarget } from "../../contracts/document-context";
+import type { PlanCatalog, Subscription, UsageRecord } from "./types";
 import { DEFAULT_PLAN_CATALOG } from "./plans";
 
 export interface PlanCatalogRepository {
