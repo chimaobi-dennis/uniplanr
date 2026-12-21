@@ -26,6 +26,9 @@ export function createCatalogFake(seed: ProgramEdition[] = fixtureEditions): Cat
         .filter((v) => !filters.status || filters.status.includes(v.edition.status));
       return { items, nextCursor: null };
     },
+    async listUniversities() { return fixtureUniversities; },
+    async listEditionsForProgram(programId) { return [...editions.values()].filter((e) => e.programId === programId); },
+    async listScholarshipsForEdition() { return []; },
     async listScholarshipEditions() { return []; },
     async listScholarshipLinks() { return []; },
     async listAdmissionPeriods() { return fixtureAdmissionPeriods; },

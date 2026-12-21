@@ -1,10 +1,17 @@
 import type {
-  AdmissionPeriod, Page, ScholarshipEdition, ScholarshipProgramLink, PageRequest, Program, ProgramEdition, ProgramEditionView, ProgramSearchFilters, University,
+  AdmissionPeriod, Page, Scholarship, ScholarshipEdition, ScholarshipProgramLink, PageRequest, Program, ProgramEdition, ProgramEditionView, ProgramSearchFilters, University,
 } from "@/contracts";
 
 export interface PortalUrls { addToBasket: string; findOnPortal: string; }
 
+export interface EditionScholarship { scholarship: Scholarship; edition: ScholarshipEdition; link: ScholarshipProgramLink }
+
 export interface CatalogApi {
+  listUniversities(): Promise<University[]>;
+  /** All rounds of a programme incl. closed/archived/expected (previous/next round on programme pages). */
+  listEditionsForProgram(programId: string): Promise<ProgramEdition[]>;
+  /** Published scholarships linked to a programme edition. */
+  listScholarshipsForEdition(editionId: string): Promise<EditionScholarship[]>;
   // ---- read API (public pages, chat, matching) ----
   getUniversity(id: string): Promise<University | null>;
   getProgramBySlug(slug: string): Promise<Program | null>;
