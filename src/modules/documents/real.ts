@@ -8,6 +8,7 @@ import { getAccounts } from "../accounts";
 import { getAi } from "../ai";
 import { getBilling } from "../billing";
 import { getCatalog } from "../catalog";
+import { getGuides } from "../guides";
 import { getKnowledge } from "../knowledge";
 import { getMatching } from "../matching";
 
@@ -44,7 +45,13 @@ export function createDocumentsReal(): DocumentsApi {
     repo: need("repo", createMemoryRepo()), storage: need("storage", new MemoryStorage()), scanner: need("scanner", cleanScanner),
     scholarships: need("scholarships", { async getScholarshipEdition() { return null; } }), // TODO(WS-D/WS-A): scholarship reader
     advisors: need("advisors", { async isAssigned() { return false; } }), // TODO(WS-B): advisor assignment lookup
-    guides: infra.guides, audit: infra.audit,
+    guides: infra.guides ?? {
+      async markDocumentReady(userId, target, docType) {
+        const g = getGuides() as unknown as { markDocumentReady?: (u: string, t: unknown, d: string) => Promise<unknown> };
+        await g.markDocumentReady?.(userId, target, docType);
+      },
+    },
+    audit: infra.audit,
     catalog: {
       async getEdition(id) { return getCatalog().getEdition(id); },
       async listKnownNames() {
