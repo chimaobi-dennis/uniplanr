@@ -18,4 +18,4 @@
 ## Asks
 - WS-0: add `npm run eval -- all` to `npm run check`; devDeps added by me: @playwright/test, @axe-core/playwright; scripts `eval`, `e2e`.
 - WS-N: task key "eval.judge" for live judge; cost field from ai.run.
-- WS-B/WS-0: server-side E2E auth hook (cookie `uniplanr-e2e-session`, only when E2E_AUTH=1, never in production).
+- WS-B/WS-0: server-side E2E auth hook DONE by WS-B (claude/accounts-83573c, cookie `uniplanr-e2e-session`=role).
