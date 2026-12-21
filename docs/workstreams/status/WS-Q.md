@@ -19,3 +19,9 @@
 - WS-0: add `npm run eval -- all` to `npm run check`; devDeps added by me: @playwright/test, @axe-core/playwright; scripts `eval`, `e2e`.
 - WS-N: task key "eval.judge" for live judge; cost field from ai.run.
 - WS-B/WS-0: server-side E2E auth hook DONE by WS-B (claude/accounts-83573c, cookie `uniplanr-e2e-session`=role).
+
+## Peer deliveries (to consume at integration, after merge to main)
+- WS-E: evals/matching on claude/matching-1520ba, 102/102 pass (suite lives there).
+- WS-K: createNotificationsHarness on claude/notifications-6573ad@09035f3 for reminder tests (T15); examples in its `__tests__/service.test.ts`.
+- WS-B: e2e auth hook on claude/accounts-83573c@4c809cd; outbox route requested.
+- WS-N: eval.judge task + costMicroUsd; evals/ai on claude/ai-gateway-fa164e.
