@@ -196,3 +196,22 @@ describe("re-resolve and impact", () => {
     expect(p2.steps.length).toBeGreaterThan(0);
   });
 });
+
+import { InMemoryTemplateRepository, publishVersion, templateImpact } from "./templates";
+describe("template versions", () => {
+  it("publishVersion bumps the version and templateImpact reports add/update/untouched", async () => {
+    const e = env();
+    const repo = new InMemoryTemplateRepository();
+    const tpl = seed.templates.find((t) => t.key === "adm.submit")!;
+    await repo.publish(tpl);
+    let g = await createGuide(new InMemoryGuideRepository(), { id: "g", userId: "u", facts, programmes: [{ editionId: "e1" }] }, e);
+    await repo.saveDraft({ ...tpl, title: "Submit (edited)" });
+    const imp = await templateImpact(repo, tpl.id, [g], e);
+    expect(imp).toMatchObject({ fromVersion: 1, toVersion: 2, affectedGuides: 1, stepsToUpdate: 1, stepsToAdd: 0 });
+    const v2 = await publishVersion(repo, tpl.id, nowIso);
+    expect(v2.version).toBe(2);
+    expect((await repo.versions(tpl.id)).map((v) => v.version)).toEqual([1, 2]);
+    g = g; // guide untouched until re-resolve
+    expect(g.steps.find((s) => s.instanceKey === "adm.submit")!.templateVersion).toBe(1);
+  });
+});
