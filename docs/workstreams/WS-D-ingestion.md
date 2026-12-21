@@ -17,4 +17,6 @@
 
 **Targets:** T5 (≥ 95% field accuracy on a labelled sample of ≥ 50 programmes; 0 auto-publish without review); idempotent re-runs; cost per programme tracked; failures retried with backoff and visible in admin.
 
+**Scholarships:** the same pipeline ingests scholarships (name, funder, amount/coverage, eligibility rules typed like programme requirements, programme/nationality restrictions, deadlines, source URL). Scholarship records carry the same provenance, confidence and review gates. Start with the sources the owner picks (REBUILD_PLAN §10, 3b); T12 depends on this data.
+
 **Out of scope:** admin UI (WS-J consumes the API), eligibility logic (WS-E).

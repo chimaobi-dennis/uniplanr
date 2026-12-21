@@ -6,6 +6,6 @@
 
 **Consumes:** `guides`, `matching`, `documents`, `notifications`, `accounts`, `chat` (deep links). **Provides:** pages only.
 
-**Deliverables:** dashboard (next actions, upcoming deadlines, progress per programme); plan view with the four tracks, step detail (actions, links, documents, mark done, ask Uniplanr), multi-programme comparison; editable profile with change impact ("your matches changed"); saved programmes; notification preferences; data export/delete UI; premium upsell placed where an advisor helps (not a paywall on the core plan).
+**Deliverables:** dashboard (next actions, upcoming deadlines, progress per programme); plan view with the four tracks, step detail (actions, links, documents, mark done, ask Uniplanr), multi-programme comparison; editable profile with change impact ("your matches changed"); saved programmes; notification preferences; data export/delete UI; upgrade surfaces placed where they help: the scholarship teaser ("N scholarships may fit you") links to Funding, and "get a human advisor" appears on document review and stuck steps. **The admission plan is never behind a paywall.** Usage meter (AI budget and draft credits) is visible.
 
 **Targets:** all of the plan is usable without payment; step completion updates progress instantly (optimistic UI); keyboard-accessible; works at 375 px width; e2e: chat → account → plan → mark steps done → reminder preference saved.

@@ -75,7 +75,9 @@ Legacy matching was keyword scoring plus an LLM re-rank. For a product where a w
 
 The agent is a tool-calling loop with a strict system prompt (tone and phrase rules from the legacy guide). Tools, all defined in `contracts/chat-tools.ts`:
 
-`updateProfile` · `getProfile` · `searchPrograms` · `matchPrograms` · `getProgram` · `comparePrograms` · `createGuide` · `getGuide` · `completeStep` · `explainStep` · `getDeadlines` · `searchKnowledge` · `findScholarships` · `requestHumanAdvisor` · `draftDocument`
+`updateProfile` · `getProfile` · `searchPrograms` · `matchPrograms` · `getProgram` · `comparePrograms` · `createGuide` · `getGuide` · `completeStep` · `explainStep` · `getDeadlines` · `searchKnowledge` · `findScholarships` (teaser or full by entitlement) · `requestHumanAdvisor` · `draftDocument` (metered)
+
+Every tool receives the caller's `Entitlements` (from `contracts/billing`) and returns an `upgrade` hint instead of data when a feature is not included. The model never decides access.
 
 Tool results render as **rich UI inside the chat** (match cards, step cards, deadline timeline) next to a persistent side panel showing profile → matches → plan. No signup wall: an anonymous session starts immediately; the student creates an account when they want to save or when they pick a programme, and the session is **claimed** (nothing is lost).
 
@@ -86,8 +88,34 @@ Tool results render as **rich UI inside the chat** (match cards, step cards, dea
 3. **Matching.** Eligible programmes first, then "close" ones with what is missing (for example a language score). Each card shows tuition, deadlines, fit reasons and unverified items.
 4. **Pick programmes** (up to the portal's limit) → **create plan.**
 5. **Plan (the Application Guide).** Ordered steps in four tracks: Admission, Scholarships, Visa/Residence permit, Pre-arrival. Each step has: why it matters, exact actions, link to the official page, required documents, due date computed from the programme's deadline, "mark done", and "ask Uniplanr about this step".
-6. **Stay on track.** Dashboard, reminders by email/in-app, document help (SOP/CV drafts, checklists), re-planning when a deadline or requirement changes.
-7. **Premium (optional).** A human advisor reviews documents and strategy and writes notes into the plan.
+6. **Stay on track.** Dashboard, reminders by email/in-app, document checklists, re-planning when a deadline or requirement changes.
+7. **Funding (paid).** Scholarship matching and a scholarship track with its own steps, documents and deadlines.
+8. **Advisor (premium).** A human advisor works alongside the student: document review, strategy, notes written into the plan.
+
+### 4.1 Plans and pricing model
+
+AI costs real money per conversation and human advisors cost time, so the product is a **ladder**: the whole admission process is free and self-service; students pay when they want **funding help** and again when they want **a human by their side**.
+
+| | **Free: Self-guided** | **Funding** (paid) | **Advisor** (premium) |
+|---|---|---|---|
+| Chat with Uniplanr | Fair-use monthly AI budget | Larger budget, best model | Largest budget, priority |
+| Profile + programme eligibility matching | Full (deterministic, near-zero cost) | Full | Full |
+| **Admission plan:** every step, portal links, document checklist, deadlines, reminders | **Full, always free** | Full | Full |
+| Visa/residence permit and pre-arrival tracks | Free (mostly curated content) *(owner to confirm)* | Free | Free |
+| Scholarship matching + scholarship track | Teaser only ("N scholarships may fit you", no details) | **Full** | Full |
+| AI document drafting (SOP, CV, scholarship essays) | Templates and guidance free; small starter allowance of AI drafts | More draft credits | Most credits + human review |
+| Human advisor (assigned, reviews, strategy, notes in plan) | No | No | **Yes** |
+
+Principles (apply to design, copy and code):
+
+1. **Never gate the admission process.** A student with no money can still complete a correct application.
+2. **Charge where marginal cost is high:** scholarship matching (extra data plus per-student LLM work) and human time.
+3. **No surprise cutoffs.** Usage is visible. When the AI budget runs out, chat degrades gracefully to knowledge-base and template answers, keeps the plan fully usable, and offers an upgrade at a natural moment. It never stops mid-answer and never hides the plan.
+4. **Teasers are honest.** The scholarship count is real; details unlock on payment.
+5. **We charge for Uniplanr services only.** Never described as a university application fee (legacy rule).
+6. **Enforced on the server.** A single `getEntitlements(user)` answer is checked inside the chat tool layer and the services; the UI only reflects it.
+7. **Pricing is data, not code.** Plans, prices, credits and budgets live in Stripe products and a config table, changeable without a deploy. Support both **monthly** and a **season pass** (one payment covering an application cycle), since students apply in a short window. Allow regional price tiers for students in lower-income countries.
+8. **Cost control by design, so the free tier is sustainable:** deterministic eligibility (no LLM), curated step templates instead of generated text, cached match explanations and knowledge lookups, small model for extraction/classification and routine Q&A, larger model only where quality matters, per-conversation and per-user monthly token budgets, and a cost dashboard per plan.
 
 ## 5. Data strategy
 
@@ -114,6 +142,9 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | T8 | Documents: upload, version, and AI-draft an SOP/CV with the student's profile as context | P1 |
 | T9 | Premium: Stripe checkout, advisor assignment, advisor notes shown in the plan | P1 |
 | T10 | Legacy data migrated: users (password hashes still valid), programmes, universities, applications → guides | P1 |
+| T11 | Plan ladder works: Free gets the complete admission plan and deadlines with no payment; Funding unlocks scholarship matching; Advisor adds a human; entitlements enforced server-side and verified by tests for every gated tool and route | P0 |
+| T12 | Scholarship matching: every scholarship has typed eligibility rules, a source link and a deadline; on the golden set, 0 false "eligible" on hard constraints (nationality, level, programme list, deadline) | P0 |
+| T13 | Budget behaviour: when a user's AI budget is exhausted, chat degrades gracefully (no mid-answer cutoff, plan stays usable, upgrade offered once, not nagging) | P0 |
 
 ### Engineering targets
 
@@ -126,7 +157,7 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | E5 | Security: Zod validation on every route/tool input, authorization derived from session (never from IDs in URLs), rate limits on chat and auth, secrets only via env |
 | E6 | Privacy (GDPR): consent record, data export and delete, EU region for DB, vendor list, retention policy, no student passwords for third-party portals stored |
 | E7 | Observability: Sentry, structured logs without PII, LLM cost and latency per conversation, admin cost dashboard |
-| E8 | Cost guardrails: per-conversation token budget, caching of knowledge and match explanations, model tiering (small model for extraction/classification, larger for chat) |
+| E8 | Cost guardrails and unit economics: per-conversation and monthly per-user token budgets, caching, model tiering; dashboard of AI cost per plan and per active user; the **free-tier AI cost per activated student** and the **gross margin per paid plan** have owner-set limits (set after a pilot) with alerts when breached |
 
 ## 7. Work breakdown (workstreams)
 
@@ -146,7 +177,7 @@ Detailed briefs live in `docs/workstreams/`. Each brief states what the agent **
 | WS-I | Student workspace | `src/app/(student)` | 2 |
 | WS-J | Admin console | `src/app/(admin)`, `src/modules/admin` | 2 |
 | WS-K | Notifications and reminders | `src/modules/notifications` | 2 |
-| WS-L | Billing and premium advisor | `src/modules/billing` | 2 |
+| WS-L | Billing, plans, entitlements and advisor | `src/modules/billing` | 1 (entitlements) → 2 |
 | WS-M | Documents and AI drafting | `src/modules/documents` | 2 |
 | WS-Q | QA, evals, security, performance | `tests/`, `evals/` | 1→3 |
 
@@ -194,13 +225,16 @@ Timeline assumes several agents in parallel plus the owner reviewing PRs; the ow
 | LLM cost/latency growth | Token budgets, caching, model tiering, cost dashboard, async jobs for heavy work |
 | Legacy data quality (inferred schema, orphan rows) | Schema-only dump first, ETL with reports, rehearsals on staging, no cutover until counts match |
 | GDPR exposure (documents, passports, nationality) | Minimise stored data, EU region, consent, export/delete, encryption of documents at rest, access logs |
+| Free tier AI cost outgrows revenue | Budgets, graceful degradation, deterministic core, curated templates, cost dashboard with alerts, pilot before choosing limits |
+| Paywall feels unfair or hurts trust | Admission plan always free, honest teasers, transparent usage, season pass and regional pricing |
 | Owner review bottleneck | Small PRs, status files, automated gates, weekly integration batch |
 
 ## 10. Open decisions for the owner
 
 1. **Auth providers:** email+password and Google only, or also magic link? (Recommended: add magic link for students.)
 2. **LLM provider and models:** default to one provider behind the AI SDK with model IDs in config; confirm choice and budget. Pin current model IDs from the provider's docs at implementation time.
-3. **Premium model:** subscription, one-off advisor package, or credits? Remita still needed?
+3. **Pricing:** names and prices for Funding and Advisor; monthly vs season pass (recommended: offer both); regional price tiers; whether visa/pre-arrival stays free (recommended: yes); size of the free AI allowance (decide after a cost pilot); is the Advisor plan a package of N sessions or time-boxed per cycle; refund policy; Remita still needed alongside Stripe?
+3b. **Scholarship coverage for launch:** which sources first (for example the Swedish Institute scholarships, university scholarships, external funders)? Scholarship data needs a source and an owner like programmes do.
 4. **Programme scope for launch:** Swedish master's only (recommended) or add other levels/countries later.
 5. **Production access:** schema-only dump, a data export, and the legacy `.env` rotation status.
 6. **Brand/voice:** keep the yellow/black identity and the "lifetool" tagline? Provide any brand assets.

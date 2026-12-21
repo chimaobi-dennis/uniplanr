@@ -7,7 +7,7 @@
 **Consumes:** `src/contracts/**`. **Provides:** Prisma client, repositories per module (`catalog`, `guides`, `accounts`, …), seed data, ETL CLI.
 
 **Deliverables**
-1. Schema v2 (~25 tables, see REBUILD_PLAN §5) with typed requirements (degree level, accepted fields, min grade + scale, language tests + minimums, prerequisite credits, documents, selection criteria), intakes and deadlines, provenance (`program_source` with content hash and fetched_at), audit log.
+1. Schema v2 (~25 tables, see REBUILD_PLAN §5) with typed requirements (degree level, accepted fields, min grade + scale, language tests + minimums, prerequisite credits, documents, selection criteria), intakes and deadlines, provenance (`program_source` with content hash and fetched_at), audit log, **scholarships** (with typed eligibility rules and sources), **plans/subscriptions/usage records/credit ledger/advisor assignments** (pricing config is data).
 2. Move the old mirror schema to `prisma/legacy.prisma` (read-only, for ETL).
 3. Migrations, seed (synthetic universities/programmes), RLS or app-level access rules documented.
 4. ETL: legacy → v2 for users (keep bcrypt hashes), universities, programmes (parse JSON/text requirements into typed form, flag unparseable ones), applications → guides, documents metadata. Idempotent, resumable, with row-count and checksum report and a quarantine table for rejects.
