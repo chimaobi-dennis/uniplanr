@@ -106,7 +106,7 @@ export function toEngineEdition(v: ProgramEditionView): MatchEdition {
       degreeLevel: r.degree ? LEVEL[r.degree.minLevel] : "bachelor",
       ...(r.degree && r.degree.acceptedFields.length ? { acceptedFields: { fields: r.degree.acceptedFields.map(key), acceptRelated: false } } : {}),
       ...(r.grade?.minimum && g ? { minGrade: { value: r.grade.minimum.value, scale: g, mandatory: r.grade.mandatory } } : {}),
-      ...(tests.length || notes.length ? { language: { tests, exemptNationalities: exNat, exemptDegreeCountries: [], exemptEnglishMediumDegree: exEmi, maxTestAgeMonths: 60, exemptionNotes: exNat.length || exEmi ? notes.filter(() => false) : notes } } : {}),
+      ...(tests.length || notes.length ? { language: { tests, exemptNationalities: exNat, exemptDegreeCountries: [], exemptEnglishMediumDegree: exEmi, maxTestAgeMonths: 60, exemptionNotes: notes } } : {}),
       prerequisiteCredits: r.prerequisites.map((x) => ({ area: key(x.subject), credits: x.minCredits, mandatory: x.mandatory })),
       ...(months !== undefined ? { workExperienceMonths: { min: months, mandatory: r.workExperienceMandatory ?? true } } : {}),
       documents: r.documents.map((d) => d.type), selectionCriteria: r.selectionCriteria,
