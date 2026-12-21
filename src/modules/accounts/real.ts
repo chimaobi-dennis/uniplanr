@@ -10,6 +10,7 @@ import type { Mailer, SmsSender } from "./types";
 // TODO(WS-A merge): replace with createPrismaStore() against app_user/session/verification_token/guest_session/consent_log/phone_number/user_role.
 // TODO(WS-K merge): replace the mailer/sms with notifications adapters (templates: verify_email, password_reset, invite, magic_link, email_change, account_exists, account_deleted).
 let store: AccountsStore | undefined;
+export const realStore = (): AccountsStore => (store ??= createMemoryStore());
 const limiter = createMemoryRateLimiter();
 const registry = createRegistry(); // survives across per-request service instances
 export const mailers: { mailer: Mailer; sms: SmsSender } = { mailer: createFakeMailer(), sms: createFakeSms() };

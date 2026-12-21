@@ -25,3 +25,7 @@ Branch `claude/accounts-83573c` (merged `ws-0/foundations`). Owned: `src/modules
 - WS-J1: call `getAccounts().setPermissionChecker(can)` and `setAuditWriter(audit.record)` at start-up.
 - WS-G/L/M: `getAccounts().registerParticipant({name, claim, export, delete})`.
 - Dependency added: `bcryptjs` (commit 169cca0).
+
+## Integration asks (bootstrap)
+- Nobody owns app start-up wiring. The integrator (WS-0) should add one bootstrap file that calls, once: `getAccounts().setPermissionChecker(can)`, `setAuditWriter(audit.record)`, and `registerParticipant(...)` for chat (WS-G), billing (`createBillingParticipant`, WS-L), documents (WS-M), saved programmes (WS-H/I).
+- E2E routes (E2E_AUTH only, 404 otherwise): `GET|DELETE /api/e2e/outbox`, `POST /api/e2e/seed-user` {email, password? | legacyHash?, roles?, name?, verified?, twoFactorSecret?}.
