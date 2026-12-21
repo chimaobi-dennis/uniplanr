@@ -74,6 +74,11 @@ export const LanguageRequirementSchema = z.object({
   minSubscore: z.number().optional(),
   /** e.g. "Bachelor degree taught in English", "native speaker countries". */
   exemptions: z.array(z.string()).default([]),
+  /** Typed exemptions evaluated by matching; `exemptions` stays as display text. */
+  exemptionRules: z.object({
+    nationalities: z.array(CountryCodeSchema).default([]),
+    englishMediumDegree: z.boolean().default(false),
+  }).optional(),
   mandatory: z.boolean().default(true),
   ...withProvenance,
 });
@@ -94,6 +99,7 @@ export const ProgramRequirementsSchema = z.object({
   languages: z.array(LanguageRequirementSchema).default([]),
   prerequisites: z.array(PrerequisiteRequirementSchema).default([]),
   workExperienceYearsMin: z.number().nonnegative().optional(),
+  workExperienceMandatory: z.boolean().optional(),
   documents: z.array(DocumentRequirementSchema).default([]),
   selectionCriteria: z.array(z.string()).default([]),
   /** Anything not representable above, shown to the student, never used for the verdict. */
@@ -157,6 +163,7 @@ export const ProgramEditionSchema = z.object({
   programId: IdSchema,
   programCode: z.string(),
   academicYear: z.number().int(),
+  startDate: z.iso.date().optional(),
   intakeTerm: z.enum(["autumn", "spring"]),
   admissionPeriodId: IdSchema,
   /** Public lifecycle: mostly automatic. */
