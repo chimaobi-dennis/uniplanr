@@ -30,7 +30,7 @@ export function createNotificationsApiFromService(svc: NotificationService, cloc
     async notify(event: NotifyEvent): Promise<DeliveryReceipt[]> {
       const meta = EVENT_META[event.key] ?? { category: "transactional" as const, priority: "normal" as const, inboxType: "system" as const, smsWorthy: false };
       const now = clock();
-      const r = await svc.notify({ userId: event.userId, templateKey: event.key, vars: event.vars, idempotencyKey: event.idempotencyKey, relatedType: event.subjectRef?.type, relatedId: event.subjectRef?.id, ...meta }, now);
+      const r = await svc.notify({ userId: event.userId, templateKey: event.key, vars: event.vars, idempotencyKey: event.idempotencyKey, relatedType: event.subjectRef?.type, relatedId: event.subjectRef?.id, ...meta, inboxType: event.category ?? meta.inboxType, priority: event.priority ?? meta.priority, smsWorthy: event.smsWorthy ?? meta.smsWorthy }, now);
       if (!r) return [];
       return svc.deliveries.list({ reminderId: r.id }).map((d) => ({
         id: d.id, userId: d.userId, channel: d.channel, eventKey: event.key, idempotencyKey: event.idempotencyKey, status: d.status, provider: d.provider, providerMessageId: d.providerMessageId, costMicroUsd: d.costMicroUsd, fallbackFrom: d.fallbackFor ? "sms" : undefined, error: d.error, at: toIso(d.updatedAt),
