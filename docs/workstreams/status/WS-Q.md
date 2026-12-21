@@ -24,4 +24,5 @@
 - WS-E: evals/matching on claude/matching-1520ba, 102/102 pass (suite lives there).
 - WS-K: createNotificationsHarness on claude/notifications-6573ad@09035f3 for reminder tests (T15); examples in its `__tests__/service.test.ts`.
 - WS-B: e2e auth hook on claude/accounts-83573c@4c809cd; outbox route requested.
+- WS-L: createFakeBilling on claude/billing-0d79a5@76eb478 (plan-gating, budget tests); OrderService.handleWebhook + signed fixtures for payment tests.
 - WS-N: eval.judge task + costMicroUsd; evals/ai on claude/ai-gateway-fa164e.
