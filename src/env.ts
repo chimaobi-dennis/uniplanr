@@ -59,6 +59,9 @@ export const env = createEnv({
     SENTRY_AUTH_TOKEN: z.string().optional(),
     // --- bot protection ---
     TURNSTILE_SECRET_KEY: z.string().optional(),
+    TURNSTILE_SITE_KEY: z.string().optional(),
+    APP_URL: z.string().url().optional(), // server-side absolute URL (emails, redirects)
+    E2E_AUTH: flag, // test-only auth shortcut; must never be "true" in production
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.string().url(),
@@ -106,6 +109,9 @@ export const env = createEnv({
     SENTRY_DSN: process.env.SENTRY_DSN,
     SENTRY_AUTH_TOKEN: process.env.SENTRY_AUTH_TOKEN,
     TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
+    TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
+    APP_URL: process.env.APP_URL,
+    E2E_AUTH: process.env.E2E_AUTH,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
