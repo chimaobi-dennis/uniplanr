@@ -24,6 +24,6 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
-        env: { NEXT_TELEMETRY_DISABLED: "1", E2E_AUTH: "1" },
+        env: { NEXT_TELEMETRY_DISABLED: "1", E2E_AUTH: "1", MODULE_ACCOUNTS: "real" },
       },
 });
