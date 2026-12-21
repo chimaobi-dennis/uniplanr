@@ -4,7 +4,7 @@ Owner: WS-A. Postgres on Supabase, Prisma 7 (`prisma-client` generator, `@prisma
 
 | Path | What |
 |---|---|
-| `prisma/schema.prisma` | App schema v2 (83 models). Generated client: `src/generated/prisma` (git-ignored; `npm install` runs `prisma generate`). |
+| `prisma/schema.prisma` | App schema v2 (88 models). Generated client: `src/generated/prisma` (git-ignored; `npm install` runs `prisma generate`). |
 | `prisma/legacy/schema.prisma` | Read-only mirror of the old MySQL schema (73 models, INFERRED columns marked). Used only by `scripts/etl`. Output `src/generated/legacy`. Generate: `npx prisma generate --schema prisma/legacy/schema.prisma`. App code must never import it. |
 | `prisma/migrations/20261222000000_init` | `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` (no database needed). |
 | `prisma/migrations/20261222000100_constraints` | Hand-written: partial unique indexes, CHECKs, append-only triggers, GIN/FTS, RLS on. |
@@ -28,7 +28,7 @@ Both migrations and the seed were applied and re-run on a real Postgres engine (
 - **Matching:** `match_result` (per profile version, edition, engine version), `saved_program`.
 - **Plans:** `track`, `phase`, `step_template` (scope, override mode, blocks/rules JSONB), `step_template_version` (immutable), `guide`, `guide_programme` (rank, outcome, accepted, lock), `guide_scholarship`, `guide_step` (template version snapshot, answers, due), `guide_event`, `portal_click`.
 - **Knowledge and chat:** `knowledge_entry` (+`_version`), `conversation`, `message`.
-- **Documents:** `document`, `document_version`, `document_project` (target `program_edition` or `scholarship_edition`, CHECK-enforced).
+- **Documents:** `document_project` (target `program_edition` or `scholarship_edition`, CHECK-enforced; soft delete, `meta` JSON), `document_version` (immutable, per project), `document_file` (uploads: storage key, hash, scan, review state, extracted text), `document_folder`, `story_entry` (unique per user+topic), `share_grant` (student -> own advisor, project or file), `profile_proposal`, `writing_template`, `document_type`.
 - **Notifications:** `notification`, `reminder` (UNIQUE user+rule+period), `notification_delivery`, `notification_preference`, `email_template`, `email_rule`.
 - **Billing:** `entitlement_grant`, `coupon_redemption`, `plan`, `plan_price`, `subscription`, `usage_record`, `document_slot_ledger` (append-only), `coupon`, `payment_order`, `payment_event` (UNIQUE provider+event id), `payment_provider_config` (encrypted blob + key id).
 - **Advisors:** `advisor_assignment`, `thread`, `thread_message`, `portal_access` (encrypted vault).

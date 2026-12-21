@@ -237,13 +237,6 @@ enum DocumentReviewState {
   @@map("document_review_state")
 }
 
-enum DocumentKind {
-  written
-  uploaded
-
-  @@map("document_kind")
-}
-
 enum MessageRole {
   user
   assistant
@@ -480,7 +473,6 @@ model User {
   savedPrograms             SavedProgram[]
   guides                    Guide[]
   conversations             Conversation[]
-  documents                 Document[]
   documentProjects          DocumentProject[]
   notifications             Notification[]
   reminders                 Reminder[]
@@ -491,6 +483,13 @@ model User {
   documentSlotLedgers       DocumentSlotLedger[]
   paymentOrders             PaymentOrder[]
   entitlementGrants         EntitlementGrant[]
+
+  shareGrantsOwned    ShareGrant[]      @relation("ShareGrantOwner")
+  shareGrantsReceived ShareGrant[]      @relation("ShareGrantAdvisor")
+  documentFiles       DocumentFile[]
+  documentFolders     DocumentFolder[]
+  storyEntries        StoryEntry[]
+  profileProposals    ProfileProposal[]
 
   @@index([status])
   @@index([lastActiveAt])
@@ -916,8 +915,9 @@ model DocumentType {
   legacyId                    BigInt?                      @unique @map("legacy_id")
   createdAt                   DateTime                     @default(now()) @map("created_at") @db.Timestamptz
   programDocumentRequirements ProgramDocumentRequirement[]
-  documents                   Document[]
   documentProjects            DocumentProject[]
+  documentFiles               DocumentFile[]
+  writingTemplates            WritingTemplate[]
 
   @@map("document_type")
 }
@@ -1386,51 +1386,7 @@ model Message {
 
 // ═════════════════════════ Documents ═════════════════════════
 
-model Document {
-  id               String              @id @default(uuid(7)) @db.Uuid
-  userId           String              @map("user_id") @db.Uuid
-  kind             DocumentKind        @default(written)
-  documentTypeId   String?             @map("document_type_id") @db.Uuid
-  title            String
-  folder           String?
-  currentVersionId String?             @map("current_version_id") @db.Uuid
-  isAiGenerated    Boolean             @default(false) @map("is_ai_generated")
-  reviewState      DocumentReviewState @default(none) @map("review_state")
-  reviewNote       String?             @map("review_note")
-  reviewedBy       String?             @map("reviewed_by") @db.Uuid
-  deletedAt        DateTime?           @map("deleted_at") @db.Timestamptz /// soft delete; purge job removes after retention
-  legacyId         BigInt?             @unique @map("legacy_id")
-  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz
-  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  documentType     DocumentType?       @relation(fields: [documentTypeId], references: [id], onDelete: SetNull)
-  versions         DocumentVersion[]
-
-  @@index([userId, deletedAt])
-  @@map("document")
-}
-
-model DocumentVersion {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  documentId   String   @map("document_id") @db.Uuid
-  version      Int
-  content      String? /// written documents
-  storagePath  String?  @map("storage_path") /// uploaded files
-  mimeType     String?  @map("mime_type")
-  sizeBytes    Int?     @map("size_bytes")
-  wordCount    Int?     @map("word_count")
-  language     String?
-  readability  Decimal? @db.Decimal(5, 2)
-  restoredFrom Int?     @map("restored_from")
-  createdBy    String?  @map("created_by") @db.Uuid
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
-  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  @@unique([documentId, version])
-  @@map("document_version")
-}
-
-/// "Write with Uniplanr": one deliverable for one programme edition OR one scholarship edition.
+/// "Write with Uniplanr": one deliverable for one programme edition OR one scholarship edition (CHECK in constraints migration).
 model DocumentProject {
   id                   String                @id @default(uuid(7)) @db.Uuid
   userId               String                @map("user_id") @db.Uuid
@@ -1438,20 +1394,170 @@ model DocumentProject {
   programEditionId     String?               @map("program_edition_id") @db.Uuid
   scholarshipEditionId String?               @map("scholarship_edition_id") @db.Uuid
   documentTypeId       String                @map("document_type_id") @db.Uuid
-  documentId           String?               @map("document_id") @db.Uuid
   status               DocumentProjectStatus @default(interview)
+  title                String?
+  currentVersionId     String?               @map("current_version_id") @db.Uuid /// no FK (cycle with document_version)
+  isAiGenerated        Boolean               @default(false) @map("is_ai_generated")
   contextPack          Json?                 @map("context_pack")
+  meta                 Json? /// promptId, slotConsumed, acknowledged, tone, length, interview, review, reviewReason
   revisionsUsed        Int                   @default(0) @map("revisions_used")
   revisionAllowance    Int?                  @map("revision_allowance")
+  folderId             String?               @map("folder_id") @db.Uuid
+  deletedAt            DateTime?             @map("deleted_at") @db.Timestamptz /// soft delete; purge job removes after retention
+  legacyId             BigInt?               @unique @map("legacy_id")
   createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz
   user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   programEdition       ProgramEdition?       @relation(fields: [programEditionId], references: [id])
   scholarshipEdition   ScholarshipEdition?   @relation(fields: [scholarshipEditionId], references: [id])
   documentType         DocumentType          @relation(fields: [documentTypeId], references: [id])
+  folder               DocumentFolder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  documentVersions     DocumentVersion[]
+  shareGrants          ShareGrant[]
 
   @@index([userId, status])
+  @@index([userId, deletedAt])
   @@map("document_project")
+}
+
+/// Immutable (trigger): a change is a new version; restoring copies an old version forward.
+model DocumentVersion {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  projectId     String          @map("project_id") @db.Uuid
+  version       Int
+  content       String?
+  wordCount     Int?            @map("word_count")
+  language      String?
+  readability   Decimal?        @db.Decimal(5, 2)
+  restoredFrom  Int?            @map("restored_from")
+  isAiGenerated Boolean         @default(false) @map("is_ai_generated")
+  createdBy     String?         @map("created_by") @db.Uuid
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  project       DocumentProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, version])
+  @@map("document_version")
+}
+
+/// Uploaded files (transcript, passport, visa documents, ...): metadata only; bytes live in storage.
+model DocumentFile {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  userId         String              @map("user_id") @db.Uuid
+  documentTypeId String?             @map("document_type_id") @db.Uuid
+  folderId       String?             @map("folder_id") @db.Uuid
+  targetType     DocumentTargetType? @map("target_type")
+  targetId       String?             @map("target_id") @db.Uuid
+  filename       String
+  mimeType       String?             @map("mime_type")
+  sizeBytes      Int?                @map("size_bytes")
+  storageKey     String              @map("storage_key")
+  contentHash    String?             @map("content_hash")
+  scanStatus     String              @default("pending") @map("scan_status") /// pending | clean | infected | failed
+  reviewState    DocumentReviewState @default(uploaded) @map("review_state")
+  reviewReason   String?             @map("review_reason")
+  reviewedBy     String?             @map("reviewed_by") @db.Uuid
+  reviewedAt     DateTime?           @map("reviewed_at") @db.Timestamptz
+  extractedText  String?             @map("extracted_text")
+  wordCount      Int?                @map("word_count")
+  language       String?
+  deletedAt      DateTime?           @map("deleted_at") @db.Timestamptz
+  legacyId       BigInt?             @unique @map("legacy_id")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentType   DocumentType?       @relation(fields: [documentTypeId], references: [id], onDelete: SetNull)
+  folder         DocumentFolder?     @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  shareGrants    ShareGrant[]
+
+  @@index([userId, deletedAt])
+  @@index([storageKey])
+  @@map("document_file")
+}
+
+/// Per-user folders, auto-created per target (programme/scholarship edition) plus "All documents".
+model DocumentFolder {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  userId           String              @map("user_id") @db.Uuid
+  name             String
+  targetType       DocumentTargetType? @map("target_type")
+  targetId         String?             @map("target_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentProjects DocumentProject[]
+  documentFiles    DocumentFile[]
+
+  @@unique([userId, targetType, targetId])
+  @@index([userId])
+  @@map("document_folder")
+}
+
+/// The student's story bank: reusable facts and anecdotes gathered in the writing interview.
+model StoryEntry {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  topic     String
+  body      String
+  meta      Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topic])
+  @@map("story_entry")
+}
+
+/// Explicit grant letting the student's own advisor see a project or a file. Revoke sets revoked_at.
+model ShareGrant {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  ownerId   String           @map("owner_id") @db.Uuid
+  advisorId String           @map("advisor_id") @db.Uuid
+  projectId String?          @map("project_id") @db.Uuid
+  fileId    String?          @map("file_id") @db.Uuid
+  revokedAt DateTime?        @map("revoked_at") @db.Timestamptz
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  owner     User             @relation("ShareGrantOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  advisor   User             @relation("ShareGrantAdvisor", fields: [advisorId], references: [id], onDelete: Cascade)
+  project   DocumentProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  file      DocumentFile?    @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([advisorId, revokedAt])
+  @@index([ownerId])
+  @@map("share_grant")
+}
+
+/// A change to the student's profile suggested during writing; applied only when the student accepts.
+model ProfileProposal {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  projectId String?   @map("project_id") @db.Uuid
+  patch     Json
+  status    String    @default("pending") /// pending | accepted | rejected
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("profile_proposal")
+}
+
+/// Writing templates (SOP, CV, cover/motivation letter); editable in admin.
+model WritingTemplate {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  documentTypeId String       @map("document_type_id") @db.Uuid
+  key            String
+  name           String
+  version        Int          @default(1)
+  status         ReviewStatus @default(draft)
+  schema         Json?
+  validation     Json?
+  defaultContent String?      @map("default_content")
+  guidance       Json?
+  legacyId       BigInt?      @unique @map("legacy_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  documentType   DocumentType @relation(fields: [documentTypeId], references: [id])
+
+  @@unique([key, version])
+  @@map("writing_template")
 }
 
 // ═════════════════════════ Notifications ═════════════════════════

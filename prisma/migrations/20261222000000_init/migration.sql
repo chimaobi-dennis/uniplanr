@@ -74,9 +74,6 @@ CREATE TYPE "document_project_status" AS ENUM ('interview', 'outline', 'drafting
 CREATE TYPE "document_review_state" AS ENUM ('none', 'uploaded', 'in_review', 'verified', 'needs_changes');
 
 -- CreateEnum
-CREATE TYPE "document_kind" AS ENUM ('written', 'uploaded');
-
--- CreateEnum
 CREATE TYPE "message_role" AS ENUM ('user', 'assistant', 'tool', 'system');
 
 -- CreateEnum
@@ -896,46 +893,6 @@ CREATE TABLE "message" (
 );
 
 -- CreateTable
-CREATE TABLE "document" (
-    "id" UUID NOT NULL,
-    "user_id" UUID NOT NULL,
-    "kind" "document_kind" NOT NULL DEFAULT 'written',
-    "document_type_id" UUID,
-    "title" TEXT NOT NULL,
-    "folder" TEXT,
-    "current_version_id" UUID,
-    "is_ai_generated" BOOLEAN NOT NULL DEFAULT false,
-    "review_state" "document_review_state" NOT NULL DEFAULT 'none',
-    "review_note" TEXT,
-    "reviewed_by" UUID,
-    "deleted_at" TIMESTAMPTZ,
-    "legacy_id" BIGINT,
-    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMPTZ NOT NULL,
-
-    CONSTRAINT "document_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "document_version" (
-    "id" UUID NOT NULL,
-    "document_id" UUID NOT NULL,
-    "version" INTEGER NOT NULL,
-    "content" TEXT,
-    "storage_path" TEXT,
-    "mime_type" TEXT,
-    "size_bytes" INTEGER,
-    "word_count" INTEGER,
-    "language" TEXT,
-    "readability" DECIMAL(5,2),
-    "restored_from" INTEGER,
-    "created_by" UUID,
-    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "document_version_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "document_project" (
     "id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
@@ -943,15 +900,136 @@ CREATE TABLE "document_project" (
     "program_edition_id" UUID,
     "scholarship_edition_id" UUID,
     "document_type_id" UUID NOT NULL,
-    "document_id" UUID,
     "status" "document_project_status" NOT NULL DEFAULT 'interview',
+    "title" TEXT,
+    "current_version_id" UUID,
+    "is_ai_generated" BOOLEAN NOT NULL DEFAULT false,
     "context_pack" JSONB,
+    "meta" JSONB,
     "revisions_used" INTEGER NOT NULL DEFAULT 0,
     "revision_allowance" INTEGER,
+    "folder_id" UUID,
+    "deleted_at" TIMESTAMPTZ,
+    "legacy_id" BIGINT,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT "document_project_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "document_version" (
+    "id" UUID NOT NULL,
+    "project_id" UUID NOT NULL,
+    "version" INTEGER NOT NULL,
+    "content" TEXT,
+    "word_count" INTEGER,
+    "language" TEXT,
+    "readability" DECIMAL(5,2),
+    "restored_from" INTEGER,
+    "is_ai_generated" BOOLEAN NOT NULL DEFAULT false,
+    "created_by" UUID,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "document_version_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "document_file" (
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "document_type_id" UUID,
+    "folder_id" UUID,
+    "target_type" "document_target_type",
+    "target_id" UUID,
+    "filename" TEXT NOT NULL,
+    "mime_type" TEXT,
+    "size_bytes" INTEGER,
+    "storage_key" TEXT NOT NULL,
+    "content_hash" TEXT,
+    "scan_status" TEXT NOT NULL DEFAULT 'pending',
+    "review_state" "document_review_state" NOT NULL DEFAULT 'uploaded',
+    "review_reason" TEXT,
+    "reviewed_by" UUID,
+    "reviewed_at" TIMESTAMPTZ,
+    "extracted_text" TEXT,
+    "word_count" INTEGER,
+    "language" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "legacy_id" BIGINT,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "document_file_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "document_folder" (
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "name" TEXT NOT NULL,
+    "target_type" "document_target_type",
+    "target_id" UUID,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "document_folder_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "story_entry" (
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "topic" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "meta" JSONB,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT "story_entry_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "share_grant" (
+    "id" UUID NOT NULL,
+    "owner_id" UUID NOT NULL,
+    "advisor_id" UUID NOT NULL,
+    "project_id" UUID,
+    "file_id" UUID,
+    "revoked_at" TIMESTAMPTZ,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "share_grant_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "profile_proposal" (
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "project_id" UUID,
+    "patch" JSONB NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "decided_at" TIMESTAMPTZ,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "profile_proposal_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "writing_template" (
+    "id" UUID NOT NULL,
+    "document_type_id" UUID NOT NULL,
+    "key" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "status" "review_status" NOT NULL DEFAULT 'draft',
+    "schema" JSONB,
+    "validation" JSONB,
+    "default_content" TEXT,
+    "guidance" JSONB,
+    "legacy_id" BIGINT,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT "writing_template_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1849,16 +1927,49 @@ CREATE INDEX "conversation_guest_session_id_idx" ON "conversation"("guest_sessio
 CREATE INDEX "message_conversation_id_created_at_idx" ON "message"("conversation_id", "created_at");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "document_legacy_id_key" ON "document"("legacy_id");
-
--- CreateIndex
-CREATE INDEX "document_user_id_deleted_at_idx" ON "document"("user_id", "deleted_at");
-
--- CreateIndex
-CREATE UNIQUE INDEX "document_version_document_id_version_key" ON "document_version"("document_id", "version");
+CREATE UNIQUE INDEX "document_project_legacy_id_key" ON "document_project"("legacy_id");
 
 -- CreateIndex
 CREATE INDEX "document_project_user_id_status_idx" ON "document_project"("user_id", "status");
+
+-- CreateIndex
+CREATE INDEX "document_project_user_id_deleted_at_idx" ON "document_project"("user_id", "deleted_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "document_version_project_id_version_key" ON "document_version"("project_id", "version");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "document_file_legacy_id_key" ON "document_file"("legacy_id");
+
+-- CreateIndex
+CREATE INDEX "document_file_user_id_deleted_at_idx" ON "document_file"("user_id", "deleted_at");
+
+-- CreateIndex
+CREATE INDEX "document_file_storage_key_idx" ON "document_file"("storage_key");
+
+-- CreateIndex
+CREATE INDEX "document_folder_user_id_idx" ON "document_folder"("user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "document_folder_user_id_target_type_target_id_key" ON "document_folder"("user_id", "target_type", "target_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "story_entry_user_id_topic_key" ON "story_entry"("user_id", "topic");
+
+-- CreateIndex
+CREATE INDEX "share_grant_advisor_id_revoked_at_idx" ON "share_grant"("advisor_id", "revoked_at");
+
+-- CreateIndex
+CREATE INDEX "share_grant_owner_id_idx" ON "share_grant"("owner_id");
+
+-- CreateIndex
+CREATE INDEX "profile_proposal_user_id_status_idx" ON "profile_proposal"("user_id", "status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "writing_template_legacy_id_key" ON "writing_template"("legacy_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "writing_template_key_version_key" ON "writing_template"("key", "version");
 
 -- CreateIndex
 CREATE INDEX "notification_user_id_read_at_created_at_idx" ON "notification"("user_id", "read_at", "created_at");
@@ -2203,15 +2314,6 @@ ALTER TABLE "conversation" ADD CONSTRAINT "conversation_guest_session_id_fkey" F
 ALTER TABLE "message" ADD CONSTRAINT "message_conversation_id_fkey" FOREIGN KEY ("conversation_id") REFERENCES "conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "document" ADD CONSTRAINT "document_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "document" ADD CONSTRAINT "document_document_type_id_fkey" FOREIGN KEY ("document_type_id") REFERENCES "document_type"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "document_version" ADD CONSTRAINT "document_version_document_id_fkey" FOREIGN KEY ("document_id") REFERENCES "document"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "document_project" ADD CONSTRAINT "document_project_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -2222,6 +2324,45 @@ ALTER TABLE "document_project" ADD CONSTRAINT "document_project_scholarship_edit
 
 -- AddForeignKey
 ALTER TABLE "document_project" ADD CONSTRAINT "document_project_document_type_id_fkey" FOREIGN KEY ("document_type_id") REFERENCES "document_type"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "document_project" ADD CONSTRAINT "document_project_folder_id_fkey" FOREIGN KEY ("folder_id") REFERENCES "document_folder"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "document_version" ADD CONSTRAINT "document_version_project_id_fkey" FOREIGN KEY ("project_id") REFERENCES "document_project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "document_file" ADD CONSTRAINT "document_file_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "document_file" ADD CONSTRAINT "document_file_document_type_id_fkey" FOREIGN KEY ("document_type_id") REFERENCES "document_type"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "document_file" ADD CONSTRAINT "document_file_folder_id_fkey" FOREIGN KEY ("folder_id") REFERENCES "document_folder"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "document_folder" ADD CONSTRAINT "document_folder_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "story_entry" ADD CONSTRAINT "story_entry_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "share_grant" ADD CONSTRAINT "share_grant_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "share_grant" ADD CONSTRAINT "share_grant_advisor_id_fkey" FOREIGN KEY ("advisor_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "share_grant" ADD CONSTRAINT "share_grant_project_id_fkey" FOREIGN KEY ("project_id") REFERENCES "document_project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "share_grant" ADD CONSTRAINT "share_grant_file_id_fkey" FOREIGN KEY ("file_id") REFERENCES "document_file"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "profile_proposal" ADD CONSTRAINT "profile_proposal_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "writing_template" ADD CONSTRAINT "writing_template_document_type_id_fkey" FOREIGN KEY ("document_type_id") REFERENCES "document_type"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "notification" ADD CONSTRAINT "notification_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;

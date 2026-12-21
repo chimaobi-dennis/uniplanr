@@ -85,3 +85,8 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
+
+-- Documents: a share grant covers exactly one of project / file; versions are immutable.
+ALTER TABLE "share_grant" ADD CONSTRAINT "share_grant_one_subject" CHECK (("project_id" IS NOT NULL)::int + ("file_id" IS NOT NULL)::int = 1);
+CREATE TRIGGER "document_version_immutable" BEFORE UPDATE ON "document_version" FOR EACH ROW EXECUTE FUNCTION "forbid_update_delete"();
+ALTER TABLE "document_file" ADD CONSTRAINT "document_file_target_pair" CHECK (("target_type" IS NULL) = ("target_id" IS NULL));
