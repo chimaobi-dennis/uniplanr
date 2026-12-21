@@ -17,7 +17,11 @@ export function loadCases(): GoldenCase[] {
 const service = createMatchingService({
   editions: { list: async () => programmes }, scholarships: { list: async () => scholarships }, now: () => GOLDEN_NOW,
 });
-const strip = ({ id: _id, note: _note, ...p }: MatchProfile & { id: string; note: string }): MatchProfile => p;
+const strip = (p: MatchProfile & { id: string; note: string }): MatchProfile => {
+  const rest: Record<string, unknown> = { ...p };
+  delete rest.id; delete rest.note;
+  return rest as unknown as MatchProfile;
+};
 
 export type GoldenOutput = { verdict: string } | { scholarshipEditionIds: string[]; count: number };
 export async function runGolden(c: GoldenCase): Promise<GoldenOutput> {
