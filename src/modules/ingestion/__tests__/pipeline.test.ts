@@ -165,3 +165,12 @@ describe("review queue and publish", () => {
     expect(r.refused.map((x) => x.id).sort()).toEqual([an.id, amb.id].sort());
   });
 });
+
+describe("late application and application fee", () => {
+  it("validates shapes (minor units, future late deadline)", () => {
+    const ok = facts({ lateApplication: f({ at: "2027-02-01T23:59:00Z", timeZone: "Europe/Stockholm" }), applicationFee: f({ amountMinor: 90000, currency: "SEK" }) });
+    expect(validateFacts(ok, { now })).toEqual([]);
+    const bad = facts({ lateApplication: f({ at: "2020-02-01T23:59:00Z", timeZone: "Europe/Stockholm" }), applicationFee: f({ amountMinor: 100, currency: "ZZZ" }) });
+    expect(validateFacts(bad, { now }).map((i) => i.field)).toEqual(["lateApplication", "applicationFee"]);
+  });
+});

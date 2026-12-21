@@ -46,6 +46,14 @@ export function validateFacts(f: ExtractedFacts, o: ValidateOpts): ValidationIss
       out.push({ rule: "deadline_timezone", field: "deadlines", severity: "error", message: `invalid time zone ${d.timeZone}` });
     }
   }
+  const late = f.lateApplication.value;
+  if (late) {
+    const t = Date.parse(late.at);
+    if (Number.isNaN(t)) out.push({ rule: "deadline_valid", field: "lateApplication", severity: "error", message: `invalid late deadline ${late.at}` });
+    else if (t < o.now.getTime()) out.push({ rule: "deadline_future", field: "lateApplication", severity: "error", message: `late application deadline is in the past (${late.at})` });
+  }
+  const fee = f.applicationFee.value;
+  if (fee && (fee.amountMinor < 0 || !CURRENCIES.has(fee.currency))) out.push({ rule: "fee_currency", field: "applicationFee", severity: "error", message: `application fee invalid: ${fee.amountMinor} ${fee.currency}` });
   const cur = f.tuitionCurrency.value;
   if ((f.tuitionTotal.value != null || f.tuitionFirstInstalment.value != null) && (!cur || !CURRENCIES.has(cur))) {
     out.push({ rule: "fee_currency", field: "tuitionCurrency", severity: "error", message: `tuition present but currency is ${cur ?? "missing"}` });
@@ -68,6 +76,6 @@ export function emptyFacts(): ExtractedFacts {
   return {
     credits: mk(), durationMonths: mk(), degreeLevel: mk(), acceptedFields: mk(), minGrade: mk(), languageTests: mk(),
     prerequisiteCredits: mk(), workExperienceMonths: mk(), tuitionCurrency: mk(), tuitionTotal: mk(), tuitionFirstInstalment: mk(),
-    deadlines: mk(), startDate: mk(), endDate: mk(), selectionCriteria: mk(), documents: mk(),
+    deadlines: mk(), lateApplication: mk(), applicationFee: mk(), startDate: mk(), endDate: mk(), selectionCriteria: mk(), documents: mk(),
   };
 }

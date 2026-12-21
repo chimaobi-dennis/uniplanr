@@ -114,6 +114,8 @@ export const ExtractedFacts = z.object({
   tuitionTotal: fieldOf(z.number()),
   tuitionFirstInstalment: fieldOf(z.number()),
   deadlines: fieldOf(z.array(Deadline)),
+  lateApplication: fieldOf(z.object({ at: z.string(), timeZone: z.string(), label: z.string().optional() })),
+  applicationFee: fieldOf(z.object({ amountMinor: z.number().int(), currency: z.string() })),
   startDate: fieldOf(z.string()),
   endDate: fieldOf(z.string()),
   selectionCriteria: fieldOf(z.array(z.string())),
@@ -195,6 +197,8 @@ export type AdmissionPeriod = z.infer<typeof AdmissionPeriod>;
 /** Time-sensitive fields that need verification after clone. */
 export const TIME_SENSITIVE: FactKey[] = [
   "deadlines",
+  "lateApplication",
+  "applicationFee",
   "tuitionTotal",
   "tuitionFirstInstalment",
   "languageTests",
