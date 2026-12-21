@@ -36,6 +36,11 @@ export function createChatService(partial: Omit<ChatDeps, "config" | "logger" | 
       return [`# ${c.title}`, `Exported ${deps.now().toISOString()}`, "", ...c.messages.filter((m) => m.text).map((m) => `**${m.role === "user" ? "You" : "Uniplanr"}** (${m.at})\n${m.text}\n`)].join("\n");
     },
     async claimConversations(anonymousId, userId) { return deps.store.reassign(anonymousId, userId); },
+    async exportUserData(userId) {
+      const list = await deps.store.list(userId);
+      return Promise.all(list.map(async (c) => ({ id: c.id, title: c.title, transcript: await this.exportTranscript({ userId, anonymousId: null, roles: [] }, c.id) })));
+    },
+    async deleteUserData(userId) { return deps.store.deleteOwner(userId); },
     async getToolCards(actor, id) { return (await owned(actor, id)).messages.flatMap((m) => m.tools ?? []); },
     listTools: () => toolNames,
   };

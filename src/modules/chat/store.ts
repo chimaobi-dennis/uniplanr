@@ -20,6 +20,7 @@ export function createMemoryStore(newId: () => string = () => `conv_${Math.rando
       if (m) { mem.set(to, [mem.get(to), m].filter(Boolean).join(" ")); mem.delete(from); }
       return n;
     },
+    async deleteOwner(k) { let n = 0; for (const [id, c] of convs) if (c.ownerKey === k) { convs.delete(id); n++; } mem.delete(k); return n; },
     async getMemory(k) { return mem.get(k); },
     async setMemory(k, m) { mem.set(k, m); },
   };

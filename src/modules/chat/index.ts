@@ -10,3 +10,5 @@ export { createMemoryStore } from "./store";
 export { DEFAULT_CHAT_CONFIG } from "./config";
 
 export const getChat = selectModule("chat", { fake: () => createChatFake(), real: createChatReal });
+export { currentActor } from "./actor";
+export { createRateLimiter } from "./ratelimit";

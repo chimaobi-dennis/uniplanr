@@ -21,6 +21,8 @@ export function createChatFake(): ChatApi {
     async getTranscript(_a, id) { return convs.get(id)?.log ?? []; },
     async exportTranscript(_a, id) { return (convs.get(id)?.log ?? []).map((m) => `${m.role}: ${m.text}`).join("\n"); },
     async claimConversations(from, to) { let n = 0; for (const c of convs.values()) if (c.owner === from) { c.owner = to; n++; } return n; },
+    async exportUserData() { return []; },
+    async deleteUserData() { return 0; },
     async getToolCards() { return []; },
     listTools: () => ChatToolNames,
   };

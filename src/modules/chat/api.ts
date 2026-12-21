@@ -19,6 +19,9 @@ export interface ChatApi {
   exportTranscript(actor: Actor, conversationId: string): Promise<string>;
   /** Anonymous -> account: move conversations and memory (called by WS-B after claimSession). */
   claimConversations(anonymousId: string, userId: string): Promise<number>;
+  /** GDPR export (feeds accounts export) and erasure of a user's chat data. */
+  exportUserData(userId: string): Promise<{ id: string; title: string; transcript: string }[]>;
+  deleteUserData(userId: string): Promise<number>;
   /** Tool cards of a conversation for rebuilding the side panel on resume. */
   getToolCards(actor: Actor, conversationId: string): Promise<{ tool: ChatToolName; result: ChatToolResult }[]>;
   listTools(): ChatToolName[];

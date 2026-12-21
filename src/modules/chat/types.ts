@@ -1,12 +1,12 @@
 import type { Actor, ChatToolName, ChatToolResult, Entitlements, ProfilePatch, StudentProfile } from "@/contracts";
-import type { AccountsApi } from "../accounts/api";
-import type { BillingApi } from "../billing/api";
-import type { CatalogApi } from "../catalog/api";
-import type { DocumentsApi } from "../documents/api";
-import type { GuidesApi } from "../guides/api";
-import type { KnowledgeApi } from "../knowledge/api";
-import type { MatchingApi } from "../matching/api";
-import type { NotificationsApi } from "../notifications/api";
+import type { getAccounts } from "../accounts";
+import type { getBilling } from "../billing";
+import type { getCatalog } from "../catalog";
+import type { getDocuments } from "../documents";
+import type { getGuides } from "../guides";
+import type { getKnowledge } from "../knowledge";
+import type { getMatching } from "../matching";
+import type { getNotifications } from "../notifications";
 import type { ChatConfig } from "./config";
 import type { Logger } from "./safety";
 
@@ -39,6 +39,7 @@ export interface ConversationStore {
   list(ownerKey: string): Promise<Conversation[]>;
   /** Anonymous -> account claim: re-owns every conversation. */
   reassign(fromKey: string, toKey: string): Promise<number>;
+  deleteOwner(ownerKey: string): Promise<number>;
   getMemory(ownerKey: string): Promise<string | undefined>;
   setMemory(ownerKey: string, memory: string): Promise<void>;
 }
@@ -56,14 +57,14 @@ export interface LlmPort {
 
 export interface ChatDeps {
   llm: LlmPort;
-  accounts: AccountsApi;
-  billing: BillingApi;
-  catalog: CatalogApi;
-  matching: MatchingApi;
-  guides: GuidesApi;
-  knowledge: KnowledgeApi;
-  documents: DocumentsApi;
-  notifications: NotificationsApi;
+  accounts: ReturnType<typeof getAccounts>;
+  billing: ReturnType<typeof getBilling>;
+  catalog: ReturnType<typeof getCatalog>;
+  matching: ReturnType<typeof getMatching>;
+  guides: ReturnType<typeof getGuides>;
+  knowledge: ReturnType<typeof getKnowledge>;
+  documents: ReturnType<typeof getDocuments>;
+  notifications: ReturnType<typeof getNotifications>;
   store: ConversationStore;
   config: ChatConfig;
   logger: Logger;
