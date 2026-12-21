@@ -12,8 +12,8 @@ export function createKnowledgeReal(repo?: KnowledgeRepository, now: () => strin
     async publishEntry(id) {
       const e = await store.getEntry(id);
       if (!e) throw new Error(`Unknown entry ${id}`);
-      const p: KnowledgeEntry = { ...e, status: "published", version: e.version + 1, lastVerified: e.lastVerified ?? now() };
-      if (!p.sourceUrl) throw new Error("Cannot publish without a source URL");
+      const p: KnowledgeEntry = { ...e, status: "published", version: e.version + 1, };
+      if (!p.sourceUrl || !p.lastVerified) throw new Error("Cannot publish without a source URL and a verification date");
       await store.put(p);
       return p;
     },
