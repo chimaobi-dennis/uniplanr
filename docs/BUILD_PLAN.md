@@ -36,7 +36,7 @@ These workstreams need nothing from each other to start. They either produce pur
 
 **One goal:** a student opens the link, chats with Uniplanr, and gets a correct, dated, personal plan (REBUILD_PLAN north star, T1–T21). Every agent builds one part of that chain and must make its part fit the neighbours'.
 
-**Roster (session names).** `ws-0-foundations` (lead and contracts owner) · `ws-c-design` · `ws-a-schema` · `ws-n-ai` · `ws-q-harness` · `ws-e-matching` · `ws-f-guides` · `ws-d-ingestion` · `ws-k-notifications` · `ws-l-billing` · the main session (integrator and arbiter; find it with ListAgents, it is the "Uniplanr TypeScript migration plan (fork)" session). Find peers' session ids with `ListAgents` and message them with `SendMessage` using the id. Peers may start a few minutes apart; if a peer is not listed yet, message again later.
+**Roster.** Sessions are listed by title; find peers with `ListAgents` by the title prefix and address them with `SendMessage` using the name exactly as the listing shows it (append its ` [ref]` only if asked): `WS-0` (lead and contracts owner) · `WS-C` design · `WS-A` schema · `WS-N` AI gateway · `WS-Q` test harness · `WS-E` matching · `WS-F` guides and knowledge · `WS-D` ingestion · `WS-K` notifications · `WS-L` billing · the main session titled "Uniplanr TypeScript migration plan (fork)" (integrator and arbiter). Peers may start a few minutes apart; if one is not listed yet, message again later.
 
 **Message format** (short, at most 8 lines, no file dumps; say where to look instead):
 `[ANNOUNCE]` I published or changed a public interface: module, file, branch, commit, what changed, who is affected ·
