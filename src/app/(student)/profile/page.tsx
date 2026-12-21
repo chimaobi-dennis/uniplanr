@@ -8,7 +8,7 @@ export const metadata = { title: "Profile · Uniplanr" };
 
 export default async function ProfilePage() {
   const { profile } = await loadStudent("/profile");
-  if (!profile) return <EmptyState title="No profile yet" body="Chat with Uniplanr and your profile fills itself in." action={<ButtonLink href="/chat">Start chatting</ButtonLink>} />;
+  if (!profile) return <EmptyState title="No profile yet" body="Chat with Uniplanr and your profile fills itself in." action={<ButtonLink href="/start">Start chatting</ButtonLink>} />;
   const { items } = await getCatalog().searchEditions({});
   const names = Object.fromEntries(items.map((v) => [v.edition.id, v.program.name]));
   return (

@@ -51,7 +51,7 @@ export function ProfileForm({ profile, names }: { profile: StudentProfile; names
             {impact.worsened.map((id) => <li key={id}>Lower fit: {names[id] ?? id}</li>)}
             {impact.removed.map((id) => <li key={id}>No longer listed: {names[id] ?? id}</li>)}
           </ul>
-          <Link className="mt-2 inline-block font-semibold underline" href="/chat?intent=review_matches">Review with Uniplanr</Link>
+          <Link className="mt-2 inline-block font-semibold underline" href="/start?intent=review_matches">Review with Uniplanr</Link>
         </div>
       )}
       {impact && !impact.changed && <p role="status" className="rounded-2xl bg-success/10 p-3 text-sm">Saved. Your matches are unchanged.</p>}

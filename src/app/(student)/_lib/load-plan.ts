@@ -6,7 +6,7 @@ import type { DocRow } from "../_components/step-view";
 
 export async function loadPlan(id: string, next: string): Promise<StudentContext & { guide: Guide; editions: Map<string, ProgramEditionView>; now: string }> {
   const ctx = await loadStudent(next);
-  if (!ctx.guide) redirect("/chat?intent=plan");
+  if (!ctx.guide) redirect("/start");
   if (ctx.guide.id !== id) notFound();
   return { ...ctx, guide: ctx.guide, editions: await loadEditions(ctx.guide), now: new Date().toISOString() };
 }

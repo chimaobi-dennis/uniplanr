@@ -40,7 +40,7 @@ export function resolveAction(action: ButtonAction, ctx: ActionContext): Resolve
     case "ask_uniplanr": {
       const q = new URLSearchParams({ step: step.id });
       if (action.prompt) q.set("prompt", action.prompt);
-      return { type: "link", href: `/chat?${q}`, external: false, newTab: false };
+      return { type: "link", href: `/start?${q}`, external: false, newTab: false };
     }
     case "mark_done":
       return step.status === "completed" ? { type: "disabled", reason: "Already done." } : step.status === "locked" ? { type: "disabled", reason: "Finish the earlier steps first." } : { type: "mark_done" };

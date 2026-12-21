@@ -14,7 +14,7 @@ export default async function DashboardPage() {
   const ctx = await loadStudent("/dashboard");
   const { guide, profile, entitlements: ent } = ctx;
   if (!guide) {
-    return <EmptyState icon={<ClipboardList />} title="Your plan starts in the chat" body="Tell Uniplanr about your studies and it builds your dated plan. Nothing here needs payment." action={<ButtonLink href="/chat">Start chatting</ButtonLink>} />;
+    return <EmptyState icon={<ClipboardList />} title="Your plan starts in the chat" body="Tell Uniplanr about your studies and it builds your dated plan. Nothing here needs payment." action={<ButtonLink href="/start">Start chatting</ButtonLink>} />;
   }
   const now = new Date().toISOString();
   const editions = await loadEditions(guide);
