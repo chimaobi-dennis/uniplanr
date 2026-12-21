@@ -175,11 +175,60 @@ University CRUD (name, `university_code` (the prefix in portal codes), cover ima
 ### 3.5 Knowledge base editor (the "chatbot knowledge")
 CRUD for knowledge entries (title, body, tags, applies-to, **source URL**, `last_verified`, owner), stale flags, review reminders, preview of how the chat uses it, import of the legacy `ChatbotKnowledge` rows, version history and rollback. The chat only cites entries in `published` state.
 
-### 3.6 Plan content (step templates, study destination)
-Editor for step templates (four tracks; full schema incl. step types, form fields, alerts, video, per-destination `single_portal`/`multiple_portal`, intakes, application period; LEGACY_PARITY M8), conditions, offsets from deadlines, programme-specific overrides; country-level settings (portal URL, application period, max programmes, application fee note) migrated from `StudyDestinations`; preview "generate a plan for profile X" before publishing a template change; template versioning with the number of active guides affected.
+### 3.6 Step builder: tracks and steps are data, never code
 
-### 3.7 Plans, coupons, payments
-Plan and price config (synced with Stripe products), entitlement limits (documents per period, SMS cap, AI budget) as data, coupons and promotions (code, percent, expiry, usage caps; the legacy "promotion tasks" idea is optional and decided later), payments list, refunds and disputes, failed-payment follow-up, invoices.
+Nothing about admission, scholarship, visa or pre-arrival steps is hard-coded. Admins create **tracks** and **steps**, by hand or with AI, in a builder that is at least as free as the legacy step form (tabs Basic · Video · Instructions · Buttons · Forms · Advanced, in `legacy/.../pages/admin/AdminSteps.tsx`), with the limits removed (legacy: one fixed type list, up/down reordering only, fields hard-wired to Livewire handlers, a scholarship track stored in browser local storage).
+
+**Model**
+- **Track** (admin-created): name, icon, order, entitlement gate (for example Scholarships needs Pro), scope. Defaults seeded: Admission, Scholarships, Visa/Residence permit, Pre-arrival. Admins can add more (Housing, Insurance, Arrival).
+- **Phase** (optional grouping within a track) and **Step template**.
+- **Step template = ordered content blocks + rules.** Blocks are composable and reorderable by drag and drop:
+
+| Block | Admin controls |
+|---|---|
+| Rich text | heading, paragraphs, bullets, footer, markdown links; per-language later |
+| Video / embed | URL, caption |
+| Alert / callout | info, warning, error, success; optional condition |
+| Buttons and links | label, icon, style, **action**: open external URL · open portal hand-off for the chosen edition · open the writing space for a document · open document upload · ask Uniplanr about this step · mark done |
+| Form | fields: text, long text, email, number, date, time, select, multi-select, checkbox, file; required, help text, validation; **answers can write to the profile or create a dated event (for example visa appointment)** and then drive reminders |
+| Document checklist | items from the `document_type` catalogue, required/optional, limits, "Write with Uniplanr" where a template exists |
+| Programme picker | max programmes, ranking, lock after deadline (see portal hand-off) |
+| Notes / officer message | shown by advisors on a student's step |
+| Custom link list | official pages, each with a verified date |
+
+- **Rules (the "freeness"):**
+  - **Scope and inheritance:** a template can be global, per country/destination (`single_portal` or `multiple_portal`), per university, per programme edition, or per scholarship. The most specific scope **overrides, hides or adds to** the broader one (legacy had destination steps plus per-programme `app_steps`; this unifies them).
+  - **Conditions:** show the step only if the profile/plan/context matches (nationality, EU/EEA vs non-EU tuition, degree level, language test present, plan, programme has a particular requirement, scholarship selected, previous step answer).
+  - **Due date rule:** fixed date, or relative to a programme/scholarship/portal deadline (for example 14 days before), or relative to another step's completion; uses the deadline time-zone rule.
+  - **Completion rule:** manual "mark done", form submitted, document uploaded, link opened then confirmed, advisor sign-off, or an event (admission result recorded).
+  - **Dependencies and order:** step B waits for step A; steps can be optional, repeatable per programme, or once per plan.
+  - **Owner:** student or advisor. **Reminders:** inherit defaults or override.
+  - **Plan gating:** a step or track can require an entitlement.
+  - **Visibility:** draft, in review, published; effective-from date.
+- **Versioning and impact:** every publish creates a version. Before publishing the builder shows **how many active plans are affected** and lets the admin choose: *new plans only*, or *add to existing plans* (only adds or updates open steps; completed steps and student answers are never changed or removed; students are notified of changes that matter).
+- **Preview and simulate:** render the track as a student would see it for a sample profile, programme and date, with computed due dates, and run "what if" (change nationality, edition, deadline) before publishing.
+- **Import:** a one-time ETL converts the legacy step JSON (`study_destinations` application/visa/scholarship steps and `programs.app_steps`) into templates; Livewire-specific handlers (`jsId`, `wireClick`, `wireModel`) are dropped; **the legacy `externalAccount` (portal login) block is never imported**.
+- **New block types are code** (an RFC to the contracts); everything else is admin data, so adding a step, a track, a country or a rule never needs a deploy.
+
+**AI in the step builder** (admin-initiated, always a draft the admin edits and approves; never publishes):
+- **Generate from a source:** paste a URL, PDF, or text (a university's "how to apply" page, the portal guide, an embassy page, a scholarship guideline) plus a scope, and AI (`steps.generate`) proposes a track or steps in the template schema with **source quotes**, due-date rules and document checklist.
+- **Generate from a prompt:** "Create the residence-permit track for non-EU students with the stages and documents" using the knowledge base as grounding; unknowns are marked, not invented.
+- **Improve and check:** `steps.improve` rewrites wording to the tone rules, simplifies, finds missing steps against the knowledge base and portal rules, checks that links resolve and are current, flags steps with no source, suggests due-date rules and conditions.
+- **From ingestion:** per-programme application steps found on a university page become **draft programme-scope overrides** in the review queue (ingestion can propose them; the admin approves).
+- **Translate** (later). All generated content stores model, prompt version and sources for audit.
+
+The student side renders only block types, so a new step needs no student-app change. Engine: WS-F; builder UI: WS-J.
+
+### 3.7 Plans, coupons and payments
+
+Plan and price config (per provider product/price mapping), entitlement limits (documents per period, SMS cap, AI budget) as data, coupons and promotions (code, percent, expiry, usage caps; legacy "promotion tasks" deferred), payments list, refunds and disputes, failed-payment follow-up, invoices.
+
+**Payment providers (admin-managed):** Stripe, Paystack, Flutterwave and Remita are all supported through one `PaymentProvider` adapter interface, and each is **off until the admin configures it**. This matters because some require business approval: the admin adds only the ones that are approved.
+- **Provider settings page:** for each provider: enabled/disabled, **test or live mode**, credentials (see below), webhook URL and secret with a verify button, supported currencies and countries, supported methods (card, bank transfer, USSD, mobile money where the provider offers them), and a **test connection** button that makes a harmless API call.
+- **Routing rules:** which provider is offered by student country and currency (for example a Nigerian student sees Paystack/Flutterwave/Remita/cards; others see Stripe), a priority order, and fallback to the next provider when one is down or disabled; the student can choose among those offered.
+- **Credentials handling (the one rule change from the first plan):** admins can enter keys in the UI, but they are **write-only** (shown masked, never read back), stored **encrypted at rest** (envelope encryption with a master key held in the environment/secret manager, or Supabase Vault), changeable only by the `owner`/`billing_admin` permission with 2FA and a recent re-login, every change **audit-logged** (who, when, which provider, never the value), and rotation supported. Environment variables remain a supported alternative and take precedence if set. Keys never reach the browser, logs, or exports.
+- **One order model:** every payment is an `order` with a provider reference, status (`pending | paid | failed | refunded | partially_refunded | disputed`), amount, currency, and idempotency key; webhooks (signature-verified, replay-safe) are the source of truth; reconciliation job compares provider records with orders daily; refunds go through the provider's API where supported, otherwise are marked manual.
+- Provider-specific details (APIs, fees, webhook formats, settlement currencies, approval requirements) are verified against each provider's current documentation at implementation time.
 
 ### 3.8 Email, SMS and notifications
 Template editor with variables, preview, test send; trigger/rule list with on/off and last-run (welcome, verification reminder, profile completion, recommendations, abandonment, deadline alerts, re-engagement, payment reminders ported from legacy `EmailTriggerService`); queue and delivery log with retry, bounces, SMS cost and delivery status; segment broadcast with dry-run and send approval; **1:1 composer** on the user page (inserts recommended programmes/universities/plans); legacy defaults for send limits and alert thresholds (LEGACY_PARITY M10); provider connection tests (Brevo, SMS).
@@ -224,6 +273,8 @@ Site settings (name, logos, legal documents, maintenance mode, feature flags), e
 | A12 | Portal hand-off: for every open edition, the generated add-to-basket and search URLs match the portal's format; link-health job detects a removed/renamed code; redirect logs clicks, never puts personal data in the URL, and falls back to search when the code fails; period ids/codes come from the `admission_period` table only |
 | A13 | Scholarships: SI PDF → matched links with ≥ 98% of rows either matched or explicitly queued (none dropped); diff vs previous year shown; every programme link has a source; dedupe merges one scholarship across programmes; no scholarship published without review |
 | A14 | Scholarship requirements: for the launch set of scholarships, every published edition has `application_mode`, apply URL, deadlines, document list and essay prompts with source quotes (or explicit `unknown` flags); ≥ 95% field accuracy on a labelled sample; each requirement item becomes a plan step with a due date and a "Write with Uniplanr" entry where it is a document | 
+| A15 | Step builder: an admin can create a new track and steps (all block types, conditions, due-date and completion rules, scope override) and publish it without a deploy; preview/simulate matches the student's rendered plan; publishing shows affected plans and never alters completed steps or student answers; AI generation from a URL/PDF/prompt produces a valid draft with source quotes and cannot publish; legacy step JSON imported with 0 credential fields | 
+| A16 | Payment providers: Stripe, Paystack, Flutterwave and Remita adapters behind one interface, each enableable with admin-entered write-only encrypted keys; test-connection works; routing by country/currency; webhook signature and idempotency tests per provider; no key ever returned by an API, logged or exported | 
 | A5 | Catalogue freshness: dashboard shows stale editions; no published edition with unverified deadline fields within 30 days of its deadline |
 | A6 | User management: server-paginated list < 500 ms for 100k users; bulk export, segment message and advisor assignment work with dry-run |
 | A7 | Impersonation: time-boxed, banner, logged, blocked for owners and for payment actions |

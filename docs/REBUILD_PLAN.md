@@ -65,13 +65,17 @@ Rules, enforced by lint (`eslint-plugin-boundaries`) and CI:
 5. All external calls (LLM, scraping, email, SMS, Stripe) go through an adapter with a fake for tests.
 6. **No module calls an LLM provider or names a model.** Modules call `ai.run(task, input)` with a *task key*; the gateway decides the model (see §3.1).
 
+### 3.0b Steps are data
+
+Tracks and steps (Admission, Scholarships, Visa, Pre-arrival, and any new one) are admin-managed templates built from content blocks with conditions, due-date rules, scope overrides, versioning and AI drafting, specified in **ADMIN_PLAN §3.6**. The legacy step form is the baseline for flexibility.
+
 ### 3.0a Legacy parity
 
 A second file-by-file re-read of the legacy student and admin flows is recorded in **`docs/LEGACY_PARITY.md`**: every legacy behaviour the plan had missed, with the decision (add / defer / drop / ask) and the owning workstream. Briefs below reference its IDs (S1–S22, M1–M19). Notable additions: admission outcomes and accepting an offer (unlocks Visa/Pre-arrival), programme ranking and selection lock, visa appointment reminders, student↔advisor thread, human-support handoff, document-type catalogue, deadline time-zone rule, entitlement migration, contributor role with maker-checker.
 
 ### 3.0 Admin
 
-The admin console is specified in **`docs/ADMIN_PLAN.md`**: programme **editions** (a programme keeps its identity while the code, deadlines and fees change every admission round) with a yearly roll-forward wizard and diff review, user/student management, advisor workspace, knowledge and step-template editors, plans/coupons/payments, email/SMS console, AI console, RBAC, audit log. Its targets are A1–A14 and count toward launch.
+The admin console is specified in **`docs/ADMIN_PLAN.md`**: programme **editions** (a programme keeps its identity while the code, deadlines and fees change every admission round) with a yearly roll-forward wizard and diff review, user/student management, advisor workspace, knowledge and step-template editors, plans/coupons/payments, email/SMS console, AI console, RBAC, audit log. Its targets are A1–A16 and count toward launch.
 
 ### 3.1 AI gateway: providers, models, tasks, fallbacks (admin-managed)
 
@@ -203,6 +207,8 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | T17 | Scholarship data: SI yearly PDF ingested into programme links with full match/queue accounting; university/external scholarships extracted from programme pages, deduplicated and reviewed; every link has a source | P0 |
 | T18 | Scholarship applications: for the launch scholarships, each has a generated application sub-plan (apply link, one step per document/essay/reference, due dates from its own deadline and dependencies), and the student can write each essay/document with Uniplanr from the scholarship's own prompt and limits; limits/entitlements apply as for programme documents | P0 |
 | T19 | Legacy parity: every row in `LEGACY_PARITY.md` is marked built, deferred or dropped with evidence; ETL maps all legacy enums; paid/unexpired entitlements honoured after migration; no credential or key migrated | P0 |
+| T20 | Steps are data: Admission, Scholarship, Visa and Pre-arrival tracks, and any new track, are created and changed by admins (manually or with AI drafts) with conditions, due-date and completion rules and scope overrides, previewed and published without a deploy; no step text, deadline rule or track exists only in code | P0 |
+| T21 | Payments: Stripe, Paystack, Flutterwave and Remita selectable per admin configuration (write-only encrypted keys, test/live mode, routing by country/currency), one order model, signature-verified idempotent webhooks, reconciliation | P0 |
 | T14 | Document writing from programme context: a student can open any required document from the plan, answer a short interview, and get a first draft in ≤ 5 minutes. Evals: **0 hallucinated programme facts** (every course/focus cited exists in the catalogue), **100% word/page-limit compliance**, **0 invented personal facts** (only student-provided facts or placeholders), limits per plan enforced | P0 |
 | T15 | Reminders: every deadline and stalled-step reminder reaches the student on the channels their plan includes (Free: email + in-app; Pro/Premium: plus SMS) within 15 minutes of its scheduled time; no duplicate sends; SMS only to verified, opted-in numbers; STOP/opt-out honoured immediately; a changed deadline updates pending reminders | P0 |
 
@@ -300,8 +306,9 @@ Timeline assumes several agents in parallel plus the owner reviewing PRs; the ow
 3. **Pricing:** prices for Pro and Premium; how many documents Pro includes per period and how many revisions each (and whether Premium is unlimited or has a fair-use cap); whether Free includes one starter document; monthly vs season pass (recommended: offer both); regional price tiers; whether visa/pre-arrival stays free (recommended: yes); size of the free AI allowance (decide after a cost pilot); is Premium a package of N sessions or time-boxed per cycle; refund policy; Remita still needed alongside Stripe?
 3c. **SMS:** which provider (for example Twilio, Vonage or a regional one), which countries students come from first (delivery and sender-ID registration rules differ by country), the monthly SMS cap for Pro vs Premium, and whether WhatsApp reminders come later.
 3e. **In-flight legacy Premium ("done for you") cases:** default proposal in LEGACY_PARITY M1: migrate to Premium advisor-guided with progress kept, destroy stored portal logins, and tell students how to continue. Confirm or change.
-3f. **Payments for Nigerian students:** keep Remita (cards, transfer, USSD) alongside Stripe, or card-only at launch (LEGACY_PARITY S22).
-3g. **Legacy credits:** conversion rate from unspent credits to document slots, and whether unused promotion coupons carry over.
+3f. **Payments (decided):** Stripe, Paystack, Flutterwave and Remita all supported; the admin enables the approved ones and adds keys in the console (ADMIN_PLAN §3.7). Still needed: which are already approved for you, and the launch currencies.
+3g. **Legacy credits and coupons (proposal):** convert only *purchased and unspent* credits and bought document packs (1 pack credit = 1 document slot, valid through the first cycle); ignore the free default balance; carry over only unexpired, unused coupons. Needs counts from the old database to confirm.
+3h. **Supabase:** a project already exists (the owner holds its reference). Confirm its **region** (EU recommended for GDPR) and whether it is staging or production; connection strings go in `.env.local`/Vercel only, never in the repository.
 3d. **Portal spike (needs you):** confirm with a real universityadmissions.se account what the add-to-basket link does when logged in and when logged out; check the portal's terms/robots for automated listing access and decide if we ask them for permission or a feed; confirm how period ids (30, 31) map to codes (HT_2027).
 3b. **Scholarship coverage for launch:** which sources first (for example the Swedish Institute scholarships, university scholarships, external funders)? Scholarship data needs a source and an owner like programmes do.
 4. **Programme scope for launch:** Swedish master's only (recommended) or add other levels/countries later.

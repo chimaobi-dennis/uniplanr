@@ -19,6 +19,8 @@
 
 **Legacy parity (S12, S22, M12, M13):** terms-acceptance gate with a versioned, rewritten copy (no "non-refundable application fees" or partner-sharing language); ETL honours unexpired access and invoices, converts credits; Remita decision; unused coupons migrate, promotion tasks deferred; global `ai_access` mode kept as a beta/open-access flag.
 
+**Payment providers (T21, A16):** adapters for Stripe, Paystack, Flutterwave and Remita behind one `PaymentProvider` interface (checkout, webhook verify, refund, status, reconcile, capabilities: currencies/countries/methods); provider credentials read from the encrypted store (write-only, env override) via `getProviderConfig`; routing by country/currency with fallback; one `order` model; per-provider webhook tests with fixtures; daily reconciliation. Verify each provider's current API and approval requirements from its docs at implementation.
+
 **Targets:** T11, T13, T14 (limits part), E8; webhooks replay-safe; no secret keys on the client; entitlement changes visible in < 5 s; every gated tool and route has a test for each plan; copy never calls payments university application fees.
 
 **Legacy reference:** `legacy/docs-old/PAYMENT_QUICK_REFERENCE.md`, `legacy/docs/*PAYMENT*`, `legacy/app/Services/AIMatchingService.php` (the old free/premium split, now replaced by this ladder).
