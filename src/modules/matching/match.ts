@@ -60,7 +60,7 @@ export function matchEditions(
       score, fitReasons: reasons, missing: v.missing,
     });
   }
-  const dl = new Map(editions.map((e) => [e.id, ms(e.deadline.instant)]));
+  const dl = new Map(editions.map((e) => [e.id, (e.deadline ? ms(e.deadline.instant) : Infinity)]));
   out.sort((a, b) =>
     TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || b.score - a.score ||
     (dl.get(a.edition.id)! - dl.get(b.edition.id)!) || (a.edition.id < b.edition.id ? -1 : 1));

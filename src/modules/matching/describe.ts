@@ -22,6 +22,7 @@ export function describeCriterion(c: CriterionResult): string {
     case "too_late_to_obtain": return `Too late to obtain the required language test before the deadline`;
     case "conversion_unverified": return `Your test is not listed by the programme; equivalence is unverified`;
     case "scale_mismatch_unverified": return `Grade scales differ; conversion is unverified`;
+    case "exemption_unconfirmed": return `Language requirement may be waived for you; check the programme page`;
     case "deadline_passed": return `The application deadline has passed`;
     case "edition_not_open": return `Applications are not open for this round`;
     case "over_budget": return `Annual cost ${d.annualCost} SEK exceeds your budget ${d.budget} SEK`;

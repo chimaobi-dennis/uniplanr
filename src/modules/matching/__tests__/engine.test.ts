@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateEligibility, createFakeMatching, FIXTURE_EDITIONS, FIXTURE_PROFILE, guardExplanation, explainMatch, matchEditions, type MatchEdition, type MatchProfile } from "../index";
+import { evaluateEligibility, createFakeMatching, FIXTURE_EDITIONS, FIXTURE_PROFILE, guardExplanation, explainMatch, matchEditions, type MatchEdition, type MatchProfile } from "../engine";
 
 const now = new Date("2026-12-22T12:00:00Z");
 const ed = (id = "ed-cs-ai") => FIXTURE_EDITIONS.find((e) => e.id === id)!;
@@ -173,7 +173,7 @@ describe("explanations", () => {
   });
   it("caches llm text and survives provider failure", async () => {
     let calls = 0;
-    const cache = (await import("../index")).createMemoryCache();
+    const cache = (await import("../engine")).createMemoryCache();
     const explain = async () => { calls++; return "Good fit because of your CS background."; };
     const a = await explainMatch(prof(), ed(), { now, explain, cache });
     const b = await explainMatch(prof(), ed(), { now, explain, cache });

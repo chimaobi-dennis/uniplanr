@@ -15,6 +15,7 @@ export function evaluateScholarshipCriteria(p: NormalizedProfile, s: NormalizedS
   const c = s.criteria, u = c.unknown ?? [], out: CriterionResult[] = [];
   const M = "mandatory" as const;
   if (u.includes("nationalities")) out.push(C.res("requirement_unknown:nationalities", M, "unverified", "requirement_unknown"));
+  else if (c.nationalities && p.nationality === "ZZ") out.push(C.res("nationality", M, "unverified", "profile_missing", { missing: "personal.nationality" }));
   else if (c.nationalities) {
     const { allow, deny } = c.nationalities;
     const ok = (!allow || allow.includes(p.nationality)) && !(deny ?? []).includes(p.nationality);

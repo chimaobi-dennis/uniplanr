@@ -32,7 +32,7 @@ export function degreeLevel(p: NormalizedProfile, e: NormalizedEdition): Criteri
   if (p.degree.status === "completed") return res("degree_level", "mandatory", "met", "ok", detail);
   const exp = p.degree.expectedCompletion;
   if (!exp) return res("degree_level", "mandatory", "unverified", "profile_missing", { ...detail, missing: "expectedCompletion" });
-  const limit = e.documentsDeadline ? ms(e.documentsDeadline.instant) : e.startDate ? dateEnd(e.startDate) : ms(e.deadline.instant);
+  const limit = e.documentsDeadline ? ms(e.documentsDeadline.instant) : e.startDate ? dateEnd(e.startDate) : e.deadline ? ms(e.deadline.instant) : Infinity;
   const ok = dateEnd(exp) <= limit;
   return res("degree_level", "mandatory", "unmet", "degree_in_progress", { ...detail, expectedCompletion: exp }, ok);
 }
@@ -42,6 +42,7 @@ export function field(p: NormalizedProfile, e: NormalizedEdition): CriterionResu
   const r = e.requirements;
   if (r.unknown?.includes("acceptedFields")) return res("field", "mandatory", "unverified", "requirement_unknown");
   if (!r.acceptedFields || r.acceptedFields.fields.length === 0) return res("field", "mandatory", "met", "ok_not_required");
+  if (p.degree.fieldKey === "unknown") return res("field", "mandatory", "unverified", "profile_missing", { missing: "degree.field" });
   const rel = bestRelation(p.degree.fieldKey, r.acceptedFields.fields);
   const detail: Detail = { actual: p.degree.fieldKey, accepted: r.acceptedFields.fields.join(","), relation: rel };
   if (rel === "same") return res("field", "mandatory", "met", "ok", detail);
@@ -77,6 +78,13 @@ function subOk(min: number | undefined, have: number | undefined): boolean | nul
 }
 
 export function language(p: NormalizedProfile, e: NormalizedEdition, ctx: Ctx): CriterionResult {
+  const r0 = languageCore(p, e, ctx);
+  const notes = e.requirements.language?.exemptionNotes ?? [];
+  if (r0.status === "unmet" && notes.length > 0) return { ...r0, status: "unverified", reason: "exemption_unconfirmed", remediable: false };
+  return r0;
+}
+
+function languageCore(p: NormalizedProfile, e: NormalizedEdition, ctx: Ctx): CriterionResult {
   const r = e.requirements;
   if (r.unknown?.includes("language")) return res("language", "mandatory", "unverified", "requirement_unknown");
   const L: Lang | undefined = r.language;
@@ -86,9 +94,10 @@ export function language(p: NormalizedProfile, e: NormalizedEdition, ctx: Ctx): 
   if (dc && (L.exemptDegreeCountries ?? []).includes(dc)) return res("language", "mandatory", "met", "ok_exempt", { basis: "degree_country" });
   if (L.exemptEnglishMediumDegree && p.degree.englishMedium) return res("language", "mandatory", "met", "ok_exempt", { basis: "english_medium_degree" });
 
-  const deadline = ms((e.documentsDeadline ?? e.deadline).instant);
+  const dl = e.documentsDeadline ?? e.deadline;
+  const deadline = dl ? ms(dl.instant) : Infinity;
   const maxAge = L.maxTestAgeMonths ?? 24;
-  const valid = p.languageTests.filter((t) => addMonths(t.takenOn, maxAge) >= deadline);
+  const valid = p.languageTests.filter((t) => !t.takenOn || addMonths(t.takenOn, maxAge) >= deadline);
   const expiredOnly = p.languageTests.length > 0 && valid.length === 0;
 
   let best: CriterionResult | null = null;
@@ -96,6 +105,7 @@ export function language(p: NormalizedProfile, e: NormalizedEdition, ctx: Ctx): 
   const consider = (c: CriterionResult) => { if (!best || rank(c) > rank(best)) best = c; };
 
   const cheapest = Math.min(...L.tests.map((t) => toIeltsEquivalent(t.test, t.minOverall) ?? Infinity));
+  const noDate = (t: { takenOn?: string }) => !t.takenOn;
   for (const t of valid) {
     const req = L.tests.find((x) => x.test === t.test);
     if (req) {
@@ -103,6 +113,7 @@ export function language(p: NormalizedProfile, e: NormalizedEdition, ctx: Ctx): 
       const base = { test: t.test, required: req.minOverall, actual: t.overall, requiredSub: req.minSubscore ?? null, actualSub: t.subscoreMin ?? null };
       if (t.overall < req.minOverall || sub === false) consider(res("language", "mandatory", "unmet", "test_below_minimum", base));
       else if (sub === null) consider(res("language", "mandatory", "unverified", "profile_missing", { ...base, missing: "subscoreMin" }));
+      else if (noDate(t)) consider(res("language", "mandatory", "unverified", "profile_missing", { ...base, missing: "takenOn" }));
       else consider(res("language", "mandatory", "met", "ok", base));
     } else {
       const eq = toIeltsEquivalent(t.test, t.overall);
@@ -117,7 +128,7 @@ export function language(p: NormalizedProfile, e: NormalizedEdition, ctx: Ctx): 
   const lead = Math.min(...L.tests.map((t) => LEAD_DAYS[t.test]));
   const planned = p.plannedTests.filter((t) => L.tests.some((x) => x.test === t.test) && dateEnd(t.plannedOn) >= ctx.now && dateEnd(t.plannedOn) <= deadline - 7 * dayMs);
   const detail: Detail = {
-    daysLeft: Math.floor((deadline - ctx.now) / dayMs), leadDays: lead,
+    daysLeft: Number.isFinite(deadline) ? Math.floor((deadline - ctx.now) / dayMs) : null, leadDays: lead,
     required: L.tests.map((t) => `${t.test}:${t.minOverall}`).join(","),
     hadTest: p.languageTests.length > 0, hadExpiredTestOnly: expiredOnly,
     ...(best ? (best as CriterionResult).detail : {}),
@@ -155,11 +166,14 @@ export function workExperience(p: NormalizedProfile, e: NormalizedEdition): Crit
   const sev: Severity = w.mandatory ? "mandatory" : "recommended";
   if (p.workExperienceMonths === undefined) return res("work_experience", sev, "unverified", "profile_missing", { required: w.min });
   const ok = p.workExperienceMonths >= w.min;
+  if (!ok && p.workExperienceMonthsMax !== undefined && p.workExperienceMonthsMax >= w.min)
+    return res("work_experience", sev, "unverified", "profile_missing", { required: w.min, actualMin: p.workExperienceMonths, actualMax: p.workExperienceMonthsMax });
   return res("work_experience", sev, ok ? "met" : "unmet", ok ? "ok" : "below_minimum", { required: w.min, actual: p.workExperienceMonths });
 }
 
 /* ------------------------------ deadline ------------------------------------ */
 export function deadline(e: NormalizedEdition, ctx: Ctx): CriterionResult {
+  if (!e.deadline) return res("deadline", "mandatory", "unverified", "requirement_unknown", { status: e.status });
   const d = ms(e.deadline.instant);
   const detail: Detail = { deadline: e.deadline.instant, tz: e.deadline.ianaTimeZone, status: e.status };
   if (e.status === "closed" || e.status === "archived") return res("deadline", "mandatory", "unmet", "edition_not_open", detail);

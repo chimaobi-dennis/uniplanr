@@ -36,12 +36,14 @@ export const MatchProfileSchema = z.object({
     test: LanguageTest,
     overall: z.number(),
     subscoreMin: z.number().optional(),
-    takenOn: IsoDate,
+    takenOn: IsoDate.optional(),
   })).default([]),
   plannedTests: z.array(z.object({ test: LanguageTest, plannedOn: IsoDate })).default([]),
   /** undefined = unknown; [] = provided and empty. */
   completedCredits: z.array(z.object({ area: z.string(), credits: z.number() })).optional(),
   workExperienceMonths: z.number().optional(),
+  /** Upper bound when only a band is known (e.g. "2-3 years"): lower bound in workExperienceMonths. */
+  workExperienceMonthsMax: z.number().optional(),
   budgetSekPerYear: z.number().optional(),
   interests: z.array(z.string()).default([]),
   careerGoals: z.array(z.string()).default([]),
@@ -63,6 +65,8 @@ export const EditionRequirementsSchema = z.object({
     exemptDegreeCountries: z.array(Country).default([]),
     exemptEnglishMediumDegree: z.boolean().default(false),
     maxTestAgeMonths: z.number().default(24),
+    /** Free-text exemptions we cannot interpret: an unmet result becomes unverified, never unmet. */
+    exemptionNotes: z.array(z.string()).default([]),
   }).optional(),
   prerequisiteCredits: z.array(z.object({
     area: z.string(), credits: z.number(), mandatory: z.boolean().default(true),
@@ -88,7 +92,8 @@ export const MatchEditionSchema = z.object({
   keywords: z.array(z.string()).default([]),
   intake: z.string().optional(), // e.g. "2027-autumn"
   startDate: IsoDate.optional(),
-  deadline: z.object({ instant: IsoInstant, ianaTimeZone: z.string() }),
+  /** Missing = unverified deadline criterion (never assumed open). */
+  deadline: z.object({ instant: IsoInstant, ianaTimeZone: z.string() }).optional(),
   /** Proof of language/degree may be due later than the application deadline. */
   documentsDeadline: z.object({ instant: IsoInstant, ianaTimeZone: z.string() }).optional(),
   tuition: z.object({
@@ -117,7 +122,7 @@ export type ReasonCode =
   | "below_minimum" | "level_too_low" | "degree_in_progress" | "field_not_accepted" | "nationality_not_eligible" | "field_related_only"
   | "test_below_minimum" | "test_expired" | "no_test" | "test_planned" | "can_obtain_before_deadline" | "too_late_to_obtain"
   | "conversion_unverified" | "scale_mismatch_unverified"
-  | "deadline_passed" | "edition_not_open" | "over_budget" | "missing_documents";
+  | "exemption_unconfirmed" | "deadline_passed" | "edition_not_open" | "over_budget" | "missing_documents";
 
 export type Detail = Record<string, string | number | boolean | null>;
 

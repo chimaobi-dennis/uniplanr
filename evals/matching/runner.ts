@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createMatchingService, type MatchEdition, type MatchProfile, type ScholarshipEdition } from "../../src/modules/matching";
+import { createMatchingService, type MatchEdition, type MatchProfile, type ScholarshipEdition } from "../../src/modules/matching/engine";
 
 const dir = join(__dirname, "golden");
 const load = <T>(f: string): T => JSON.parse(readFileSync(join(dir, f), "utf8"));
