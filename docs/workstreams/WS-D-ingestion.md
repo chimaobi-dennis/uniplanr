@@ -14,9 +14,10 @@
 5. **Review queue:** side-by-side source vs extracted, field-level accept/edit, diff against the published version.
 6. **Publish** to `catalog` (versioned), emit `program.changed` so guides and reminders can update.
 7. **Roll-forward (annual):** given a target year/intake, clone last year's editions as drafts with time-sensitive fields marked `needs verification`, re-fetch sources, **match new listings to existing programmes by identity** (university + normalised name + level + language, not by code), send ambiguous matches to a queue, flag programmes missing this year, produce field-level diffs against the previous edition, bulk-accept expected changes (see ADMIN_PLAN §2.1). Old codes are kept in `program_code_history`.
+   **AI tasks (ADMIN_PLAN §2.1a):** `ingest.match` resolves only ambiguous matches (exact/near-exact matches stay deterministic) and detects "renamed/discontinued" wording on university pages, always with quoted evidence; `ingest.summarize_diff` writes one-line per-programme summaries and **anomaly flags** (fee ±25%, earlier deadline, removed requirement, changed duration/credits, lowered language score). Rows with any anomaly are excluded from bulk-accept. Hash-unchanged pages are skipped. A run shows a **cost preview** and enforces a per-run budget cap. AI never publishes.
 8. **Refresh:** scheduled re-crawl; hash change → new review item; deadline changes notify affected students (via WS-K).
 
-**Targets:** A3, A4 (roll-forward and code-change matching on a golden set); T5 (≥ 95% field accuracy on a labelled sample of ≥ 50 programmes; 0 auto-publish without review); idempotent re-runs; cost per programme tracked; failures retried with backoff and visible in admin.
+**Targets:** A3, A4, A11 (roll-forward and code-change matching on a golden set); T5 (≥ 95% field accuracy on a labelled sample of ≥ 50 programmes; 0 auto-publish without review); idempotent re-runs; cost per programme tracked; failures retried with backoff and visible in admin.
 
 **Document requirements:** extract each programme's required documents as typed `DocumentRequirement` records (type, required/optional, word or page limit, format, the university's own instructions, any rule on AI assistance, source quote) so the writing space can use them; unparseable ones go to review, never guessed.
 

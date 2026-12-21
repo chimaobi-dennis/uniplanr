@@ -18,6 +18,8 @@
 7. **Privacy controls:** no PII in logs, configurable provider data-retention flags, OpenRouter provider allow-list, request/response logging off by default with an admin-toggled, time-boxed debug sample (redacted).
 8. **Lint rule:** forbid importing provider SDKs or hard-coding model IDs outside `src/modules/ai/**`.
 
+**Seed tasks:** the catalogue in REBUILD_PLAN §3.1 incl. `ingest.match` and `ingest.summarize_diff` (batch class, cheap default, evidence-returning structured output).
+
 **Targets:** E9, T13, E8; failover from a deliberately broken primary to a fallback in < 3 s and the user sees no error (non-stream) or a clean retry (stream); disabling a model in admin takes effect in < 60 s; cost per call within 1% of provider-reported usage on a sample; 100% of LLM calls carry a task key and usage record.
 
 **Out of scope:** prompt content (owning modules), eligibility logic, the admin screens themselves (WS-J builds the UI on this module's services).

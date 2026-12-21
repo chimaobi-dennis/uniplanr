@@ -67,7 +67,7 @@ Rules, enforced by lint (`eslint-plugin-boundaries`) and CI:
 
 ### 3.0 Admin
 
-The admin console is specified in **`docs/ADMIN_PLAN.md`**: programme **editions** (a programme keeps its identity while the code, deadlines and fees change every admission round) with a yearly roll-forward wizard and diff review, user/student management, advisor workspace, knowledge and step-template editors, plans/coupons/payments, email/SMS console, AI console, RBAC, audit log. Its targets are A1–A10 and count toward launch.
+The admin console is specified in **`docs/ADMIN_PLAN.md`**: programme **editions** (a programme keeps its identity while the code, deadlines and fees change every admission round) with a yearly roll-forward wizard and diff review, user/student management, advisor workspace, knowledge and step-template editors, plans/coupons/payments, email/SMS console, AI console, RBAC, audit log. Its targets are A1–A11 and count toward launch.
 
 ### 3.1 AI gateway: providers, models, tasks, fallbacks (admin-managed)
 
@@ -79,7 +79,7 @@ The owner uses **Anthropic directly and OpenRouter**, and wants admins to add mo
 |---|---|
 | **Provider** | `anthropic` (direct API) and `openrouter` (one key, many vendors). Built on AI SDK provider packages behind one `ProviderAdapter` interface so a third provider can be added later. API keys live in environment/secret storage; the database stores only the key *reference name* and status, never the key itself. |
 | **Model** | A row per usable model: provider, provider model ID (string copied from the provider's docs/list, never hard-coded in app code), display name, capabilities (tool calling, structured output, vision, context window, max output), price per million input/output tokens (so cost is computed), status (`draft | active | disabled | deprecated`), last health check. OpenRouter's model list can be synced into a picker; Anthropic models are added by ID. |
-| **Task** | A named job the product does, defined in code with its requirements (needs tools? needs structured output? needs vision? latency class). Initial tasks: `chat.main`, `chat.light` (routine Q&A), `profile.extract`, `ingest.extract`, `ingest.escalate`, `match.explain`, `scholarship.explain`, `doc.interview`, `doc.draft`, `doc.revise`, `doc.check`, `plan.personalize`, `transcript.parse`, `classify` (cheap routing/moderation), `embed` (if used). |
+| **Task** | A named job the product does, defined in code with its requirements (needs tools? needs structured output? needs vision? latency class). Initial tasks: `chat.main`, `chat.light` (routine Q&A), `profile.extract`, `ingest.extract`, `ingest.escalate`, `match.explain`, `scholarship.explain`, `doc.interview`, `doc.draft`, `doc.revise`, `doc.check`, `plan.personalize`, `transcript.parse`, `ingest.match` (ambiguous programme identity, discontinued detection), `ingest.summarize_diff` (diff summaries and anomaly flags), `notify.personalize`, `classify` (cheap routing/moderation), `embed` (if used). |
 | **Route** | Admin-editable assignment: `task → primary model`, an **ordered list of fallback models**, parameters (temperature, max tokens, timeout), optional **per-plan override** (for example Premium `chat.main` uses a stronger model than Free), and optional **canary** (send X% to a candidate model). |
 | **Usage record** | Every call logs task, model, provider, user/plan, tokens in/out, cost, latency, success/fallback used, error class. Powers budgets (T13) and the cost dashboard (E8). |
 

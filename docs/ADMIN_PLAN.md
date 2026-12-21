@@ -51,6 +51,20 @@ Admin picks a university or all, "Prepare 2027 intake":
 5. **Publish and propagate:** emits `edition.published`; students with a saved programme get "next round is open" and the nudge to start a new plan; sitemaps and caches refresh.
 6. Old edition auto-**closes** after its last deadline and **archives** after the cycle; nothing is deleted.
 
+### 2.1a Where AI helps in the roll-forward (and where it must not decide)
+
+AI proposes; deterministic rules and an admin decide. Nothing is published by AI alone.
+
+| Step | AI does | Rules / admin do |
+|---|---|---|
+| Re-ingest | `ingest.extract`: fields with source quotes and confidence; small model for bulk, `ingest.escalate` (stronger model) only for low-confidence fields or messy pages. Unchanged pages (same content hash) are skipped, so no cost. | Validation checks (future deadline, credits vs duration, fee currency, score ranges). |
+| Match | `ingest.match`: only for **ambiguous** candidates (for example similar names, same university and level); returns `same | different | unsure` with reasons and the evidence compared. | Exact and near-exact name matches are matched by code, not AI. `same` with high confidence is pre-selected, never auto-applied below a threshold; `unsure` goes to the queue. |
+| Discontinued detection | `ingest.match` variant reads the university page for "no longer offered", "paused", "replaced by X"; turns "not listed this year" into "likely renamed to X" or "likely discontinued", with the quote. | Admin confirms before an edition is closed or linked to a successor. |
+| Diff review | `ingest.summarize_diff`: one-line summary per programme ("deadline +1 year, fee +8%, new requirement: portfolio") and **anomaly flags** (fee more than ±25%, deadline earlier than last year, requirement removed, duration/credits changed, language score lowered). | "Expected change" for bulk-accept is a fixed rule (new code, dates shifted by about a year, nothing else changed). **A row with any anomaly flag is never bulk-accepted.** |
+| Propagate | `notify.personalize`: drafts the "next round is open" message from the student's saved programmes and what changed. | Recipients come from data; sending follows consent, plan and quiet-hours rules. |
+
+Costs and controls: batch jobs on cheap models via admin-assigned routes; all tasks are in the AI console; per-run budget cap with a cost preview before the admin starts a roll-forward; every AI suggestion stores model, prompt version and evidence for audit. Accuracy is measured on golden sets (target A4 and A11) and a model or prompt below threshold cannot be activated.
+
 ### 2.2 Ongoing maintenance
 - **Staleness board:** editions not verified within N days, upcoming-deadline editions with unverified fields, and conflicting sources are highlighted; deadline-week monitoring re-checks the official pages more often.
 - **Change detection:** scheduled re-fetch; a content hash change creates a review item (never auto-publishes) and shows the diff.
@@ -128,6 +142,7 @@ Site settings (name, logos, legal documents, maintenance mode, feature flags), e
 | A2 | Audit: 100% of admin writes and sensitive reads logged; audit log append-only |
 | A3 | **Roll-forward:** from a published year's catalogue, produce next year's draft editions, ingest, diff, and publish in under one working day of admin effort for 500 programmes; 0 silent overwrites; every change visible in a diff; old edition still reachable and student plans keep their deadlines |
 | A4 | Code change handling: a programme whose code changed is matched to its previous identity (≥ 95% on the golden set), ambiguous ones go to a queue, old codes still resolve |
+| A11 | AI assistance in roll-forward: anomaly flags catch ≥ 95% of seeded bad changes (fee spike, earlier deadline, removed requirement) on a test set; **0 AI-only publishes**; `ingest.match` agrees with expert labels ≥ 95% on ambiguous pairs, and every `same`/`unsure` verdict carries its evidence; cost preview shown before a run and per-run cap enforced | 
 | A5 | Catalogue freshness: dashboard shows stale editions; no published edition with unverified deadline fields within 30 days of its deadline |
 | A6 | User management: server-paginated list < 500 ms for 100k users; bulk export, segment message and advisor assignment work with dry-run |
 | A7 | Impersonation: time-boxed, banner, logged, blocked for owners and for payment actions |
