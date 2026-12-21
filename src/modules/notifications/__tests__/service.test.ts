@@ -236,6 +236,16 @@ describe("retry and limits", () => {
   });
 });
 
+describe("admin stats", () => {
+  it("reports per-day sent/failed counts and SMS cost", async () => {
+    const h = setup("pro");
+    h.service.scheduleSubject(deadline(), h.now());
+    await h.tick();
+    const today = h.service.dailyStats(h.now(), 2).at(-1)!;
+    expect(today).toMatchObject({ sent: 2, failed: 0, smsCostMicroUsd: 40_000 });
+  });
+});
+
 describe("lifecycle through the scheduler", () => {
   it("welcome day 1 reaches a marketing-unsubscribed user only in-app", async () => {
     const h = createNotificationsHarness(new Date("2026-01-02T12:30:00Z"));

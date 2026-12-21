@@ -331,6 +331,23 @@ export class NotificationService {
   }
 
   // ---------- monitoring ----------
+  /** Per-day delivery counts and SMS cost for the admin dashboard (UTC days, newest last). */
+  dailyStats(now: Date, days: number) {
+    const out: { date: string; sent: number; failed: number; queued: number; smsCostMicroUsd: number }[] = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date(now.getTime() - i * DAY_MS).toISOString().slice(0, 10);
+      const rows = this.deliveries.list().filter((d) => d.createdAt.toISOString().slice(0, 10) === date);
+      out.push({
+        date,
+        sent: rows.filter((d) => RANK[d.status] >= 1 && RANK[d.status] < 9).length,
+        failed: rows.filter((d) => d.status === "failed" || d.status === "bounced").length,
+        queued: rows.filter((d) => d.status === "queued").length,
+        smsCostMicroUsd: rows.filter((d) => d.channel === "sms" && d.sentAt).reduce((a, d) => a + d.costMicroUsd, 0),
+      });
+    }
+    return out;
+  }
+
   checkAlerts(now: Date): Alert[] {
     const out: Alert[] = [];
     const h = this.emailSentSince(new Date(now.getTime() - HOUR_MS)) / this.limits.perHour;
