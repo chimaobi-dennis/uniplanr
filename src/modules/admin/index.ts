@@ -1,7 +1,19 @@
-import { selectModule } from "../_shared/select";
 import { createAdminFake } from "./fake";
+import { selectModule } from "../_shared/select";
 import { createAdminReal } from "./real";
 export type { AdminApi } from "./api";
 export { createAdminFake } from "./fake";
-
 export const getAdmin = selectModule("admin", { fake: () => createAdminFake(), real: createAdminReal });
+
+// Public surface for other workstreams and for src/app/(admin)/**.
+export { can, canRole, decide } from "./can";
+export type { Resource, ResourceFacts, Decision } from "./can";
+export { PERMISSIONS, ROLE_PERMISSIONS, ADMIN_APP_ROLES, REASON_REQUIRED, SENSITIVE_READS } from "./permissions";
+export type { AdminPermission } from "./permissions";
+export { authorize, guardPage, adminAction, adminRoute, reflect, configureGuard } from "./guard";
+export type { AdminContext, ActionResult, GuardDeps, AdminSession } from "./guard";
+export { createAuditWriter, createMemoryAuditStore, scrub } from "./audit";
+export type { AuditWriter, AuditStore, StoredAudit } from "./audit";
+export { getAdminRuntime, createAdminRuntime, resetAdminRuntime } from "./runtime";
+export type { AdminRuntime } from "./runtime";
+export * from "./types";
