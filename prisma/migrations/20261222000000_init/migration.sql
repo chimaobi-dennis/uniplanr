@@ -1105,6 +1105,8 @@ CREATE TABLE "subscription" (
     "source" "subscription_source" NOT NULL DEFAULT 'paid',
     "provider" "payment_provider_key",
     "provider_ref" TEXT,
+    "order_id" UUID,
+    "period_kind" TEXT,
     "current_period_start" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "current_period_end" TIMESTAMPTZ,
     "cancel_at" TIMESTAMPTZ,
@@ -1128,6 +1130,13 @@ CREATE TABLE "usage_record" (
     "period_key" TEXT NOT NULL,
     "ref_type" TEXT,
     "ref_id" TEXT,
+    "units" INTEGER NOT NULL DEFAULT 1,
+    "provider" TEXT,
+    "model" TEXT,
+    "feature" TEXT,
+    "conversation_id" UUID,
+    "fallback_used" BOOLEAN NOT NULL DEFAULT false,
+    "error_class" TEXT,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "usage_record_pkey" PRIMARY KEY ("id")
@@ -1141,11 +1150,40 @@ CREATE TABLE "document_slot_ledger" (
     "delta" INTEGER NOT NULL,
     "reason" TEXT NOT NULL,
     "document_project_id" UUID,
+    "target_type" TEXT,
+    "target_id" UUID,
+    "doc_type" TEXT,
+    "consumed_at" TIMESTAMPTZ,
     "expires_at" TIMESTAMPTZ,
     "actor_id" UUID,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "document_slot_ledger_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "entitlement_grant" (
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "kind" TEXT NOT NULL DEFAULT 'documents',
+    "count" INTEGER NOT NULL,
+    "expires_at" TIMESTAMPTZ,
+    "reason" TEXT,
+    "granted_by" UUID,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "entitlement_grant_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "coupon_redemption" (
+    "id" UUID NOT NULL,
+    "coupon_id" UUID NOT NULL,
+    "order_id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "coupon_redemption_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1182,6 +1220,11 @@ CREATE TABLE "payment_order" (
     "refunded_minor" INTEGER NOT NULL DEFAULT 0,
     "idempotency_key" TEXT NOT NULL,
     "metadata" JSONB,
+    "flags" TEXT[],
+    "country" TEXT,
+    "coupon_code" TEXT,
+    "manual_refund_required" BOOLEAN NOT NULL DEFAULT false,
+    "checkout_url" TEXT,
     "paid_at" TIMESTAMPTZ,
     "legacy_id" BIGINT,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1284,6 +1327,8 @@ CREATE TABLE "portal_access" (
     "revoked_at" TIMESTAMPTZ,
     "last_revealed_at" TIMESTAMPTZ,
     "reveal_count" INTEGER NOT NULL DEFAULT 0,
+    "consent_version" TEXT,
+    "one_time" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ NOT NULL,
 
@@ -1861,10 +1906,25 @@ CREATE INDEX "subscription_current_period_end_idx" ON "subscription"("current_pe
 CREATE INDEX "usage_record_user_id_kind_period_key_idx" ON "usage_record"("user_id", "kind", "period_key");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "usage_record_user_id_kind_ref_id_key" ON "usage_record"("user_id", "kind", "ref_id");
+
+-- CreateIndex
 CREATE INDEX "document_slot_ledger_user_id_created_at_idx" ON "document_slot_ledger"("user_id", "created_at");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "document_slot_ledger_user_id_target_type_target_id_doc_type_key" ON "document_slot_ledger"("user_id", "target_type", "target_id", "doc_type");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "document_slot_ledger_document_project_id_reason_key" ON "document_slot_ledger"("document_project_id", "reason");
+
+-- CreateIndex
+CREATE INDEX "entitlement_grant_user_id_idx" ON "entitlement_grant"("user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "coupon_redemption_order_id_key" ON "coupon_redemption"("order_id");
+
+-- CreateIndex
+CREATE INDEX "coupon_redemption_coupon_id_idx" ON "coupon_redemption"("coupon_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "coupon_code_key" ON "coupon"("code");
@@ -2198,6 +2258,15 @@ ALTER TABLE "usage_record" ADD CONSTRAINT "usage_record_user_id_fkey" FOREIGN KE
 
 -- AddForeignKey
 ALTER TABLE "document_slot_ledger" ADD CONSTRAINT "document_slot_ledger_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "entitlement_grant" ADD CONSTRAINT "entitlement_grant_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "coupon_redemption" ADD CONSTRAINT "coupon_redemption_coupon_id_fkey" FOREIGN KEY ("coupon_id") REFERENCES "coupon"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "coupon_redemption" ADD CONSTRAINT "coupon_redemption_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "payment_order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "payment_order" ADD CONSTRAINT "payment_order_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "app_user"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

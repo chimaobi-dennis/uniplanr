@@ -2,7 +2,7 @@
 
 **Done**
 - Legacy mirror moved to `prisma/legacy/schema.prisma` (output `src/generated/legacy`); both schemas validate and generate.
-- Schema v2: 81 models, constraints migration, RLS-on, append-only triggers. Migrations apply and the seed runs twice cleanly on PGlite (real Postgres engine). Not run on Supabase.
+- Schema v2: 84 models, constraints migration, RLS-on, append-only triggers. Migrations apply and the seed runs twice cleanly on PGlite (real Postgres engine). Not run on Supabase.
 - Seed (`prisma/seed.ts`): synthetic data, four default tracks, roles/permissions, plans, AI registry placeholders, disabled payment providers.
 - ETL skeleton + enum mapping + redaction + tests (`scripts/etl`); dry-run CLI; `apply` not implemented (needs dump).
 - `npm run typecheck`, `npx eslint prisma scripts`, `npx vitest run` pass (40 tests).

@@ -490,6 +490,7 @@ model User {
   usageRecords              UsageRecord[]
   documentSlotLedgers       DocumentSlotLedger[]
   paymentOrders             PaymentOrder[]
+  entitlementGrants         EntitlementGrant[]
 
   @@index([status])
   @@index([lastActiveAt])
@@ -1623,6 +1624,8 @@ model Subscription {
   source             SubscriptionSource  @default(paid)
   provider           PaymentProviderKey?
   providerRef        String?             @map("provider_ref")
+  orderId            String?             @map("order_id") @db.Uuid
+  periodKind         String?             @map("period_kind") /// monthly | season_pass
   currentPeriodStart DateTime            @default(now()) @map("current_period_start") @db.Timestamptz
   currentPeriodEnd   DateTime?           @map("current_period_end") @db.Timestamptz
   cancelAt           DateTime?           @map("cancel_at") @db.Timestamptz
@@ -1641,17 +1644,25 @@ model Subscription {
 }
 
 model UsageRecord {
-  id         String    @id @default(uuid(7)) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
-  kind       UsageKind
-  quantity   BigInt /// tokens | messages | documents
-  costMicros BigInt    @default(0) @map("cost_micros")
-  periodKey  String    @map("period_key") /// e.g. 2027-01
-  refType    String?   @map("ref_type")
-  refId      String?   @map("ref_id")
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  kind           UsageKind
+  quantity       BigInt /// tokens | messages | documents
+  costMicros     BigInt    @default(0) @map("cost_micros")
+  periodKey      String    @map("period_key") /// e.g. 2027-01
+  refType        String?   @map("ref_type")
+  refId          String?   @map("ref_id")
+  units          Int       @default(1) /// e.g. SMS segments
+  provider       String?
+  model          String?
+  feature        String?
+  conversationId String?   @map("conversation_id") @db.Uuid
+  fallbackUsed   Boolean   @default(false) @map("fallback_used")
+  errorClass     String?   @map("error_class")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, kind, refId]) /// idempotent recordUsage
   @@index([userId, kind, periodKey])
   @@map("usage_record")
 }
@@ -1664,57 +1675,98 @@ model DocumentSlotLedger {
   delta             Int
   reason            String /// plan_period | starter | consume | refund | admin_grant | pack
   documentProjectId String?   @map("document_project_id") @db.Uuid
+  targetType        String?   @map("target_type") /// program_edition | scholarship_edition
+  targetId          String?   @map("target_id") @db.Uuid
+  docType           String?   @map("doc_type") /// document_type slug
+  consumedAt        DateTime? @map("consumed_at") @db.Timestamptz
   expiresAt         DateTime? @map("expires_at") @db.Timestamptz
   actorId           String?   @map("actor_id") @db.Uuid
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, targetType, targetId, docType])
   @@unique([documentProjectId, reason])
   @@index([userId, createdAt])
   @@map("document_slot_ledger")
 }
 
+/// Entitlement grants by an admin or compensation (documents, credits-like counts) with optional expiry.
+model EntitlementGrant {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  kind      String    @default("documents") /// documents | ai_budget | sms
+  count     Int
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz
+  reason    String?
+  grantedBy String?   @map("granted_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("entitlement_grant")
+}
+
+model CouponRedemption {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  couponId  String       @map("coupon_id") @db.Uuid
+  orderId   String       @unique @map("order_id") @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  coupon    Coupon       @relation(fields: [couponId], references: [id])
+  order     PaymentOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([couponId])
+  @@map("coupon_redemption")
+}
+
 model Coupon {
-  id             String         @id @default(uuid(7)) @db.Uuid
-  code           String         @unique
-  percentOff     Int?           @map("percent_off")
-  amountOffMinor Int?           @map("amount_off_minor")
-  currency       String?
-  planKeys       String[]       @map("plan_keys")
-  expiresAt      DateTime?      @map("expires_at") @db.Timestamptz
-  maxRedemptions Int?           @map("max_redemptions")
-  redeemedCount  Int            @default(0) @map("redeemed_count")
-  active         Boolean        @default(true)
-  createdBy      String?        @map("created_by") @db.Uuid
-  legacyId       BigInt?        @unique @map("legacy_id")
-  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  orders         PaymentOrder[]
+  id                String             @id @default(uuid(7)) @db.Uuid
+  code              String             @unique
+  percentOff        Int?               @map("percent_off")
+  amountOffMinor    Int?               @map("amount_off_minor")
+  currency          String?
+  planKeys          String[]           @map("plan_keys")
+  expiresAt         DateTime?          @map("expires_at") @db.Timestamptz
+  maxRedemptions    Int?               @map("max_redemptions")
+  redeemedCount     Int                @default(0) @map("redeemed_count")
+  active            Boolean            @default(true)
+  createdBy         String?            @map("created_by") @db.Uuid
+  legacyId          BigInt?            @unique @map("legacy_id")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  orders            PaymentOrder[]
+  couponRedemptions CouponRedemption[]
 
   @@map("coupon")
 }
 
 model PaymentOrder {
-  id             String              @id @default(uuid(7)) @db.Uuid
-  userId         String              @map("user_id") @db.Uuid
-  planId         String?             @map("plan_id") @db.Uuid
-  couponId       String?             @map("coupon_id") @db.Uuid
-  provider       PaymentProviderKey?
-  providerRef    String?             @map("provider_ref")
-  status         OrderStatus         @default(pending)
-  amountMinor    Int                 @map("amount_minor")
-  currency       String
-  discountMinor  Int                 @default(0) @map("discount_minor")
-  refundedMinor  Int                 @default(0) @map("refunded_minor")
-  idempotencyKey String              @unique @map("idempotency_key")
-  metadata       Json?
-  paidAt         DateTime?           @map("paid_at") @db.Timestamptz
-  legacyId       BigInt?             @unique @map("legacy_id")
-  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz
-  user           User                @relation(fields: [userId], references: [id])
-  plan           Plan?               @relation(fields: [planId], references: [id])
-  coupon         Coupon?             @relation(fields: [couponId], references: [id], onDelete: SetNull)
-  events         PaymentEvent[]
+  id                   String              @id @default(uuid(7)) @db.Uuid
+  userId               String              @map("user_id") @db.Uuid
+  planId               String?             @map("plan_id") @db.Uuid
+  couponId             String?             @map("coupon_id") @db.Uuid
+  provider             PaymentProviderKey?
+  providerRef          String?             @map("provider_ref")
+  status               OrderStatus         @default(pending)
+  amountMinor          Int                 @map("amount_minor")
+  currency             String
+  discountMinor        Int                 @default(0) @map("discount_minor")
+  refundedMinor        Int                 @default(0) @map("refunded_minor")
+  idempotencyKey       String              @unique @map("idempotency_key")
+  metadata             Json?
+  flags                String[]
+  country              String?
+  couponCode           String?             @map("coupon_code")
+  manualRefundRequired Boolean             @default(false) @map("manual_refund_required")
+  checkoutUrl          String?             @map("checkout_url")
+  paidAt               DateTime?           @map("paid_at") @db.Timestamptz
+  legacyId             BigInt?             @unique @map("legacy_id")
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  user                 User                @relation(fields: [userId], references: [id])
+  plan                 Plan?               @relation(fields: [planId], references: [id])
+  coupon               Coupon?             @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  events               PaymentEvent[]
+  couponRedemption     CouponRedemption?
 
   @@unique([provider, providerRef])
   @@index([userId, status])
@@ -1830,6 +1882,8 @@ model PortalAccess {
   revokedAt      DateTime?          @map("revoked_at") @db.Timestamptz
   lastRevealedAt DateTime?          @map("last_revealed_at") @db.Timestamptz
   revealCount    Int                @default(0) @map("reveal_count")
+  consentVersion String?            @map("consent_version")
+  oneTime        Boolean            @default(false) @map("one_time") /// advisor-created account handed over by one-time reveal
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz
   student        User               @relation("PortalAccessStudent", fields: [studentId], references: [id], onDelete: Cascade)
