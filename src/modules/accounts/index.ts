@@ -9,3 +9,6 @@ export { ROLE_PERMISSIONS, STAFF_ROLES, ADMIN_2FA_ROLES, permissionsFor, hasPerm
 export { DIAL_CODES, toE164 } from "./dial-codes";
 export type { DataParticipant } from "./types";
 export const getAccounts = selectModule("accounts", { fake: () => createAccountsFake(), real: createAccountsReal });
+
+/** E2E only (WS-Q): the fake mailer outbox of the real (cookie-based) service. Callers must gate on E2E_AUTH. */
+export { e2eOutbox } from "./e2e";
