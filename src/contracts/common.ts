@@ -86,5 +86,5 @@ export const PageRequestSchema = z.object({
 export type PageRequest = z.infer<typeof PageRequestSchema>;
 
 export const pageOf = <T extends z.ZodType>(item: T) =>
-  z.object({ items: z.array(item), nextCursor: z.string().nullable() });
-export type Page<T> = { items: T[]; nextCursor: string | null };
+  z.object({ items: z.array(item), nextCursor: z.string().nullable(), total: z.number().int().nonnegative().optional() });
+export type Page<T> = { items: T[]; nextCursor: string | null; /** total matches when cheap to compute */ total?: number };
