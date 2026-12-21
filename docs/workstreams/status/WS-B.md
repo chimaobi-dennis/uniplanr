@@ -14,7 +14,8 @@ Branch `claude/accounts-83573c` (merged `ws-0/foundations`). Owned: `src/modules
 ## Next (needs peers)
 - Prisma repos once WS-A merges (adds session.two_factor_verified, verification_token.payload: done on their branch); lower-case emails.
 - Auth.js: Google OAuth callback should call `loginWithOAuth`; not wired (no provider credentials, offline). Own DB sessions are used instead of Auth.js sessions.
-- Real mailer/SMS from WS-K; encrypt TOTP secret via WS-L crypto; photo upload (2 MB) stays with the student workspace.
+- Real mailer/SMS from WS-K; encrypt TOTP secret via WS-L crypto.
+- Open: profile photo upload (2 MB limit). Needs a file-storage port that no module provides yet; WS-I confirmed they have not built it.
 
 ## Blocked
 - none.
