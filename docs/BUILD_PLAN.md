@@ -32,6 +32,42 @@ These workstreams need nothing from each other to start. They either produce pur
 7. **Definition of done:** `npm run typecheck`, `npm run lint` and `npm test` pass in your worktree; your code has unit tests; modules expose a public `index.ts` and an in-memory/fake implementation; no module imports another module's internals (only its `index.ts`).
 8. Final message: what is done, what is not, the commands you ran with results, and your asks.
 
+## Communication protocol (agents talk to each other)
+
+**One goal:** a student opens the link, chats with Uniplanr, and gets a correct, dated, personal plan (REBUILD_PLAN north star, T1–T21). Every agent builds one part of that chain and must make its part fit the neighbours'.
+
+**Roster (session names).** `ws-0-foundations` (lead and contracts owner) · `ws-c-design` · `ws-a-schema` · `ws-n-ai` · `ws-q-harness` · `ws-e-matching` · `ws-f-guides` · `ws-d-ingestion` · `ws-k-notifications` · `ws-l-billing` · the main session (integrator and arbiter; find it with ListAgents, it is the "Uniplanr TypeScript migration plan (fork)" session). Find peers' session ids with `ListAgents` and message them with `SendMessage` using the id. Peers may start a few minutes apart; if a peer is not listed yet, message again later.
+
+**Message format** (short, at most 8 lines, no file dumps; say where to look instead):
+`[ANNOUNCE]` I published or changed a public interface: module, file, branch, commit, what changed, who is affected ·
+`[NEED]` I need X from you (type/function/behaviour), why, by when ·
+`[ANSWER]` reply to a NEED ·
+`[CONFLICT]` two agents want the same file or concept; goes to ws-0 and main ·
+`[BLOCKED]` I cannot continue until Y ·
+`[DONE]` I finished a milestone (branch + commit + status file).
+Check for incoming messages when you finish each deliverable and before any change to a shared interface; reply promptly (a one-line ANSWER is fine).
+
+**Sharing code without pushing.** All worktrees share one local git repository, so you can read a peer's work without them pushing: `git show <branch>:<path>`, `git diff main..<branch> -- <path>`, or `git merge <branch>` into your own branch to pick up their commits (for example `git merge ws-0/foundations` to get `src/contracts`). Never edit files outside your owned paths, even after merging them in; if a merged file needs a change, send a NEED to its owner.
+
+**Contracts hub.** `ws-0-foundations` owns `src/contracts/**` and will commit v1 early and ANNOUNCE it to everyone. Until you merge it, keep local types in `src/modules/<name>/types.ts` with `// TODO(contracts)`. When you need a shared shape added or changed, send ws-0 a NEED with the Zod snippet; ws-0 replies ADOPTED/CHANGED and announces. Do not invent a second definition of a shared concept. Naming follows REBUILD_PLAN/ADMIN_PLAN; if two agents coined different names, ws-0 decides.
+
+**Who must talk to whom (known dependencies).**
+| Provider → consumer | What | 
+|---|---|
+| ws-0 → everyone | contracts, module skeleton and fakes, lint rules |
+| ws-a ↔ ws-0 | tables follow contracts; ws-a asks ws-0 for missing fields and announces table names others' repositories will need |
+| ws-n → ws-d, ws-e, ws-f, ws-k, later chat/documents | `ai.run(taskKey, input)` signature and the task keys each uses; they send ws-n a NEED for each new task with its input/output schema |
+| ws-l → ws-n, ws-k, ws-f, ws-e, later chat/documents | `getEntitlements`, `checkBudget`, `recordUsage`, `consumeDocumentSlot`; ws-n calls budget; ws-k reads `channels`; ws-f reads plan gating; ws-e reads scholarship teaser vs full |
+| ws-q → ws-n, ws-e, ws-f, ws-d | `evals/_harness` API (dataset format, scorer interface, runner CLI); ws-q announces it first so others write datasets in the right shape |
+| ws-f → ws-c, ws-k, ws-0 | StepTemplate block schema (ws-c renders it; ws-0 holds it in contracts), computed deadlines/event reminders for ws-k |
+| ws-d → ws-a, ws-e, ws-f, ws-n | edition/scholarship shapes it produces (ws-a tables), matching keys for ws-e, programme-scope step overrides for ws-f, AI task keys for ws-n |
+| ws-e → ws-f, ws-d | verdict/criterion shapes used when building plans; scholarship link semantics shared with ws-d |
+| ws-c ↔ ws-f/ws-0 | block prop types must equal the contract; ws-c asks ws-0 for the final shapes and aligns |
+
+**Overlap rule.** Owned paths are exclusive. If you find overlap or duplicated work, stop and send `[CONFLICT]` to ws-0 and main. Shared root files (`package.json`, lockfile, CI): add only what you need in a separate small commit; ws-0 resolves at merge.
+
+**Sync points.** After your first public interface exists, then at about half-way, and at the end: post one `[DONE]` or progress line to ws-0 and the main session, and update your status file. Your final message lists every `[ANNOUNCE]` you made, every unanswered NEED, and what you assumed about neighbours.
+
 ## Integration
 - The integrator (WS-0 lead, helped by the main session) merges branches in this order: 1 (contracts, lint, CI) → 3 (schema) → 2, 4, 5, 10 → 6, 7, 8, 9, resolving `package.json`/lockfile conflicts and aligning local types to `src/contracts`.
 - Then **M0 is tagged**: `npm run check` green on `main`, every module has a stub and a fake, CI gates on.
