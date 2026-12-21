@@ -9,12 +9,13 @@
 **The plan ladder** (see REBUILD_PLAN §4.1): Free (self-guided, full admission plan, eligibility matching, fair-use AI budget, scholarship teaser, optional 1 starter document), Pro (scholarship matching and track, bigger budget, **a set number of AI documents per period with a revision allowance**), Premium (human advisor on top, higher or fair-use-unlimited documents, human document review). Plans, prices, credits and budgets are **data** (Stripe products + a config table), not code.
 
 **Deliverables**
-1. `Entitlements` contract: `plan`, `features` (`scholarshipMatching`, `aiDocuments`, `advisor`), `aiBudget` (remaining, resets_at), `documents: {limit, used, resetsAt, revisionsPerDocument}`; `consumeDocumentSlot(user, programId, type)` is atomic and idempotent (a slot is consumed on first draft of a programme+type, not on opening the editor). Single source of truth read by chat tools, services and UI.
+1. `Entitlements` contract: `plan`, `features` (`scholarshipMatching`, `aiDocuments`, `advisor`), `aiBudget` (remaining, resets_at), `documents: {limit, used, resetsAt, revisionsPerDocument}`, `channels: {sms: boolean, smsMonthlyCap, smsUsed}`; `consumeDocumentSlot(user, programId, type)` is atomic and idempotent (a slot is consumed on first draft of a programme+type, not on opening the editor). Single source of truth read by chat tools, services and UI.
 2. **Metering:** every LLM call records tokens/cost against user + conversation + feature; budgets enforced before the call; **graceful degradation** when exhausted (knowledge-base/template answers, plan stays usable, one upgrade offer).
 3. Stripe Checkout, monthly **and season pass**, regional price tiers, customer portal, signature-verified idempotent webhooks, proration/upgrade/downgrade, refunds and failure paths; test mode end to end before any live key. Remita only if the owner confirms it is still needed.
 4. Premium advisor: assignment, capacity, notes written into the plan, document-review hand-off (with `documents`), SLA fields; advisor role UI lives in WS-J/WS-I.
-5. Cost dashboard data (per plan, per user, per feature) for WS-J; alerts when limits from E8 are breached.
-6. Receipts and billing emails via `notifications`.
+5. SMS metering: each SMS recorded against the user's monthly cap and its real provider cost; cap reached means email only (never silent loss).
+6. Cost dashboard data (per plan, per user, per feature, including SMS) for WS-J; alerts when limits from E8 are breached.
+7. Receipts and billing emails via `notifications`.
 
 **Targets:** T11, T13, T14 (limits part), E8; webhooks replay-safe; no secret keys on the client; entitlement changes visible in < 5 s; every gated tool and route has a test for each plan; copy never calls payments university application fees.
 

@@ -103,6 +103,7 @@ AI costs real money per conversation and human advisors cost time, so the produc
 | Profile + programme eligibility matching | Full (deterministic, near-zero cost) | Full | Full |
 | **Admission plan:** every step, portal links, document checklist, deadlines, reminders | **Full, always free** | Full | Full |
 | Visa/residence permit and pre-arrival tracks | Free (mostly curated content) *(owner to confirm)* | Free | Free |
+| **Deadline and step reminders** | **Email + in-app** | **SMS + email + in-app** (monthly SMS cap, config) | SMS + email + in-app (higher cap) plus advisor nudges |
 | Scholarship matching + scholarship track | Teaser only ("N scholarships may fit you", no details) | **Full** | Full |
 | **AI document writing** (SOP, CV, motivation letters, scholarship essays) from programme context | Templates, examples and guidance free; **1 starter document** so they can feel the value *(owner to confirm)* | **A set number of documents per plan period (N, config)**, each with a revision allowance | Higher or fair-use-unlimited documents, plus human review |
 | Human advisor (assigned; document review, strategy sessions, notes in the plan) | No | No | **Yes** |
@@ -116,7 +117,8 @@ Principles (apply to design, copy and code):
 5. **We charge for Uniplanr services only.** Never described as a university application fee (legacy rule).
 6. **Enforced on the server.** A single `getEntitlements(user)` answer is checked inside the chat tool layer and the services; the UI only reflects it.
 7. **Pricing is data, not code.** Plans, prices, document counts, revision allowances and AI budgets live in Stripe products and a config table, changeable without a deploy. Support **monthly** and a **season pass** (one payment covering an application cycle), since students apply in a short window. Allow regional price tiers.
-8. **Cost control by design, so the free tier is sustainable:** deterministic eligibility (no LLM), curated step templates, cached match explanations and knowledge lookups, small model for extraction/classification and routine Q&A, larger model only where quality matters, per-conversation and monthly per-user budgets, and a cost dashboard per plan.
+8. **Reminders are the same engine on every plan; only the channel differs.** Email and in-app are free for everyone (cheap). **SMS is a paid feature** because each message costs money, especially internationally. Reminder rules are computed once from the plan's deadlines; the plan decides which channels fire. If an SMS cannot be delivered, fall back to email. SMS is opt-in only, with a verified phone number, quiet hours by the student's time zone, and a per-month cap.
+9. **Cost control by design, so the free tier is sustainable:** deterministic eligibility (no LLM), curated step templates, cached match explanations and knowledge lookups, small model for extraction/classification and routine Q&A, larger model only where quality matters, per-conversation and monthly per-user budgets, and a cost dashboard per plan.
 
 ### 4.2 Document writing from programme context
 
@@ -162,6 +164,7 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | T11 | Plan ladder works: Free gets the complete admission plan and deadlines with no payment; Pro unlocks scholarship matching and a set number of AI documents; Premium adds a human advisor; entitlements enforced server-side and verified by tests for every gated tool and route | P0 |
 | T12 | Scholarship matching: every scholarship has typed eligibility rules, a source link and a deadline; on the golden set, 0 false "eligible" on hard constraints (nationality, level, programme list, deadline) | P0 |
 | T13 | Budget behaviour: when a user's AI budget is exhausted, chat degrades gracefully (no mid-answer cutoff, plan stays usable, upgrade offered once, not nagging) | P0 |
+| T15 | Reminders: every deadline and stalled-step reminder reaches the student on the channels their plan includes (Free: email + in-app; Pro/Premium: plus SMS) within 15 minutes of its scheduled time; no duplicate sends; SMS only to verified, opted-in numbers; STOP/opt-out honoured immediately; a changed deadline updates pending reminders | P0 |
 | T14 | Document writing from programme context: a student can open any required document from the plan, answer a short interview, and get a first draft in ≤ 5 minutes. Evals: **0 hallucinated programme facts** (every course/focus cited exists in the catalogue), **100% word/page-limit compliance**, **0 invented personal facts** (only student-provided facts or placeholders), limits per plan enforced | P0 |
 
 ### Engineering targets
@@ -245,6 +248,7 @@ Timeline assumes several agents in parallel plus the owner reviewing PRs; the ow
 | GDPR exposure (documents, passports, nationality) | Minimise stored data, EU region, consent, export/delete, encryption of documents at rest, access logs |
 | Free tier AI cost outgrows revenue | Budgets, graceful degradation, deterministic core, curated templates, cost dashboard with alerts, pilot before choosing limits |
 | Paywall feels unfair or hurts trust | Admission plan always free, honest teasers, transparent usage, season pass and regional pricing |
+| SMS cost or deliverability problems (international rates, sender registration rules) | Paid-only, monthly caps, per-country cost table and provider routing, email fallback, delivery log and cost dashboard, launch SMS to a few countries first |
 | Owner review bottleneck | Small PRs, status files, automated gates, weekly integration batch |
 
 ## 10. Open decisions for the owner
@@ -252,6 +256,7 @@ Timeline assumes several agents in parallel plus the owner reviewing PRs; the ow
 1. **Auth providers:** email+password and Google only, or also magic link? (Recommended: add magic link for students.)
 2. **LLM provider and models:** default to one provider behind the AI SDK with model IDs in config; confirm choice and budget. Pin current model IDs from the provider's docs at implementation time.
 3. **Pricing:** prices for Pro and Premium; how many documents Pro includes per period and how many revisions each (and whether Premium is unlimited or has a fair-use cap); whether Free includes one starter document; monthly vs season pass (recommended: offer both); regional price tiers; whether visa/pre-arrival stays free (recommended: yes); size of the free AI allowance (decide after a cost pilot); is Premium a package of N sessions or time-boxed per cycle; refund policy; Remita still needed alongside Stripe?
+3c. **SMS:** which provider (for example Twilio, Vonage or a regional one), which countries students come from first (delivery and sender-ID registration rules differ by country), the monthly SMS cap for Pro vs Premium, and whether WhatsApp reminders come later.
 3b. **Scholarship coverage for launch:** which sources first (for example the Swedish Institute scholarships, university scholarships, external funders)? Scholarship data needs a source and an owner like programmes do.
 4. **Programme scope for launch:** Swedish master's only (recommended) or add other levels/countries later.
 5. **Production access:** schema-only dump, a data export, and the legacy `.env` rotation status.
