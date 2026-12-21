@@ -17,7 +17,7 @@ export interface ScholarshipDataSource {
   listPublished(): Promise<{ scholarship: Pick<Scholarship, "name">; edition: CScholarshipEdition; links: ScholarshipProgramLink[] }[]>;
 }
 export interface MatchingDeps {
-  catalog?: Pick<CatalogApi, "searchEditions" | "getEdition" | "listScholarshipEditions" | "listScholarshipLinks">;
+  catalog?: Pick<CatalogApi, "searchEditions" | "getEdition" | "listScholarshipEditions" | "listScholarshipLinks" | "listScholarships">;
   scholarships?: ScholarshipDataSource;
   /** Wraps `ai.run('match.explain')` + budget check in the composition layer; matching never imports a provider. */
   explain?: ExplainFn;
@@ -26,8 +26,9 @@ export interface MatchingDeps {
 }
 
 async function fromCatalog(c: NonNullable<MatchingDeps["catalog"]>) {
-  const links = await c.listScholarshipLinks();
-  return (await c.listScholarshipEditions()).map((edition) => ({ scholarship: { name: edition.scholarshipId }, edition, links }));
+  const [links, editions, schemes] = await Promise.all([c.listScholarshipLinks(), c.listScholarshipEditions(), c.listScholarships()]);
+  const names = new Map(schemes.map((s) => [s.id, s.name]));
+  return editions.map((edition) => ({ scholarship: { name: names.get(edition.scholarshipId) ?? edition.scholarshipId }, edition, links }));
 }
 
 export function createMatchingReal(deps: MatchingDeps = {}): MatchingApi {
