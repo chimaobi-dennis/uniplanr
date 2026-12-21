@@ -13,6 +13,8 @@ import type { AuditWriter } from "./audit";
 import { can, decide, type Resource, type ResourceFacts } from "./can";
 import { ADMIN_APP_ROLES, ADMIN_SESSION_MAX_MINUTES, REASON_REQUIRED, RECENT_LOGIN_MINUTES, RECENT_LOGIN_REQUIRED, TWO_FACTOR_ROLES, type AdminPermission } from "./permissions";
 
+const AUTO_AUDITED_READS: ReadonlySet<string> = new Set(["audit.read", "billing.providers.read", "users.conversations.read", "users.documents.read"]);
+
 export interface RequestInfo { ip?: string; userAgent?: string }
 export interface AdminSession extends Session { /** Set by WS-B when the password/2FA was last entered. Optional until WS-B ships it. */ authenticatedAt?: string }
 
@@ -26,10 +28,12 @@ export interface GuardDeps {
   adminRoles?: readonly Role[];
 }
 
-let deps: GuardDeps | undefined;
+const gg = globalThis as unknown as { __adminGuardDeps?: GuardDeps; __adminBootstrap?: () => void };
 /** Wired once by `getAdminRuntime()`; tests call it with fakes. */
-export function configureGuard(d: GuardDeps) { deps = d; }
-function need(): GuardDeps { if (!deps) throw new AppError("internal", "Admin guard is not configured"); return deps; }
+export function configureGuard(d: GuardDeps) { gg.__adminGuardDeps = d; }
+/** runtime.ts registers a lazy initialiser so the first guard call in a fresh process wires everything. */
+export function setGuardBootstrap(fn: () => void) { gg.__adminBootstrap = fn; }
+function need(): GuardDeps { if (!gg.__adminGuardDeps) gg.__adminBootstrap?.(); if (!gg.__adminGuardDeps) throw new AppError("internal", "Admin guard is not configured"); return gg.__adminGuardDeps; }
 
 export interface AdminContext {
   actor: Actor & { userId: string };
@@ -50,7 +54,7 @@ async function deny(code: "unauthenticated" | "forbidden", reason: string, permi
 }
 
 /** Resolve and authorize the caller for `permission`. Throws AppError(unauthenticated|forbidden). */
-export async function authorize(permission: AdminPermission, resource?: Resource, opts: { reason?: string } = {}): Promise<AdminContext> {
+export async function authorize(permission: AdminPermission, resource?: Resource, opts: { reason?: string; view?: boolean } = {}): Promise<AdminContext> {
   const d = need();
   const info = await d.getRequestInfo();
   const session = await d.getSession();
@@ -66,10 +70,12 @@ export async function authorize(permission: AdminPermission, resource?: Resource
   if (RECENT_LOGIN_REQUIRED.has(permission) && session.authenticatedAt && now.getTime() - Date.parse(session.authenticatedAt) > RECENT_LOGIN_MINUTES * 60_000) return deny("forbidden", "recent_login_required", permission, resource, actor, info);
   const decision = await decide(actor, permission, resource, d.facts);
   if (!decision.allowed) return deny("forbidden", decision.reason, permission, resource, actor, info);
-  if (REASON_REQUIRED.has(permission) && !(opts.reason && opts.reason.trim().length >= 5)) {
+  if (!opts.view && REASON_REQUIRED.has(permission) && !(opts.reason && opts.reason.trim().length >= 5)) {
     throw new AppError("validation_failed", "A reason (at least 5 characters) is required for this action", { details: { field: "reason" } });
   }
   const at = now.toISOString();
+  // Sensitive page-level reads are audited automatically so a screen cannot forget (A2).
+  if (AUTO_AUDITED_READS.has(permission)) await d.audit.recordSensitiveRead({ actorId: actor.userId, action: `read:${permission}`, target: resource ?? { type: "route", id: permission }, reason: opts.reason, ip: info.ip });
   return {
     actor, session, ip: info.ip, at, audit: d.audit,
     async write(action, target, change, reason) {
@@ -81,8 +87,22 @@ export async function authorize(permission: AdminPermission, resource?: Resource
   };
 }
 
+/** Layout-level: any signed-in staff member with 2FA. Pages still call guardPage with their own permission. */
+export async function requireStaff(): Promise<{ actor: Actor & { userId: string }; session: AdminSession }> {
+  const d = need();
+  const info = await d.getRequestInfo();
+  const session = await d.getSession();
+  if (!session?.userId) return deny("unauthenticated", "no_session", "admin.layout", undefined, undefined, info);
+  const actor: Actor & { userId: string } = { userId: session.userId, anonymousId: null, roles: session.roles };
+  if (Date.parse(session.expiresAt) <= d.now().getTime()) return deny("unauthenticated", "session_expired", "admin.layout", undefined, actor, info);
+  if (!actor.roles.some((r) => (d.adminRoles ?? ADMIN_APP_ROLES).includes(r))) return deny("forbidden", "not_staff", "admin.layout", undefined, actor, info);
+  if (!session.twoFactorVerified) return deny("forbidden", "two_factor_required", "admin.layout", undefined, actor, info);
+  return { actor, session };
+}
+
 /** For pages and layouts. Sensitive reads must additionally call ctx.sensitiveRead(). */
-export const guardPage = authorize;
+/** Page-level check: a view of the page does not need a reason; the actions on it do. */
+export const guardPage = (permission: AdminPermission, resource?: Resource) => authorize(permission, resource, { view: true });
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string; field?: string; details?: Record<string, unknown> } };
 

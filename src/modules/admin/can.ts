@@ -37,8 +37,9 @@ export async function decide(
 
   // Advisors see and act only on assigned students.
   const advisorOnly = actor.roles.includes("advisor") && !actor.roles.some((r) => r === "owner" || r === "admin" || r === "support");
-  const scopedToStudent = p.startsWith("advisor.") && p !== "advisor.assign" && p !== "advisor.read_assigned";
-  if (scopedToStudent || (advisorOnly && p === "users.notes")) {
+  const privileged = actor.roles.some((r) => r === "owner" || r === "admin");
+  const scopedToStudent = p.startsWith("advisor.") && p !== "advisor.assign" && (p !== "advisor.read_assigned" || !!resource);
+  if (!privileged && (scopedToStudent || (advisorOnly && p === "users.notes"))) {
     if (!resource || resource.type !== "student") return { allowed: false, reason: "resource_required" };
     if (!(await facts.isAssigned(actor.userId, resource.id))) return { allowed: false, reason: "not_assigned" };
   }
