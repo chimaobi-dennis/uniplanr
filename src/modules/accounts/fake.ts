@@ -1,45 +1,33 @@
-import { AppError, type ProfilePatch, type Session, type StudentProfile } from "@/contracts";
 import type { AccountsApi } from "./api";
-import { fixtureProfile, fixtureSession } from "./fixtures";
+import { createMemoryContext, SESSION_COOKIE } from "./context";
+import { fixtureProfile } from "./fixtures";
+import { createMemoryStore } from "./memory-store";
+import { allowAllBotCheck, createFakeMailer, createFakeSms } from "./ports";
+import { createMemoryRateLimiter } from "./rate-limit";
+import { createAccountsService } from "./service";
+import { hashToken } from "./tokens";
 
-export function createAccountsFake(opts: { signedIn?: boolean } = {}): AccountsApi {
-  let session: Session | null = opts.signedIn === false ? null : fixtureSession;
-  const profiles = new Map<string, StudentProfile>([[fixtureProfile.userId!, fixtureProfile]]);
-  const keyOf = (a: { userId: string | null; anonymousId: string | null }) => a.userId ?? a.anonymousId ?? "";
-  return {
-    async getSession() { return session; },
-    async requireUser() {
-      if (!session?.userId) throw new AppError("unauthenticated", "Sign in required");
-      return { userId: session.userId, anonymousId: null, roles: session.roles };
-    },
-    async requireRole(...roles) {
-      const a = await this.requireUser();
-      if (!roles.some((r) => a.roles.includes(r))) throw new AppError("forbidden", "Missing role");
-      return a;
-    },
-    async startAnonymousSession() {
-      session = { id: "sess_anon", userId: null, anonymousId: "anon_1", roles: [], twoFactorVerified: false, expiresAt: "2027-01-01T00:00:00Z" };
-      return session;
-    },
-    async claimSession(anonymousId, userId) {
-      const p = profiles.get(anonymousId);
-      if (p) { profiles.set(userId, { ...p, userId, anonymousId: null }); profiles.delete(anonymousId); }
-    },
-    async getProfile(actor) { return profiles.get(keyOf(actor)) ?? null; },
-    async updateProfile(actor, patch: ProfilePatch) {
-      const cur = profiles.get(keyOf(actor)) ?? { ...fixtureProfile, id: "prof_new", userId: actor.userId, anonymousId: actor.anonymousId, version: 0 };
-      const next: StudentProfile = {
-        ...cur, version: cur.version + 1,
-        personal: { ...cur.personal, ...patch.personal },
-        academic: { ...cur.academic, ...patch.academic } as StudentProfile["academic"],
-        preferences: { ...cur.preferences, ...patch.preferences } as StudentProfile["preferences"],
-        updatedAt: new Date().toISOString(),
-      };
-      profiles.set(keyOf(actor), next);
-      return next;
-    },
-    async recordConsent() {},
-    async exportUserData() { return { downloadUrl: "https://example.test/export.zip" }; },
-    async deleteUser(userId) { profiles.delete(userId); },
-  };
+/**
+ * Fake used by other modules' tests: a fully working in-memory accounts service (same code as production,
+ * memory repositories, cookie jar in memory). Signed in as `user_1` (student) unless `signedIn: false`.
+ */
+export function createAccountsFake(opts: { signedIn?: boolean; roles?: Array<"student" | "advisor" | "support" | "content_editor" | "catalog_contributor" | "catalog_manager" | "admin" | "owner"> } = {}): AccountsApi {
+  const store = createMemoryStore();
+  const ctx = createMemoryContext();
+  const svc = createAccountsService({ store, ctx, mailer: createFakeMailer(), sms: createFakeSms(), bot: allowAllBotCheck, limiter: createMemoryRateLimiter() });
+  if (opts.signedIn !== false) {
+    const token = "fake-session-token";
+    const roles = opts.roles ?? ["student"];
+    void store.users.save({
+      id: "user_1", email: "student@example.test", emailVerifiedAt: "2026-01-01T00:00:00Z", name: "Test Student", passwordHash: null, status: "active", roles,
+      twoFactorSecret: null, twoFactorEnabledAt: null, lastLoginAt: null, createdAt: "2026-01-01T00:00:00Z",
+    });
+    void store.sessions.save({
+      id: "sess_1", userId: "user_1", tokenHash: hashToken(token), expiresAt: "2099-01-01T00:00:00Z", twoFactorVerified: true,
+      impersonatorId: null, revokedAt: null, createdAt: "2026-01-01T00:00:00Z",
+    });
+    void store.profiles.put("u:user_1", fixtureProfile);
+    void ctx.set(SESSION_COOKIE, token, { maxAgeSeconds: 3600 });
+  }
+  return svc;
 }
