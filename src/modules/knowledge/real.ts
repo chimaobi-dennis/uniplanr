@@ -7,6 +7,7 @@ export function createKnowledgeReal(repo?: KnowledgeRepository, now: () => strin
   const store = new KnowledgeStore(repo);
   return {
     searchKnowledge: (q, o) => store.searchKnowledge(q, { ...o, now: now() }),
+    async listEntries(f) { return (await store.all()).filter((e) => !f?.status || e.status === f.status); },
     getEntry: (id) => store.getEntry(id),
     async upsertEntry(entry: KnowledgeEntry) { await store.put(entry); return entry; },
     async publishEntry(id) {

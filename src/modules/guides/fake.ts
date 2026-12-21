@@ -49,7 +49,7 @@ export function createGuidesFake(catalog = createCatalogFake()): GuidesApi {
     async listTemplates(f) { return [...templates.values()].filter((t) => (!f?.trackKey || t.trackKey === f.trackKey) && (!f?.status || t.status === f.status)); },
     async resolveTemplates() { return [...templates.values()].filter((t) => t.status === "published"); },
     async previewTrack() { return []; },
-    async saveDraft(t) { templates.set(t.id, t); return t; },
+    async saveDraft(t) { const d = { ...t, status: t.status === "in_review" ? t.status : ("draft" as const) }; templates.set(t.id, d); return d; },
     async impact(id) { const t = templates.get(id); return { templateId: id, fromVersion: t?.version ?? 0, toVersion: (t?.version ?? 0) + 1, affectedGuides: guides.size, stepsToAdd: 0, stepsToUpdate: guides.size, stepsUntouched: 0 }; },
     async publishVersion(id) { const t = templates.get(id); if (!t) throw new Error("not found"); const p = { ...t, version: t.version + 1, status: "published" as const }; templates.set(id, p); return p; },
   };
