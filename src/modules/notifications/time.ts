@@ -40,7 +40,7 @@ export function nextAllowed(d: Date, tz: string, q: QuietHours): Date {
     t += step;
     if (!isQuiet(new Date(t), tz, q)) {
       // snap back to the exact boundary minute
-      while (!isQuiet(new Date(t - MIN_MS), tz, q) === false) t -= MIN_MS;
+      while (!isQuiet(new Date(t - MIN_MS), tz, q)) t -= MIN_MS;
       return new Date(t);
     }
   }

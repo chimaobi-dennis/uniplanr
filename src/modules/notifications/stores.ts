@@ -1,5 +1,5 @@
 import { DAY_MS, INBOX_RETENTION_DAYS } from "./config";
-import type { Delivery, DeliveryStatus, InboxItem, InboxType, PhoneNumber, Reminder } from "./types";
+import type { Delivery, DeliveryStatus, InboxRecord, InboxType, PhoneNumber, Reminder } from "./types";
 
 let seq = 0;
 export const nextId = (p: string) => `${p}_${++seq}`;
@@ -101,19 +101,19 @@ export interface InboxFilter {
 
 /** In-app inbox (legacy NotificationService parity, LEGACY_PARITY S15). */
 export class InMemoryInbox {
-  private rows = new Map<string, InboxItem>();
+  private rows = new Map<string, InboxRecord>();
   constructor(private retentionDays = INBOX_RETENTION_DAYS) {}
 
-  create(item: Omit<InboxItem, "id" | "createdAt" | "readAt">, now: Date): InboxItem {
+  create(item: Omit<InboxRecord, "id" | "createdAt" | "readAt">, now: Date): InboxRecord {
     if (item.dedupeKey) {
       const dup = [...this.rows.values()].find((r) => r.userId === item.userId && r.dedupeKey === item.dedupeKey);
       if (dup) return dup;
     }
-    const row: InboxItem = { ...item, id: nextId("ntf"), createdAt: now };
+    const row: InboxRecord = { ...item, id: nextId("ntf"), createdAt: now };
     this.rows.set(row.id, row);
     return row;
   }
-  list(userId: string, f: InboxFilter = {}): InboxItem[] {
+  list(userId: string, f: InboxFilter = {}): InboxRecord[] {
     const out = [...this.rows.values()]
       .filter((r) => r.userId === userId && (!f.type || r.type === f.type) && (!f.unreadOnly || !r.readAt))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -148,7 +148,10 @@ export class InMemoryInbox {
   }
   markAllRead(userId: string, now: Date) {
     let n = 0;
-    for (const r of this.rows.values()) if (r.userId === userId && !r.readAt) (r.readAt = now), n++;
+    for (const r of this.rows.values()) if (r.userId === userId && !r.readAt) {
+        r.readAt = now;
+        n++;
+      }
     return n;
   }
   delete(userId: string, id: string) {
@@ -156,14 +159,20 @@ export class InMemoryInbox {
   }
   deleteRead(userId: string) {
     let n = 0;
-    for (const [id, r] of this.rows) if (r.userId === userId && r.readAt) (this.rows.delete(id), n++);
+    for (const [id, r] of this.rows) if (r.userId === userId && r.readAt) {
+        this.rows.delete(id);
+        n++;
+      }
     return n;
   }
   /** Removes READ items older than the retention window (legacy: read_at < now-30d). */
   cleanup(now: Date): number {
     const cutoff = now.getTime() - this.retentionDays * DAY_MS;
     let n = 0;
-    for (const [id, r] of this.rows) if (r.readAt && r.readAt.getTime() < cutoff) (this.rows.delete(id), n++);
+    for (const [id, r] of this.rows) if (r.readAt && r.readAt.getTime() < cutoff) {
+        this.rows.delete(id);
+        n++;
+      }
     return n;
   }
 }

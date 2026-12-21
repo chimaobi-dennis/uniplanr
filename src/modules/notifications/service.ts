@@ -5,7 +5,7 @@ import { DAY_MS, DEFAULT_ALERTS, DEFAULT_LIFECYCLE_EXTRA, DEFAULT_LIMITS, HOUR_M
 import { liveVars, lifecycleCandidates, subjectCandidates, type Candidate } from "./rules";
 import { InMemoryDeliveryStore, InMemoryInbox, InMemoryPhoneStore, InMemoryReminderStore, type DeliveryStore, type PhoneStore, type ReminderStore } from "./stores";
 import { EMAIL_FOOTER, copyViolations, render } from "./templates";
-import type { ChannelEntitlements, Delivery, DeliveryStatus, NotifyEvent, PhoneNumber, Reminder, ReminderSubject, UserActivityContext, UserContact } from "./types";
+import type { ChannelEntitlements, Delivery, DeliveryStatus, NotifyRequest, PhoneNumber, Reminder, ReminderSubject, UserActivityContext, UserContact } from "./types";
 
 // ---- ports (implemented by neighbours; fakes in index.ts) ----
 export interface EntitlementsPort {
@@ -144,7 +144,7 @@ export class NotificationService {
     return { sent, retried, cleaned };
   }
 
-  async notify(e: NotifyEvent, now: Date): Promise<Reminder | undefined> {
+  async notify(e: NotifyRequest, now: Date): Promise<Reminder | undefined> {
     const r = this.reminders.insertIfAbsent({
       userId: e.userId,
       ruleKey: `notify:${e.templateKey}`,

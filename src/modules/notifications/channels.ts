@@ -55,5 +55,5 @@ export function planChannels(i: PlanInput): ChannelPlan {
   return { inapp, email, sms, smsBlockedBy, emailFallback, sendAt, quietDeferred: sendAt.getTime() !== now.getTime() };
 }
 
-export const channelsOf = (p: ChannelPlan): Channel[] => (["inapp", "email", "sms"] as const).filter((c) => p[c]);
+export const channelsOf = (p: ChannelPlan): Channel[] => (["in_app", "email", "sms"] as const).filter((c) => p[c === "in_app" ? "inapp" : c]);
 export { isQuiet };

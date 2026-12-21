@@ -1,18 +1,8 @@
 // TODO(contracts): reconcile with src/contracts/notification when WS-0 lands it.
 import { z } from "zod";
 
-export const CHANNELS = ["email", "sms", "inapp"] as const;
-export const ChannelSchema = z.enum(CHANNELS);
-export type Channel = z.infer<typeof ChannelSchema>;
-
-export const InboxTypeSchema = z.enum(["application", "advisor", "document", "payment", "deadline", "system"]);
-export type InboxType = z.infer<typeof InboxTypeSchema>;
-
-export const PrioritySchema = z.enum(["low", "normal", "high", "urgent"]);
-export type Priority = z.infer<typeof PrioritySchema>;
-
-export const DeliveryStatusSchema = z.enum(["queued", "sent", "delivered", "opened", "clicked", "bounced", "failed"]);
-export type DeliveryStatus = z.infer<typeof DeliveryStatusSchema>;
+import type { Channel, InboxType, Priority, DeliveryStatus } from "@/contracts";
+export type { Channel, InboxType, Priority, DeliveryStatus };
 
 /** transactional can never be fully switched off; reminder = deadline/event nudges; marketing = lifecycle nudges. */
 export const CategorySchema = z.enum(["transactional", "reminder", "marketing"]);
@@ -114,7 +104,7 @@ export interface Reminder {
   sentAt?: Date;
 }
 
-export interface InboxItem {
+export interface InboxRecord {
   id: string;
   userId: string;
   type: InboxType;
@@ -136,7 +126,7 @@ export interface Delivery {
   userId: string;
   reminderId?: string;
   notificationKey: string;
-  channel: Exclude<Channel, "inapp">;
+  channel: Exclude<Channel, "in_app">;
   provider: string;
   to: string;
   templateKey: string;
@@ -155,7 +145,7 @@ export interface Delivery {
   updatedAt: Date;
 }
 
-export interface NotifyEvent {
+export interface NotifyRequest {
   userId: string;
   templateKey: string;
   category: Category;
