@@ -10,7 +10,7 @@ export { resolveTemplates } from "./resolve";
 export type { ResolveContext, ResolveResult, ResolvedStep, EditionContext, ScholarshipContext } from "./resolve";
 export {
   createGuide, completeStep, reresolve, acceptOffer, recordOutcome, setRanking, addProgramme, portalBasketOrder, isSelectionLocked, selectionLockAt,
-  progress, previewTrack, impact, listDeadlines, listEventDates, diffDeadlines, buildContext, InMemoryGuideRepository, GuideError,
+  progress, markDocumentReady, previewTrack, impact, listDeadlines, listEventDates, diffDeadlines, buildContext, InMemoryGuideRepository, GuideError,
 } from "./guide";
 export type { Guide, GuideStep, GuideProgramme, GuideEvent, GuideEnv, GuideRepository, GuideDeadline, GuideEventDate, DeadlineChange, ReplanReport, Impact, SampleCase, PreviewStep, CompleteResult, CreateGuideInput } from "./guide";
 export { publishVersion, templateImpact, InMemoryTemplateRepository } from "./templates";

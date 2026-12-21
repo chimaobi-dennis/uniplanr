@@ -215,3 +215,17 @@ describe("template versions", () => {
     expect(g.steps.find((s) => s.instanceKey === "adm.submit")!.templateVersion).toBe(1);
   });
 });
+
+import { markDocumentReady } from "./guide";
+describe("documents hand-off", () => {
+  it("markDocumentReady completes the matching scholarship document step only for that target", async () => {
+    const req = { scholarshipId: "s1", name: "Award", applicationMode: "separate_application" as const, applyUrl: "https://example.org/a", documents: [{ id: "d1", documentType: "cv", required: true }], essayPrompts: [], deadline: dl("2027-03-01T22:59:00.000Z") };
+    const e = env({ features: { scholarshipMatching: true }, scholarships: { s1: { requirements: req } } });
+    const g = await createGuide(new InMemoryGuideRepository(), { userId: "u", facts, programmes: [{ editionId: "e1" }], scholarshipIds: ["s1"] }, e);
+    const other = markDocumentReady(g, { type: "scholarship_edition", id: "s2" }, "cv", e);
+    expect(other.completed).toEqual([]);
+    const r = markDocumentReady(g, { type: "scholarship_edition", id: "s1" }, "cv", e);
+    expect(r.completed).toEqual(["sch.s1.doc.d1@s1"]);
+    expect(g.steps.find((s) => s.instanceKey === "sch.s1.doc.d1@s1")!.status).toBe("open");
+  });
+});

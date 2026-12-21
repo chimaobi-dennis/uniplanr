@@ -32,6 +32,15 @@ export function createGuidesFake(catalog = createCatalogFake()): GuidesApi {
       return g;
     },
     async replan(guideId) { const g = [...guides.values()].find((x) => x.id === guideId); if (!g) throw new Error("guide not found"); return g; },
+    async markDocumentReady(userId, target, docType) {
+      const g = [...guides.values()].find((x) => x.userId === userId);
+      const done: string[] = [];
+      for (const s of g?.steps ?? []) {
+        const t = s.context.programEditionId === target.id || s.context.scholarshipEditionId === target.id;
+        if (t && s.status !== "completed" && s.completion.kind === "document_uploaded" && s.completion.documentType === docType) { s.status = "completed"; s.completedAt = new Date().toISOString(); s.completedBy = "system"; done.push(s.id); }
+      }
+      return { completedStepIds: done };
+    },
     async computeDeadlines(guideId) {
       const g = [...guides.values()].find((x) => x.id === guideId);
       return (g?.steps ?? []).filter((s) => s.due).map((s) => ({ stepId: s.id, due: s.due! }));

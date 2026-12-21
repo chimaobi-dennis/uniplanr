@@ -258,6 +258,21 @@ export function acceptOffer(g: Guide, editionId: string, env: GuideEnv): { guide
   return reresolve(next, env);
 }
 
+/** Completes open document steps for a target when the document is ready (dependencies do not block: the file exists). */
+export function markDocumentReady(g: Guide, target: { type: "program_edition" | "scholarship_edition"; id: string }, docType: string, env: GuideEnv): { guide: Guide; completed: string[] } {
+  const next = structuredClone(g);
+  const completed: string[] = [];
+  for (const s of next.steps) {
+    const onTarget = target.type === "program_edition" ? s.editionId === target.id : s.scholarshipId === target.id;
+    const wants = s.template.completion.kind === "document_uploaded" && s.template.completion.documentType === docType;
+    const viaChecklist = s.template.completion.kind === "manual" && s.template.stepType === "document" &&
+      s.template.blocks.some((b) => b.type === "documentChecklist" && !b.fromTarget && b.items.length === 1 && b.items[0].documentType === docType);
+    if (s.status === "open" && onTarget && (wants || viaChecklist)) { s.status = "done"; s.completedAt = env.now(); s.answers = { ...s.answers, documentReady: docType }; completed.push(s.instanceKey); }
+  }
+  next.updatedAt = env.now();
+  return { guide: next, completed };
+}
+
 /* ---------- reminders feed (WS-K) ---------- */
 export interface GuideDeadline { userId: string; guideId: string; stepId: string; stepKey: string; programEditionId?: string; title: string; deadlineAt: string; timeZone: string; status: "pending" | "done" | "skipped"; deepLink: string }
 export interface GuideEventDate { userId: string; guideId: string; stepId: string; kind: string; startsAt: string; timeZone: string; place?: string; title: string }
