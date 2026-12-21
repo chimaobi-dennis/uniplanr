@@ -19,5 +19,10 @@ export { DOCUMENT_TYPES } from "./doc-types";
 export { INTEGRITY_NOTICE } from "./service";
 export { limitStatus, effectiveWordLimit } from "./limits";
 export { wordCount } from "./text";
+export { documentStartHref, documentHref, parseTargetParam } from "./links";
 
 export const getDocuments = selectModule("documents", { fake: () => createDocumentsFake(), real: createDocumentsReal });
+
+// Test/eval support (synthetic neighbours + scripted offline writer). Not used by app code.
+export { createTestKit, synthEditions, synthScholarship } from "./testkit";
+export type { TestKit, ScriptedAiOptions } from "./testkit";

@@ -39,7 +39,7 @@ export function createDocumentsReal(): DocumentsApi {
     return fallback;
   };
   registerDocumentAiHandlers();
-  const asActor = (userId: string) => ({ userId, anonymousId: null }) as never;
+  const asActor = (userId: string) => ({ userId, anonymousId: null, roles: ["student"] }) as never;
   const deps: DocumentsDeps = {
     repo: need("repo", createMemoryRepo()), storage: need("storage", new MemoryStorage()), scanner: need("scanner", cleanScanner),
     scholarships: need("scholarships", { async getScholarshipEdition() { return null; } }), // TODO(WS-D/WS-A): scholarship reader
