@@ -7,6 +7,9 @@
   --brand-strong: #e8ee00;
   --lilac: #f1ecff;
   --muted: #5b5b6b;
+  --danger: #b42318;
+  --success: #067647;
+  --warning: #92400e;
 }
 
 @theme inline {
@@ -16,6 +19,9 @@
   --color-brand-strong: var(--brand-strong);
   --color-lilac: var(--lilac);
   --color-muted: var(--muted);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --font-sans: var(--font-body);
   --font-display: var(--font-heading);
 }
@@ -30,8 +36,37 @@ body {
   font-family: var(--font-body), system-ui, sans-serif;
 }
 
+/* One visible focus style for every interactive element. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(11 11 16 / 0.55);
+}
+
+@keyframes up-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes up-pulse {
+  50% { opacity: 0.5; }
+}
+@keyframes up-caret {
+  50% { opacity: 0; }
+}
+.up-enter { animation: up-fade-in 0.2s ease-out; }
+.up-skeleton { animation: up-pulse 1.4s ease-in-out infinite; }
+.up-caret { animation: up-caret 1s steps(2) infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
