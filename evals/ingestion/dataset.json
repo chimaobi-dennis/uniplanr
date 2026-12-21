@@ -1940,7 +1940,7 @@
   },
   "expected": {
    "flags": [
-    "earlier_deadline"
+    "deadline_earlier"
    ],
    "bulkAcceptable": false
   },

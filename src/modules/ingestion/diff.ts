@@ -9,7 +9,7 @@ export interface FieldDiff {
 
 export type AnomalyKind =
   | "fee_change_over_25pct"
-  | "earlier_deadline"
+  | "deadline_earlier"
   | "requirement_removed"
   | "credits_changed"
   | "duration_changed"
@@ -55,7 +55,7 @@ export function detectAnomalies(diffs: FieldDiff[]): Anomaly[] {
         const shifted = new Date(b.at);
         shifted.setUTCFullYear(shifted.getUTCFullYear() + 1);
         if (new Date(a.at).getTime() < shifted.getTime() - 24 * 3600 * 1000 * 1) {
-          out.push({ kind: "earlier_deadline", detail: `${a.round}: ${b.at} -> ${a.at} (earlier than last year + 1y)` });
+          out.push({ kind: "deadline_earlier", detail: `${a.round}: ${b.at} -> ${a.at} (earlier than last year + 1y)` });
         }
       }
     }

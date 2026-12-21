@@ -15,7 +15,7 @@ describe("anomalies", () => {
     expect(anomalies(facts({ tuitionTotal: f(280000 * 1.08) }))).toEqual([]);
   });
   it("earlier deadline", () => {
-    expect(anomalies(facts({ deadlines: dl("2027-12-01T23:59:00Z") }))).toContain("earlier_deadline");
+    expect(anomalies(facts({ deadlines: dl("2027-12-01T23:59:00Z") }))).toContain("deadline_earlier");
     expect(anomalies(facts({ deadlines: dl(shift("2027-01-15T23:59:00Z")) }))).toEqual([]);
   });
   it("credits/duration changed", () => {
