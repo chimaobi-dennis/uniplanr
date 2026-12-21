@@ -73,7 +73,57 @@ Costs and controls: batch jobs on cheap models via admin-assigned routes; all ta
 - **Duplicates:** detection by name similarity within a university; merge tool preserving history and redirecting slugs.
 - **Scholarship records** use the same edition/review model (REBUILD_PLAN §4.1; per-cycle amounts and deadlines).
 
-### 2.3 Ingestion sources (WS-D)
+### 2.3 Two pages per programme, and the portal hand-off
+
+Every Swedish programme edition resolves to **two official pages**, stored as separate `program_source` records:
+
+| Source kind | Example | Used for |
+|---|---|---|
+| `university_page` | `lnu.se/en/course/<programme>/vaxjo-international-autumn/` | Content: description, requirements detail, documents, tuition, scholarships mentioned, contacts |
+| `admissions_portal` | universityadmissions.se search result / programme record | Identity and application data: **programme code, admission period, name, university, language, level, availability** |
+
+**Join key = `program_code` + `admission_period`.** The portal listing is the authoritative source of "which programmes exist this round and what is their code"; the university page is the authoritative source of the content. Ingestion fetches the portal listing first (it defines the editions), then each university page.
+
+**Admission periods are data.** An `admission_period` table holds: portal period id (currently `30`, next `31`), portal period code (`HT_2027`-style), label, term, status (`upcoming | open | closed`), round dates. Admin edits this table; nothing hardcodes "30" or "HT_2027". *(To verify during the spike: the mapping between numeric period id and code, and how both change next cycle.)*
+
+**Portal URLs are generated, never typed.** From `edition.portal = {system: 'universityadmissions', period_code, period_id, program_code}` the app builds, via templates stored in config:
+- *Add to application:* `…/intl/addtobasket?period=<period_code>&id=<program_code>`
+- *Find on portal (fallback):* `…/intl/search?freeText=<program_code>&period=<period_id>&sortBy=relevance`
+- *Listing crawl:* `…/intl/search?period=<period_id>&sortBy=nameAsc&programmes=true&advancedLevel=true&searchableOnly=true&languageOfInstruction=en` (paged)
+Templates are versioned config so a portal URL change is a one-line admin edit with a link-health re-check.
+
+**"Add to my application" on Uniplanr (student side).** Each programme card and plan step has **Add to my application**. It goes to Uniplanr's own redirect `/go/portal/<editionId>`, which: checks the period is open and the link healthy, records the click (for the plan's progress and for analytics), then shows a short interstitial ("You're going to universityadmissions.se. Log in there; this programme will be added to your basket") and redirects to the generated `addtobasket` URL. If the code/period no longer resolves, it falls back to the portal search URL and flags the edition for admin review.
+
+**What Uniplanr can and cannot do.** Uniplanr never holds the student's portal login and never acts inside their portal account. The redirect only opens the portal's own add-to-basket link in the *student's* browser; whether the portal adds the programme immediately for an already logged-in user or after login is the portal's behaviour, **to be verified in a spike by the owner with a real portal account**. After returning, the student confirms ("I added it") and the plan step completes; the plan shows a **batch checklist** (one link per chosen programme, since each link adds one) with the portal's maximum number of programmes from the knowledge base. No personal data ever goes into the URL.
+
+**How scraping gets done (decided by the spike, in this order):**
+1. Check universityadmissions.se terms and `robots.txt`, and whether the search page is backed by a documented/public data endpoint (it is a JavaScript app, so a plain HTML fetch returns an empty shell). If an official or public JSON/feed exists, use it. Throttle and identify the crawler.
+2. Otherwise a **headless-browser crawler** (rate-limited, cached, run by Inngest) fetching the search listing pages for the configured period.
+3. Always keep the **manual fallback** from the legacy tool: admin uploads/pastes the listing HTML or JSON, parsed by the same pipeline.
+4. If the owner or a university gives permission, use any feed they offer.
+
+**Link health:** a nightly job re-checks that each open edition's code still appears in the portal search; failures create review items and hide the "Add" button until resolved.
+
+### 2.3a Scholarships
+
+Scholarships follow the same stable-identity-plus-cycle model as programmes: `scholarship` (the scheme) → `scholarship_edition` (per cycle: amounts, deadlines, rules, source) → `scholarship_program_link` (which **programme editions** it covers, with the source of that link). Student-criteria eligibility (nationality, level, GPA, etc.) is typed on the edition and evaluated by the matching engine; the **programme link** is what the admin maintains.
+
+**SI scholarships (yearly PDF of eligible programmes):**
+1. Admin uploads the PDF (or gives its URL) in *Scholarships → SI → New cycle*; the file is stored with its hash as the source.
+2. **Extraction** parses the table(s) deterministically first (PDF table/text extraction), with AI (`scholarship.extract`) only for layouts that the parser cannot read; output rows: university, programme name, programme code if present, credits, notes.
+3. **Matching to editions:** exact by programme code; otherwise by university + normalised programme name (+ credits) against the current cycle's editions; ambiguous rows go to the queue; rows with no match are listed as "in PDF, not in catalogue" (often a catalogue gap, so a to-do for ingestion).
+4. **Diff vs last year's list:** programmes added, removed, renamed; admin reviews; publish creates `scholarship_program_link` rows (and sets the edition's `si_eligible` flag with the PDF as source and page number).
+5. Programmes in the catalogue that were SI-eligible last year but are absent this year are flagged ("dropped from the list").
+
+**University and external scholarships (mostly on programme pages):**
+- The programme-page extraction (`ingest.extract`) also returns any scholarships it finds: name, funder, amount/coverage, eligibility text, deadline, URL, source quote. These become **draft scholarships** attached to that edition.
+- **Deduplication:** the same scheme appearing on many programme pages (a university-wide scholarship) merges into one `scholarship` linked to many editions; fuzzy name/URL match with admin confirmation.
+- **Admin tools:** create manually; link in bulk ("all master's programmes at University X", "all programmes in field Y", "all editions in the CSV"); set scope types `list | university | all | criteria`; copy to next cycle with fields marked *needs verification*; expiry when the deadline passes.
+- Every scholarship carries a source URL, quote, `last_verified`, and an owner; only reviewed and published scholarships are shown or used in matching.
+
+**Student-facing effect:** programme pages show "Scholarships you may be eligible for"; the **Funding (Pro) plan** unlocks details and the scholarship track in the plan; Free sees the honest count only.
+
+### 2.4 Ingestion sources (WS-D)
 Central portal search results (legacy flow: paste HTML / upload JSON stays as a **manual fallback**), per-university pages, programme pages (AI extraction with quotes), and CSV/JSON upload. All feed the same review queue. Each source has a health status and a run history.
 
 ## 3. Admin areas (screens)
@@ -143,6 +193,8 @@ Site settings (name, logos, legal documents, maintenance mode, feature flags), e
 | A3 | **Roll-forward:** from a published year's catalogue, produce next year's draft editions, ingest, diff, and publish in under one working day of admin effort for 500 programmes; 0 silent overwrites; every change visible in a diff; old edition still reachable and student plans keep their deadlines |
 | A4 | Code change handling: a programme whose code changed is matched to its previous identity (≥ 95% on the golden set), ambiguous ones go to a queue, old codes still resolve |
 | A11 | AI assistance in roll-forward: anomaly flags catch ≥ 95% of seeded bad changes (fee spike, earlier deadline, removed requirement) on a test set; **0 AI-only publishes**; `ingest.match` agrees with expert labels ≥ 95% on ambiguous pairs, and every `same`/`unsure` verdict carries its evidence; cost preview shown before a run and per-run cap enforced | 
+| A12 | Portal hand-off: for every open edition, the generated add-to-basket and search URLs match the portal's format; link-health job detects a removed/renamed code; redirect logs clicks, never puts personal data in the URL, and falls back to search when the code fails; period ids/codes come from the `admission_period` table only |
+| A13 | Scholarships: SI PDF → matched links with ≥ 98% of rows either matched or explicitly queued (none dropped); diff vs previous year shown; every programme link has a source; dedupe merges one scholarship across programmes; no scholarship published without review |
 | A5 | Catalogue freshness: dashboard shows stale editions; no published edition with unverified deadline fields within 30 days of its deadline |
 | A6 | User management: server-paginated list < 500 ms for 100k users; bulk export, segment message and advisor assignment work with dry-run |
 | A7 | Impersonation: time-boxed, banner, logged, blocked for owners and for payment actions |

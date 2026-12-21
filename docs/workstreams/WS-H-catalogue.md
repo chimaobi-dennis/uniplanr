@@ -8,6 +8,8 @@
 
 **Deliverables:** server-side search, filters and pagination over the real catalogue (field, city, tuition, duration, language, intake, deadline); programme detail with typed requirements, deadlines, tuition, documents, similar programmes, JSON-LD; university pages; "Ask Uniplanr about this programme" opening the chat with context; sitemap, canonical URLs, OG images; **301 map from every legacy URL** (`/pages/programs`, `/pages/program-details/programs?…`, `/blog/…`, `/forum/…`).
 
+**Also:** programme pages show the two official sources (university page, portal page), the current admission round, and "Add to my application" via the redirect; scholarships section from `scholarship_program_link`.
+
 **Targets:** LCP < 2.5 s; Lighthouse SEO and a11y ≥ 95; pages statically generated or cached with revalidation on `program.changed`; the unknown-slug 404 (a legacy bug) handled; redirects tested against a URL list.
 
 **Starting point:** `/programs` and `/programs/[slug]` exist on sample data; replace the sample source with `catalog` calls.

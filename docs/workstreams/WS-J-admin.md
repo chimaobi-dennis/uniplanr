@@ -13,9 +13,10 @@
 2. Knowledge base editor and step-template editor with previews.
 3. Catalogue: universities, programmes and **editions**, typed requirements editor, ingestion dashboard and **review queue with field-level diff**, **roll-forward wizard** (with AI match suggestions, discontinued hints, diff summaries, anomaly flags and a pre-run cost preview, ADMIN_PLAN §2.1a), staleness board, duplicate merge, bulk actions and CSV/JSON import with dry run.
 4. Users and students: server-paginated list and filters, detail tabs, impersonation (logged, time-boxed), GDPR export/delete queue, bulk export and segment messaging; **advisor workspace** (assignment, review documents, notes into the plan).
+4b. **Scholarships**: SI cycle wizard (PDF upload → parsed rows → match/queue → diff → publish), manual create, bulk linking by university/field/CSV, dedupe, expiry; **Admission periods and portal link templates** editor with link-health status.
 5. Plans, coupons, payments and refunds; email/SMS console (templates, rules, queue, logs); blog/content; system pages (audit viewer, jobs, feature flags, settings).
 
-**Targets:** A1–A11 (ADMIN_PLAN §6), T5, E9; every admin route and server action calls `can()`; authority comes from the session only (never a user id in the URL or body); every write and sensitive read audited; e2e: ingest → review → publish → appears publicly, and roll-forward on a seeded catalogue.
+**Targets:** A1–A13 (ADMIN_PLAN §6), T5, E9; every admin route and server action calls `can()`; authority comes from the session only (never a user id in the URL or body); every write and sensitive read audited; e2e: ingest → review → publish → appears publicly, and roll-forward on a seeded catalogue.
 
 **Out of scope:** the underlying services (each module owns its own logic; WS-J only composes them), student-facing UI.
 
