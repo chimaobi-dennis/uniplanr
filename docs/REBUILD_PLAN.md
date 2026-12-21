@@ -164,8 +164,8 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | T11 | Plan ladder works: Free gets the complete admission plan and deadlines with no payment; Pro unlocks scholarship matching and a set number of AI documents; Premium adds a human advisor; entitlements enforced server-side and verified by tests for every gated tool and route | P0 |
 | T12 | Scholarship matching: every scholarship has typed eligibility rules, a source link and a deadline; on the golden set, 0 false "eligible" on hard constraints (nationality, level, programme list, deadline) | P0 |
 | T13 | Budget behaviour: when a user's AI budget is exhausted, chat degrades gracefully (no mid-answer cutoff, plan stays usable, upgrade offered once, not nagging) | P0 |
-| T15 | Reminders: every deadline and stalled-step reminder reaches the student on the channels their plan includes (Free: email + in-app; Pro/Premium: plus SMS) within 15 minutes of its scheduled time; no duplicate sends; SMS only to verified, opted-in numbers; STOP/opt-out honoured immediately; a changed deadline updates pending reminders | P0 |
 | T14 | Document writing from programme context: a student can open any required document from the plan, answer a short interview, and get a first draft in ≤ 5 minutes. Evals: **0 hallucinated programme facts** (every course/focus cited exists in the catalogue), **100% word/page-limit compliance**, **0 invented personal facts** (only student-provided facts or placeholders), limits per plan enforced | P0 |
+| T15 | Reminders: every deadline and stalled-step reminder reaches the student on the channels their plan includes (Free: email + in-app; Pro/Premium: plus SMS) within 15 minutes of its scheduled time; no duplicate sends; SMS only to verified, opted-in numbers; STOP/opt-out honoured immediately; a changed deadline updates pending reminders | P0 |
 
 ### Engineering targets
 
