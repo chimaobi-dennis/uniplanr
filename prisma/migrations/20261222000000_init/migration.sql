@@ -460,6 +460,11 @@ CREATE TABLE "program_edition" (
     "needs_verification" TEXT[],
     "cloned_from_id" UUID,
     "published_at" TIMESTAMPTZ,
+    "submitted_by" UUID,
+    "submitted_at" TIMESTAMPTZ,
+    "reviewed_by" UUID,
+    "reviewed_at" TIMESTAMPTZ,
+    "review_note" TEXT,
     "verified_at" TIMESTAMPTZ,
     "verified_by" UUID,
     "created_by" UUID,
@@ -826,6 +831,47 @@ CREATE TABLE "portal_click" (
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "portal_click_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "blog_post" (
+    "id" UUID NOT NULL,
+    "slug" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "excerpt" TEXT,
+    "body" TEXT NOT NULL,
+    "cover_image" TEXT,
+    "categories" TEXT[],
+    "tags" TEXT[],
+    "seo" JSONB,
+    "status" TEXT NOT NULL DEFAULT 'draft',
+    "publish_at" TIMESTAMPTZ,
+    "published_at" TIMESTAMPTZ,
+    "author_id" UUID,
+    "legacy_id" BIGINT,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT "blog_post_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "file_asset" (
+    "id" UUID NOT NULL,
+    "bucket" TEXT NOT NULL,
+    "storage_key" TEXT NOT NULL,
+    "filename" TEXT NOT NULL,
+    "mime_type" TEXT,
+    "size_bytes" INTEGER,
+    "content_hash" TEXT,
+    "owner_type" TEXT,
+    "owner_id" UUID,
+    "purpose" TEXT,
+    "uploaded_by" UUID,
+    "deleted_at" TIMESTAMPTZ,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "file_asset_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1904,6 +1950,21 @@ CREATE INDEX "portal_click_edition_id_created_at_idx" ON "portal_click"("edition
 
 -- CreateIndex
 CREATE INDEX "portal_click_user_id_idx" ON "portal_click"("user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "blog_post_slug_key" ON "blog_post"("slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "blog_post_legacy_id_key" ON "blog_post"("legacy_id");
+
+-- CreateIndex
+CREATE INDEX "blog_post_status_published_at_idx" ON "blog_post"("status", "published_at");
+
+-- CreateIndex
+CREATE INDEX "file_asset_owner_type_owner_id_idx" ON "file_asset"("owner_type", "owner_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "file_asset_bucket_storage_key_key" ON "file_asset"("bucket", "storage_key");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "knowledge_entry_slug_key" ON "knowledge_entry"("slug");

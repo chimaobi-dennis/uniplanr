@@ -837,6 +837,11 @@ model ProgramEdition {
   needsVerification           String[]                     @map("needs_verification") /// field names flagged after roll-forward clone
   clonedFromId                String?                      @map("cloned_from_id") @db.Uuid
   publishedAt                 DateTime?                    @map("published_at") @db.Timestamptz
+  submittedBy                 String?                      @map("submitted_by") @db.Uuid /// catalog_contributor maker-checker
+  submittedAt                 DateTime?                    @map("submitted_at") @db.Timestamptz
+  reviewedBy                  String?                      @map("reviewed_by") @db.Uuid
+  reviewedAt                  DateTime?                    @map("reviewed_at") @db.Timestamptz
+  reviewNote                  String?                      @map("review_note")
   verifiedAt                  DateTime?                    @map("verified_at") @db.Timestamptz
   verifiedBy                  String?                      @map("verified_by") @db.Uuid
   createdBy                   String?                      @map("created_by") @db.Uuid
@@ -1309,6 +1314,51 @@ model PortalClick {
   @@index([editionId, createdAt])
   @@index([userId])
   @@map("portal_click")
+}
+
+// ═════════════════════════ Content, files ═════════════════════════
+
+model BlogPost {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  slug        String    @unique
+  title       String
+  excerpt     String?
+  body        String
+  coverImage  String?   @map("cover_image")
+  categories  String[]
+  tags        String[]
+  seo         Json?
+  status      String    @default("draft") /// draft | published | archived
+  publishAt   DateTime? @map("publish_at") @db.Timestamptz /// scheduled publish
+  publishedAt DateTime? @map("published_at") @db.Timestamptz
+  authorId    String?   @map("author_id") @db.Uuid
+  legacyId    BigInt?   @unique @map("legacy_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, publishedAt])
+  @@map("blog_post")
+}
+
+/// Admin file manager: logos, covers, SI PDFs, blog images. Bytes live in storage buckets, not the web server disk.
+model FileAsset {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  bucket      String
+  storageKey  String    @map("storage_key")
+  filename    String
+  mimeType    String?   @map("mime_type")
+  sizeBytes   Int?      @map("size_bytes")
+  contentHash String?   @map("content_hash")
+  ownerType   String?   @map("owner_type") /// university | scholarship_edition | blog_post | ...
+  ownerId     String?   @map("owner_id") @db.Uuid
+  purpose     String? /// logo | cover | si_pdf | image | document
+  uploadedBy  String?   @map("uploaded_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([bucket, storageKey])
+  @@index([ownerType, ownerId])
+  @@map("file_asset")
 }
 
 // ═════════════════════════ Knowledge, chat ═════════════════════════

@@ -4,7 +4,7 @@ Owner: WS-A. Postgres on Supabase, Prisma 7 (`prisma-client` generator, `@prisma
 
 | Path | What |
 |---|---|
-| `prisma/schema.prisma` | App schema v2 (88 models). Generated client: `src/generated/prisma` (git-ignored; `npm install` runs `prisma generate`). |
+| `prisma/schema.prisma` | App schema v2 (90 models). Generated client: `src/generated/prisma` (git-ignored; `npm install` runs `prisma generate`). |
 | `prisma/legacy/schema.prisma` | Read-only mirror of the old MySQL schema (73 models, INFERRED columns marked). Used only by `scripts/etl`. Output `src/generated/legacy`. Generate: `npx prisma generate --schema prisma/legacy/schema.prisma`. App code must never import it. |
 | `prisma/migrations/20261222000000_init` | `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` (no database needed). |
 | `prisma/migrations/20261222000100_constraints` | Hand-written: partial unique indexes, CHECKs, append-only triggers, GIN/FTS, RLS on. |
@@ -32,7 +32,7 @@ Both migrations and the seed were applied and re-run on a real Postgres engine (
 - **Notifications:** `notification`, `reminder` (UNIQUE user+rule+period), `notification_delivery`, `notification_preference`, `email_template`, `email_rule`.
 - **Billing:** `entitlement_grant`, `coupon_redemption`, `plan`, `plan_price`, `subscription`, `usage_record`, `document_slot_ledger` (append-only), `coupon`, `payment_order`, `payment_event` (UNIQUE provider+event id), `payment_provider_config` (encrypted blob + key id).
 - **Advisors:** `advisor_assignment`, `thread`, `thread_message`, `portal_access` (encrypted vault).
-- **System:** `audit_log` (append-only), `setting`.
+- **System and content:** `audit_log` (append-only), `setting`, `blog_post`, `file_asset`.
 - **AI:** `ai_provider`, `ai_model`, `ai_route`, `ai_route_version`, `ai_usage`, `ai_test_report`, `ai_settings`, `ai_debug_sample`.
 - **Ingestion:** `ingestion_job`, `ingestion_review_item`.
 - **ETL bookkeeping:** `etl_run`, `etl_id_map`, `etl_quarantine`.
