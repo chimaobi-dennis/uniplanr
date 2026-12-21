@@ -32,11 +32,27 @@ These workstreams need nothing from each other to start. They either produce pur
 7. **Definition of done:** `npm run typecheck`, `npm run lint` and `npm test` pass in your worktree; your code has unit tests; modules expose a public `index.ts` and an in-memory/fake implementation; no module imports another module's internals (only its `index.ts`).
 8. Final message: what is done, what is not, the commands you ran with results, and your asks.
 
+## Wave 1b agents (started once contracts v1 existed)
+
+They build against the **fakes and contracts** of wave 1a (merge `ws-0/foundations`, and read peers' branches with `git show`), then swap to real modules at integration. Same common rules and communication protocol.
+
+| Agent (title prefix) | Branch | Owns |
+|---|---|---|
+| **WS-B** accounts | `ws-b/accounts` | `src/modules/accounts/**`, `src/app/(auth)/**`, `src/proxy.ts` (or the current Next convention) |
+| **WS-G** chat | `ws-g/chat` | `src/modules/chat/**`, `src/app/(chat)/**`, `src/app/api/chat/**`, `evals/chat/**` |
+| **WS-H** catalogue pages | `ws-h/catalogue` | `src/app/(catalog)/**` (programmes, universities, study destinations, sitemap, redirects map) |
+| **WS-I** student workspace | `ws-i/student` | `src/app/(student)/**` **except** `documents/**` (owned by WS-M), `src/app/go/**` (portal hand-off redirect) |
+| **WS-J1** admin core | `ws-j1/admin-core` | `src/modules/admin/**` (RBAC `can()`, audit writer), `src/app/(admin)/layout.tsx`, `(admin)/dashboard|users|advisors|plans|payments|email|ai|system/**` |
+| **WS-J2** admin catalogue and content | `ws-j2/admin-catalogue` | `src/app/(admin)/catalog|ingestion|scholarships|steps|knowledge|universities|content/**` |
+| **WS-M** documents and writing | `ws-m/documents` | `src/modules/documents/**`, `src/app/(student)/documents/**`, `evals/documents/**` |
+
+Dependencies to talk about: WS-G ↔ WS-N/E/F/L/M (tools); WS-H, WS-I ↔ WS-C components and WS-E/F/L data; WS-J1 ↔ WS-B (roles, 2FA), WS-N (AI console), WS-L (plans, provider settings), WS-K (email console); WS-J2 ↔ WS-D (review queue), WS-F (step builder), WS-E, WS-A; WS-M ↔ WS-N (doc tasks), WS-L (document slots), WS-D (document requirements), WS-F (document steps).
+
 ## Communication protocol (agents talk to each other)
 
 **One goal:** a student opens the link, chats with Uniplanr, and gets a correct, dated, personal plan (REBUILD_PLAN north star, T1–T21). Every agent builds one part of that chain and must make its part fit the neighbours'.
 
-**Roster.** Sessions are listed by title; find peers with `ListAgents` by the title prefix and address them with `SendMessage` using the name exactly as the listing shows it (append its ` [ref]` only if asked): `WS-0` (lead and contracts owner) · `WS-C` design · `WS-A` schema · `WS-N` AI gateway · `WS-Q` test harness · `WS-E` matching · `WS-F` guides and knowledge · `WS-D` ingestion · `WS-K` notifications · `WS-L` billing · the main session titled "Uniplanr TypeScript migration plan (fork)" (integrator and arbiter). Peers may start a few minutes apart; if one is not listed yet, message again later.
+**Roster.** Sessions are listed by title; find peers with `ListAgents` by the title prefix and address them with `SendMessage` using the name exactly as the listing shows it (append its ` [ref]` only if asked): `WS-0` (lead and contracts owner) · `WS-C` design · `WS-A` schema · `WS-N` AI gateway · `WS-Q` test harness · `WS-E` matching · `WS-F` guides and knowledge · `WS-D` ingestion · `WS-K` notifications · `WS-L` billing · `WS-B` accounts · `WS-G` chat · `WS-H` catalogue pages · `WS-I` student workspace · `WS-J1` admin core · `WS-J2` admin catalogue/content · `WS-M` documents · the main session titled "Uniplanr TypeScript migration plan (fork)" (integrator and arbiter). Peers may start a few minutes apart; if one is not listed yet, message again later.
 
 **Message format** (short, at most 8 lines, no file dumps; say where to look instead):
 `[ANNOUNCE]` I published or changed a public interface: module, file, branch, commit, what changed, who is affected ·
