@@ -9,6 +9,8 @@ import { DocumentRequirementSchema } from "./document-context";
 export const UniversitySchema = z.object({
   id: IdSchema,
   name: z.string(),
+  /** Public URL slug (/universities/[slug]); unique. Required before publishing. */
+  slug: z.string().optional(),
   /** Prefix of portal programme codes (LEGACY_PARITY M3). */
   universityCode: z.string().optional(),
   country: CountryCodeSchema,
@@ -208,5 +210,11 @@ export const ProgramSearchFiltersSchema = z.object({
   academicYear: z.number().int().optional(),
   status: z.array(z.enum(["expected", "open", "closed", "archived"])).optional(),
   currency: CurrencyCodeSchema.optional(),
+  city: z.string().optional(),
+  /** Total tuition ceiling in minor units of `currency` (requires currency). */
+  tuitionMaxMinor: z.number().int().nonnegative().optional(),
+  durationMaxMonths: z.number().int().positive().optional(),
+  deadlineWithinDays: z.number().int().positive().optional(),
+  hasScholarship: z.boolean().optional(),
 });
 export type ProgramSearchFilters = z.infer<typeof ProgramSearchFiltersSchema>;
