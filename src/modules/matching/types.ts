@@ -108,13 +108,13 @@ export type Severity = "mandatory" | "recommended" | "info";
 export type Verdict = "eligible" | "likely" | "unclear" | "not_eligible";
 
 export type CriterionKey =
-  | "degree_level" | "field" | "grade" | "language" | "work_experience" | "deadline" | "budget" | "documents"
+  | "degree_level" | "nationality" | "field" | "grade" | "language" | "work_experience" | "deadline" | "budget" | "documents"
   | `prerequisite:${string}` | `requirement_unknown:${string}`;
 
 export type ReasonCode =
   | "ok" | "ok_exempt" | "ok_not_required"
   | "profile_missing" | "requirement_unknown"
-  | "below_minimum" | "level_too_low" | "degree_in_progress" | "field_not_accepted" | "field_related_only"
+  | "below_minimum" | "level_too_low" | "degree_in_progress" | "field_not_accepted" | "nationality_not_eligible" | "field_related_only"
   | "test_below_minimum" | "test_expired" | "no_test" | "test_planned" | "can_obtain_before_deadline" | "too_late_to_obtain"
   | "conversion_unverified" | "scale_mismatch_unverified"
   | "deadline_passed" | "edition_not_open" | "over_budget" | "missing_documents";
