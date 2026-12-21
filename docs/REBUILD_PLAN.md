@@ -25,7 +25,7 @@ Uniplanr **does not submit applications**. Students apply on the official portal
 
 Legacy features and their fate:
 
-- **Keep and improve:** programme catalogue, matching, application guides and steps, documents (+AI writing), notifications/email, premium advisor plan, admin scraping/enrichment, chatbot (UniAI).
+- **Keep and improve:** programme catalogue, matching, application guides and steps, documents (+AI writing), notifications/email, the Premium plan (human advisor), admin scraping/enrichment, chatbot (UniAI).
 - **Rebuild as the centre of gravity:** chat becomes the primary interface, not a side widget.
 - **Defer (post-launch):** forum, blog, promotion tasks/coupons, visitor analytics tables (use PostHog), multi-country catalogue.
 - **Do not port:** the legacy `applications.application_login` / `application_password` fields. The new app never stores students' credentials for third-party portals.
@@ -48,7 +48,7 @@ src/
     chat/               # agent orchestrator, tools, memory, streaming, evals
     documents/          # uploads, versions, AI drafting (SOP/CV), sharing
     notifications/      # email (Brevo), in-app, reminders
-    billing/            # Stripe, premium advisor plan, credits
+    billing/            # Stripe, plans (Free/Pro/Premium), entitlements, credits, advisor
     knowledge/          # Sweden admissions knowledge base with sources + last_verified
     admin/              # admin-only services (users, analytics, settings)
   app/                  # routes: composition only, no business logic
@@ -75,7 +75,7 @@ Legacy matching was keyword scoring plus an LLM re-rank. For a product where a w
 
 The agent is a tool-calling loop with a strict system prompt (tone and phrase rules from the legacy guide). Tools, all defined in `contracts/chat-tools.ts`:
 
-`updateProfile` · `getProfile` · `searchPrograms` · `matchPrograms` · `getProgram` · `comparePrograms` · `createGuide` · `getGuide` · `completeStep` · `explainStep` · `getDeadlines` · `searchKnowledge` · `findScholarships` (teaser or full by entitlement) · `requestHumanAdvisor` · `draftDocument` (metered)
+`updateProfile` · `getProfile` · `searchPrograms` · `matchPrograms` · `getProgram` · `comparePrograms` · `createGuide` · `getGuide` · `completeStep` · `explainStep` · `getDeadlines` · `searchKnowledge` · `findScholarships` (teaser or full by entitlement) · `requestHumanAdvisor` · `startDocument` / `draftDocument` (from programme context, metered by plan)
 
 Every tool receives the caller's `Entitlements` (from `contracts/billing`) and returns an `upgrade` hint instead of data when a feature is not included. The model never decides access.
 
@@ -88,34 +88,51 @@ Tool results render as **rich UI inside the chat** (match cards, step cards, dea
 3. **Matching.** Eligible programmes first, then "close" ones with what is missing (for example a language score). Each card shows tuition, deadlines, fit reasons and unverified items.
 4. **Pick programmes** (up to the portal's limit) → **create plan.**
 5. **Plan (the Application Guide).** Ordered steps in four tracks: Admission, Scholarships, Visa/Residence permit, Pre-arrival. Each step has: why it matters, exact actions, link to the official page, required documents, due date computed from the programme's deadline, "mark done", and "ask Uniplanr about this step".
-6. **Stay on track.** Dashboard, reminders by email/in-app, document checklists, re-planning when a deadline or requirement changes.
-7. **Funding (paid).** Scholarship matching and a scholarship track with its own steps, documents and deadlines.
-8. **Advisor (premium).** A human advisor works alongside the student: document review, strategy, notes written into the plan.
+6. **Write documents from the programme (see §4.2).** The programme's required documents (for example SOP, CV) appear in the plan; the student taps "Write with Uniplanr" and the writing space opens with the programme's context already loaded.
+7. **Stay on track.** Dashboard, reminders by email/in-app, document checklists, re-planning when a deadline or requirement changes.
+8. **Pro (paid).** Scholarship matching and a scholarship track, plus a number of AI-written documents.
+9. **Premium.** A human advisor works alongside the student: document review, strategy, notes written into the plan.
 
 ### 4.1 Plans and pricing model
 
-AI costs real money per conversation and human advisors cost time, so the product is a **ladder**: the whole admission process is free and self-service; students pay when they want **funding help** and again when they want **a human by their side**.
+AI costs real money per conversation and human advisors cost time, so the product is a **ladder** of three plans: the whole admission process is free and self-service; students pay for **funding help and AI document writing (Pro)** and again for **a human by their side (Premium)**.
 
-| | **Free: Self-guided** | **Funding** (paid) | **Advisor** (premium) |
+| | **Free** | **Pro** (paid) | **Premium** (paid) |
 |---|---|---|---|
 | Chat with Uniplanr | Fair-use monthly AI budget | Larger budget, best model | Largest budget, priority |
 | Profile + programme eligibility matching | Full (deterministic, near-zero cost) | Full | Full |
 | **Admission plan:** every step, portal links, document checklist, deadlines, reminders | **Full, always free** | Full | Full |
 | Visa/residence permit and pre-arrival tracks | Free (mostly curated content) *(owner to confirm)* | Free | Free |
 | Scholarship matching + scholarship track | Teaser only ("N scholarships may fit you", no details) | **Full** | Full |
-| AI document drafting (SOP, CV, scholarship essays) | Templates and guidance free; small starter allowance of AI drafts | More draft credits | Most credits + human review |
-| Human advisor (assigned, reviews, strategy, notes in plan) | No | No | **Yes** |
+| **AI document writing** (SOP, CV, motivation letters, scholarship essays) from programme context | Templates, examples and guidance free; **1 starter document** so they can feel the value *(owner to confirm)* | **A set number of documents per plan period (N, config)**, each with a revision allowance | Higher or fair-use-unlimited documents, plus human review |
+| Human advisor (assigned; document review, strategy sessions, notes in the plan) | No | No | **Yes** |
 
 Principles (apply to design, copy and code):
 
-1. **Never gate the admission process.** A student with no money can still complete a correct application.
-2. **Charge where marginal cost is high:** scholarship matching (extra data plus per-student LLM work) and human time.
-3. **No surprise cutoffs.** Usage is visible. When the AI budget runs out, chat degrades gracefully to knowledge-base and template answers, keeps the plan fully usable, and offers an upgrade at a natural moment. It never stops mid-answer and never hides the plan.
+1. **Never gate the admission process.** A student with no money can still complete a correct application, using templates and the checklist.
+2. **Charge where marginal cost is high:** scholarship matching, AI document writing, and human time.
+3. **No surprise cutoffs.** Usage is visible (documents left, AI budget). When the AI budget runs out, chat degrades gracefully to knowledge-base and template answers, keeps the plan fully usable, and offers an upgrade at a natural moment. It never stops mid-answer and never hides the plan or a student's existing documents.
 4. **Teasers are honest.** The scholarship count is real; details unlock on payment.
 5. **We charge for Uniplanr services only.** Never described as a university application fee (legacy rule).
 6. **Enforced on the server.** A single `getEntitlements(user)` answer is checked inside the chat tool layer and the services; the UI only reflects it.
-7. **Pricing is data, not code.** Plans, prices, credits and budgets live in Stripe products and a config table, changeable without a deploy. Support both **monthly** and a **season pass** (one payment covering an application cycle), since students apply in a short window. Allow regional price tiers for students in lower-income countries.
-8. **Cost control by design, so the free tier is sustainable:** deterministic eligibility (no LLM), curated step templates instead of generated text, cached match explanations and knowledge lookups, small model for extraction/classification and routine Q&A, larger model only where quality matters, per-conversation and per-user monthly token budgets, and a cost dashboard per plan.
+7. **Pricing is data, not code.** Plans, prices, document counts, revision allowances and AI budgets live in Stripe products and a config table, changeable without a deploy. Support **monthly** and a **season pass** (one payment covering an application cycle), since students apply in a short window. Allow regional price tiers.
+8. **Cost control by design, so the free tier is sustainable:** deterministic eligibility (no LLM), curated step templates, cached match explanations and knowledge lookups, small model for extraction/classification and routine Q&A, larger model only where quality matters, per-conversation and monthly per-user budgets, and a cost dashboard per plan.
+
+### 4.2 Document writing from programme context
+
+The flagship use of AI after matching. A student never starts from a blank page or pastes the programme in by hand: the programme **is** the prompt context.
+
+**Unit of count:** one **document** = one deliverable for one programme (for example "SOP for Programme X"). Adapting an existing SOP to another programme is a new document slot (cheaper in AI budget because it reuses the student's earlier answers). Each document has a revision allowance. Plans count documents; students never see tokens.
+
+**Flow**
+1. In the plan, each programme's **required documents** are listed (typed from the programme's requirements: type, required or optional, word or page limit, format, instructions, source link). Tapping **"Write with Uniplanr"** (or asking in the chat, "help me write my SOP for X") creates a `DocumentProject(programme, type)` and opens the writing space.
+2. **Context pack** assembled automatically (see `contracts/document-context`): the programme (what it is about, structure, career outcomes, selection criteria, the university's own guidance on the document, limits and format), the student's profile (degree, grades, experience, goals), **why this programme matched** (fit reasons from the matching engine), the matched scholarship if relevant, curated knowledge entries on what Swedish universities look for in this document type, and the student's other documents for consistency (their CV when writing the SOP, and the reverse).
+3. **Interview before drafting.** The agent asks 3–6 targeted questions to gather the student's real stories and reasons (motivation, relevant projects, why Sweden, why this programme, goals). It does not invent experience.
+4. **Outline → draft → revise.** The student edits in a side-by-side editor with version history, "improve this paragraph", tone and length controls, and a **limit meter** (words/pages vs the programme's rule). Unknowns appear as visible placeholders (for example "[add your thesis result]"), never as made-up facts.
+5. **Check:** programme facts cited in the draft (course names, focus areas) are verified against the catalogue; a checklist compares the draft to the programme's selection criteria and limits.
+6. **Finish:** export as PDF/DOCX, mark the checklist item "ready". The student **uploads it to the university portal themselves**; Uniplanr does not submit.
+
+**Integrity rules:** drafts are the student's starting point and must be edited by them; the UI says so. Where a university's guidance restricts AI assistance for a document, the programme's record carries that rule and the writing space shows it before the student starts. No fabricated achievements, grades or references; no content copied from other students' documents; documents are private to the student unless explicitly shared with their advisor.
 
 ## 5. Data strategy
 
@@ -139,12 +156,13 @@ Each target is measurable and owned. The project ships when all **P0** targets a
 | T5 | Admin can ingest a university's programme list, review AI-extracted fields side by side with the source, and publish; extraction field accuracy ≥ 95% on the labelled sample | P0 |
 | T6 | Account claim: anonymous work survives signup and login on another device | P0 |
 | T7 | Reminders: deadline and stalled-step notifications by email and in-app, respecting preferences | P1 |
-| T8 | Documents: upload, version, and AI-draft an SOP/CV with the student's profile as context | P1 |
+| T8 | Documents: upload, version, share with an advisor, export; checklist per programme tied to the plan (AI writing itself is T14) | P1 |
 | T9 | Premium: Stripe checkout, advisor assignment, advisor notes shown in the plan | P1 |
 | T10 | Legacy data migrated: users (password hashes still valid), programmes, universities, applications → guides | P1 |
-| T11 | Plan ladder works: Free gets the complete admission plan and deadlines with no payment; Funding unlocks scholarship matching; Advisor adds a human; entitlements enforced server-side and verified by tests for every gated tool and route | P0 |
+| T11 | Plan ladder works: Free gets the complete admission plan and deadlines with no payment; Pro unlocks scholarship matching and a set number of AI documents; Premium adds a human advisor; entitlements enforced server-side and verified by tests for every gated tool and route | P0 |
 | T12 | Scholarship matching: every scholarship has typed eligibility rules, a source link and a deadline; on the golden set, 0 false "eligible" on hard constraints (nationality, level, programme list, deadline) | P0 |
 | T13 | Budget behaviour: when a user's AI budget is exhausted, chat degrades gracefully (no mid-answer cutoff, plan stays usable, upgrade offered once, not nagging) | P0 |
+| T14 | Document writing from programme context: a student can open any required document from the plan, answer a short interview, and get a first draft in ≤ 5 minutes. Evals: **0 hallucinated programme facts** (every course/focus cited exists in the catalogue), **100% word/page-limit compliance**, **0 invented personal facts** (only student-provided facts or placeholders), limits per plan enforced | P0 |
 
 ### Engineering targets
 
@@ -233,7 +251,7 @@ Timeline assumes several agents in parallel plus the owner reviewing PRs; the ow
 
 1. **Auth providers:** email+password and Google only, or also magic link? (Recommended: add magic link for students.)
 2. **LLM provider and models:** default to one provider behind the AI SDK with model IDs in config; confirm choice and budget. Pin current model IDs from the provider's docs at implementation time.
-3. **Pricing:** names and prices for Funding and Advisor; monthly vs season pass (recommended: offer both); regional price tiers; whether visa/pre-arrival stays free (recommended: yes); size of the free AI allowance (decide after a cost pilot); is the Advisor plan a package of N sessions or time-boxed per cycle; refund policy; Remita still needed alongside Stripe?
+3. **Pricing:** prices for Pro and Premium; how many documents Pro includes per period and how many revisions each (and whether Premium is unlimited or has a fair-use cap); whether Free includes one starter document; monthly vs season pass (recommended: offer both); regional price tiers; whether visa/pre-arrival stays free (recommended: yes); size of the free AI allowance (decide after a cost pilot); is Premium a package of N sessions or time-boxed per cycle; refund policy; Remita still needed alongside Stripe?
 3b. **Scholarship coverage for launch:** which sources first (for example the Swedish Institute scholarships, university scholarships, external funders)? Scholarship data needs a source and an owner like programmes do.
 4. **Programme scope for launch:** Swedish master's only (recommended) or add other levels/countries later.
 5. **Production access:** schema-only dump, a data export, and the legacy `.env` rotation status.
