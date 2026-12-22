@@ -230,6 +230,14 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       const s = (await api.getSession()) ?? (await api.startAnonymousSession());
       return { userId: null, anonymousId: s.anonymousId, roles: [] };
     },
+    async peekActor() {
+      const e = await e2eSession();
+      if (e) return { userId: e.session.userId, anonymousId: null, roles: e.session.roles };
+      const c = await current();
+      if (c) return { userId: c.user.id, anonymousId: null, roles: c.user.roles, ...(c.rec.impersonatorId ? { impersonatedBy: c.rec.impersonatorId } : {}) };
+      const g = await currentGuest();
+      return g ? { userId: null, anonymousId: g.id, roles: [] } : null;
+    },
     async getAccessSubject() {
       const e = await e2eSession();
       if (e) return e.subject;

@@ -1,3 +1,4 @@
+import { globalSingleton } from "../_shared/singleton";
 import type { AccountsApi } from "./api";
 import { createNextContext } from "./next-context";
 import { createMemoryStore } from "./memory-store";
@@ -9,14 +10,16 @@ import type { Mailer, SmsSender } from "./types";
 
 // TODO(WS-A merge): replace with createPrismaStore() against app_user/session/verification_token/guest_session/consent_log/phone_number/user_role.
 // TODO(WS-K merge): replace the mailer/sms with notifications adapters (templates: verify_email, password_reset, invite, magic_link, email_change, account_exists, account_deleted).
-let store: AccountsStore | undefined;
-export const realStore = (): AccountsStore => (store ??= createMemoryStore());
-const limiter = createMemoryRateLimiter();
-const registry = createRegistry(); // survives across per-request service instances
-export const mailers: { mailer: Mailer; sms: SmsSender } = { mailer: createFakeMailer(), sms: createFakeSms() };
+// In-memory state lives behind globalSingleton: Next dev can load this module once per bundle (see _shared/singleton.ts).
+type Shared = { store?: AccountsStore; limiter: ReturnType<typeof createMemoryRateLimiter>; registry: ReturnType<typeof createRegistry>; mailers: { mailer: Mailer; sms: SmsSender } };
+const shared = (): Shared =>
+  globalSingleton<Shared>("accounts.shared", () => ({ limiter: createMemoryRateLimiter(), registry: createRegistry(), mailers: { mailer: createFakeMailer(), sms: createFakeSms() } }));
+export const realStore = (): AccountsStore => (shared().store ??= createMemoryStore());
+export const getMailers = (): Shared["mailers"] => shared().mailers;
 
 export function createAccountsReal(): AccountsApi {
-  store ??= createMemoryStore();
+  const { limiter, registry, mailers } = shared();
+  const store = realStore();
   const secret = process.env.TURNSTILE_SECRET_KEY;
   // Per-request: cookies come from the current Next request.
   return createAccountsService({ store, ctx: createNextContext(), ...mailers, bot: secret ? createTurnstileBotCheck(secret) : allowAllBotCheck, limiter, registry });
