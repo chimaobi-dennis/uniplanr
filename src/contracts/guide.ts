@@ -5,6 +5,11 @@ import { DocumentTypeKeySchema } from "./document-context";
 // ───────────────────────── Conditions ─────────────────────────
 /** Facts are dotted keys resolved from profile/plan/context, e.g. "profile.nationality", "plan.tier", "program.requires.portfolio", "step.<key>.answer.<field>". */
 export const FactKeySchema = z.string().min(1);
+/** Fact keys the resolver supports in Conditions (extend via RFC). */
+export const KnownFactKeys = [
+  "profile.nationality", "profile.requiresResidencePermit", "profile.tuitionCategory", "profile.languageTest", "profile.degreeLevel",
+  "plan.tier", "hasAcceptedOffer", "edition.separateUniversityApplication", "program.requires.<documentType>", "step.<key>.answer.<field>",
+] as const;
 export type ConditionOp = "eq" | "neq" | "in" | "nin" | "gt" | "gte" | "lt" | "lte" | "exists" | "missing";
 export type Condition =
   | { all: Condition[] }
@@ -100,7 +105,8 @@ export const DocumentChecklistBlockSchema = z.object({
 });
 export const ProgrammePickerBlockSchema = z.object({
   ...blockBase, type: z.literal("programmePicker"),
-  maxProgrammes: z.number().int().positive(), ranking: z.boolean().default(true), lockAfterDeadline: z.boolean().default(true),
+  /** Falls back to the destination/portal limit when absent. */
+  maxProgrammes: z.number().int().positive().optional(), ranking: z.boolean().default(true), lockAfterDeadline: z.boolean().default(true),
 });
 export const NotesBlockSchema = z.object({
   ...blockBase, type: z.literal("notes"), authorRole: z.enum(["advisor", "admin"]), body: z.string().default(""),
@@ -165,7 +171,7 @@ export const GatingSchema = z.object({
 
 export const TemplateStatusSchema = ReviewStatusSchema;
 export const StepTypeSchema = z.enum([
-  "registration", "program", "document", "payment", "admission", "information", "form", "verification", "appointment", "research",
+  "registration", "program", "document", "payment", "admission", "information", "form", "verification", "appointment", "research", "decision",
 ]);
 export type StepType = z.infer<typeof StepTypeSchema>;
 

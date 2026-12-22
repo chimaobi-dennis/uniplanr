@@ -13,7 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm test && SKIP_ENV_VALIDATION=1 npm run build",
+    "check": "npm run typecheck && npm run lint && npm test && SKIP_ENV_VALIDATION=1 MODULE_ALL=fake npm run build",
     "prisma:generate:legacy": "prisma generate --schema prisma/legacy/schema.prisma",
     "db:seed": "tsx prisma/seed.ts",
     "etl": "tsx scripts/etl/cli.ts"
@@ -23,6 +23,7 @@
     "@prisma/client": "^7.10.1",
     "@t3-oss/env-nextjs": "^0.13.11",
     "dotenv": "^18.0.8",
+    "inngest": "^4.28.1",
     "lucide-react": "^1.70.0",
     "next": "16.4.2",
     "pg": "^8.23.1",
