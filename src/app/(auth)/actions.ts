@@ -1,14 +1,16 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { AppError } from "@/contracts";
 import { getAccounts } from "@/modules/accounts";
 import { safeNext } from "./safe-next";
 
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
 const bot = (f: FormData) => str(f, "cf-turnstile-response") || undefined;
 const back = (path: string, msg: string, extra = ""): never => redirect(`${path}?error=${encodeURIComponent(msg)}${extra}`);
-const msgOf = (e: unknown) => (e instanceof AppError ? e.message : "Something went wrong. Please try again.");
+/** Duck-typed: in dev the AppError class can be loaded twice across Next layers, so `instanceof` is unreliable. */
+const isAppError = (e: unknown): e is { name: "AppError"; code: string; message: string } =>
+  typeof e === "object" && e !== null && (e as { name?: unknown }).name === "AppError" && typeof (e as { code?: unknown }).code === "string";
+const msgOf = (e: unknown) => (isAppError(e) ? e.message : "Something went wrong. Please try again.");
 
 async function dest(r: { status: string }, next: string): Promise<string> {
   if (r.status === "two_factor_required") return `/2fa?next=${encodeURIComponent(next)}`;
@@ -48,8 +50,8 @@ export async function logoutAction() {
 
 export async function forgotPasswordAction(f: FormData) {
   try { await getAccounts().requestPasswordReset(str(f, "email"), bot(f)); } catch (e) {
-    if (e instanceof AppError && e.code !== "validation_failed" && e.code !== "rate_limited") throw e;
-    if (e instanceof AppError) return back("/forgot-password", msgOf(e));
+    if (isAppError(e) && e.code !== "validation_failed" && e.code !== "rate_limited") throw e;
+    if (isAppError(e)) return back("/forgot-password", msgOf(e));
   }
   redirect("/forgot-password?sent=1"); // same response whether or not the address exists
 }
@@ -86,7 +88,7 @@ export async function twoFactorAction(f: FormData) {
 
 export async function magicLinkRequestAction(f: FormData) {
   try { await getAccounts().requestMagicLink(str(f, "email"), bot(f)); } catch (e) {
-    if (e instanceof AppError) return back("/login", msgOf(e));
+    if (isAppError(e)) return back("/login", msgOf(e));
     throw e;
   }
   redirect("/login?magic=1");
