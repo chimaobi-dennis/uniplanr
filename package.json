@@ -19,7 +19,8 @@
     "check": "npm run typecheck && npm run lint && npm test && SKIP_ENV_VALIDATION=1 npm run build",
     "prisma:generate:legacy": "prisma generate --schema prisma/legacy/schema.prisma",
     "db:seed": "tsx prisma/seed.ts",
-    "etl": "tsx scripts/etl/cli.ts"
+    "etl": "tsx scripts/etl/cli.ts",
+    "e2e:strict": "E2E_STRICT=1 playwright test"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
