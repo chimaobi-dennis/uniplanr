@@ -95,6 +95,14 @@ export class OrderService {
     this.newId = d.id ?? (() => `ord_${Date.now().toString(36)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 7)}`);
   }
 
+  /** Is there at least one enabled, configured provider that can charge in the currency of this country's price tier? */
+  async canCheckout(country: string | null | undefined): Promise<boolean> {
+    const cat = await this.d.catalog.get();
+    const tier = resolveTier(cat.tiers, country ?? "");
+    const route = await routeProviders(this.d.configStore, await this.d.adapters(), { country: country ?? "", currency: tier.currency });
+    return route.length > 0;
+  }
+
   /** Price from the regional tier (data), coupon applied, then provider routing with fallback. */
   async createCheckout(req: CheckoutRequest): Promise<{ order: PaymentOrder; redirectUrl: string }> {
     if (!(await this.d.terms.hasAcceptedCurrent(req.userId))) throw new PaymentTermsError();

@@ -14,6 +14,12 @@ export interface BillingApi {
   recordUsage(record: Omit<UsageRecord, "id"> & { id?: string }): Promise<void>;
   /** Atomic and idempotent: a slot is consumed on first draft of a target+type, not on opening the editor. */
   consumeDocumentSlot(input: ConsumeDocumentSlotInput): Promise<DocumentSlotResult>;
-  listPlans(): Promise<Plan[]>;
+  /** With a country (or null for none), only the prices of the one tier that visitor pays in; with no argument, every tier. */
+  listPlans(country?: string | null): Promise<Plan[]>;
+  /** The current terms and whether this user has accepted them. Payment is refused until they have. */
+  termsStatus(userId: string): Promise<{ version: string; title: string; sections: { heading: string; body: string }[]; accepted: boolean }>;
+  acceptTerms(userId: string, context: string): Promise<void>;
+  /** Whether any payment provider can take a payment for this country. When false, checkout is not offered. */
+  paymentsAvailable(country?: string | null): Promise<boolean>;
   createCheckout(userId: string, plan: Exclude<PlanKey, "free">, period: "monthly" | "season_pass", country?: string): Promise<CheckoutSession>;
 }

@@ -1,6 +1,8 @@
 import type { PlanKey, UsageRecord } from "@/contracts";
 import type { BillingApi } from "./api";
 import { fixtureEntitlements, fixturePlans } from "./fixtures";
+import { PaymentTermsError } from "./payments/orders";
+import { CURRENT_TERMS_VERSION, TERMS_VERSIONS } from "./terms";
 
 /** Simulates each plan; `setPlan(userId, plan)` switches a user. Tracks usage and document slots in memory. */
 export function createBillingFake(defaultPlan: PlanKey = "free") {
@@ -8,6 +10,7 @@ export function createBillingFake(defaultPlan: PlanKey = "free") {
   const usage: UsageRecord[] = [];
   const slots = new Map<string, Set<string>>();
   const used = (u: string) => usage.filter((r) => r.userId === u && r.kind === "llm").reduce((a, r) => a + r.costMicroUsd, 0);
+  const accepted = new Set<string>();
   const planOf = (u: string) => plans.get(u) ?? defaultPlan;
 
   const api: BillingApi & { setPlan(userId: string, plan: PlanKey): void; usage: UsageRecord[] } = {
@@ -41,7 +44,14 @@ export function createBillingFake(defaultPlan: PlanKey = "free") {
       return { ok: true, alreadyConsumed: false, remaining: e.documents.remaining === null ? null : e.documents.remaining - 1 };
     },
     async listPlans() { return fixturePlans; },
+    async termsStatus(userId) {
+      const t = TERMS_VERSIONS.find((x) => x.version === CURRENT_TERMS_VERSION)!;
+      return { version: t.version, title: t.title, sections: t.sections, accepted: accepted.has(userId) };
+    },
+    async acceptTerms(userId) { accepted.add(userId); },
+    async paymentsAvailable() { return true; },
     async createCheckout(userId, plan, period) {
+      if (!accepted.has(userId)) throw new PaymentTermsError();
       return { orderId: `order_${userId}_${plan}_${period}`, provider: "stripe", redirectUrl: "https://example.test/checkout" };
     },
   };

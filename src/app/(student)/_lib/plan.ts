@@ -9,11 +9,15 @@ export const hasAcceptedOffer = (g: Pick<Guide, "programs">): boolean => g.progr
  * A track is locked when it needs an accepted offer (Visa, Pre-arrival) or an entitlement the plan lacks.
  * The admission track is never gated by plan: callers must not pass gating for it, and we enforce it here too.
  */
+/** Getting in is never behind a plan: these tracks ignore any entitlement a track is (mis)configured with. Only an accepted offer opens visa and pre-arrival. */
+export const NEVER_PAYWALLED_TRACKS: readonly string[] = ["admission", "visa", "pre_arrival"];
+
 export function trackLock(track: Track, g: Pick<Guide, "programs">, ent: Pick<Entitlements, "features"> | null): TrackLock {
   if (track.key === "admission") return { locked: false };
   if (track.gating.requiresAcceptedOffer && !hasAcceptedOffer(g)) {
     return { locked: true, reason: "needs_offer", message: "Unlocks when you accept an offer." };
   }
+  if (NEVER_PAYWALLED_TRACKS.includes(track.key)) return { locked: false };
   const feature = track.gating.entitlement as keyof Entitlements["features"] | undefined;
   if (feature && ent && !ent.features[feature]) {
     return { locked: true, reason: "needs_plan", message: `${track.name} is part of the Pro plan.`, upgrade: "pro" };

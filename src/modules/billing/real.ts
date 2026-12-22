@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Plan, UsageRecord } from "@/contracts";
+import { resolveTier } from "./plans";
 import { globalSingleton } from "@/modules/_shared/singleton";
 import type { BillingApi } from "./api";
 import { createRuntime, memoryStores, type BillingRuntime } from "./runtime";
 import { PaymentTermsError } from "./payments/orders";
+import { CURRENT_TERMS_VERSION, TERMS_VERSIONS } from "./terms";
 
 const holder = () => globalSingleton("billing.runtime", () => ({ rt: null as BillingRuntime | null }));
 
@@ -32,16 +34,17 @@ export function createBillingReal(): BillingApi {
       });
     },
     consumeDocumentSlot: ({ userId, target, docType }) => getBillingRuntime().billing.consumeDocumentSlot(userId, target, docType),
-    async listPlans(): Promise<Plan[]> {
+    async listPlans(country?: string | null): Promise<Plan[]> {
       const cat = await getBillingRuntime().stores.catalog.get();
+      const tiers = country === undefined ? cat.tiers : [resolveTier(cat.tiers, country ?? "")]; // undefined: every tier (staff); otherwise the one this visitor pays in
       return (["free", "pro", "premium"] as const).map((key) => {
         const p = cat.plans[key];
         return {
           key, name: p.name,
-          prices: key === "free" ? [] : cat.tiers.flatMap((t) => {
+          prices: key === "free" ? [] : tiers.flatMap((t) => {
             const pr = t.prices[key];
             if (!pr) return [];
-            const region = t.countries.length ? t.key : undefined;
+            const region = country === undefined && t.countries.length ? t.key : undefined;
             return [
               ...(pr.monthly > 0 ? [{ period: "monthly" as const, price: { amountMinor: pr.monthly, currency: t.currency }, region }] : []),
               ...(pr.season > 0 ? [{ period: "season_pass" as const, price: { amountMinor: pr.season, currency: t.currency }, region }] : []),
@@ -52,6 +55,13 @@ export function createBillingReal(): BillingApi {
         };
       });
     },
+    async termsStatus(userId) {
+      const rt = getBillingRuntime();
+      const t = TERMS_VERSIONS.find((x) => x.version === CURRENT_TERMS_VERSION)!;
+      return { version: t.version, title: t.title, sections: t.sections, accepted: await rt.terms.hasAcceptedCurrent(userId) };
+    },
+    async acceptTerms(userId, context) { await getBillingRuntime().terms.accept(userId, CURRENT_TERMS_VERSION, context); },
+    async paymentsAvailable(country) { return getBillingRuntime().orders.canCheckout(country); },
     async createCheckout(userId, plan, period, country) {
       const rt = getBillingRuntime();
       const who = await rt.contact(userId);
@@ -60,7 +70,7 @@ export function createBillingReal(): BillingApi {
       const c = country ?? who.country ?? "";
       const r = await rt.orders.createCheckout({
         userId, email: who.email, plan, period, country: c, idempotencyKey: `${userId}:${plan}:${period}:${c}:${day}`,
-        successUrl: `${appUrl()}/upgrade/success`, cancelUrl: `${appUrl()}/upgrade`,
+        successUrl: `${appUrl()}/upgrade/success`, cancelUrl: `${appUrl()}/upgrade?cancelled=1`,
       });
       return { orderId: r.order.id, provider: r.order.provider, redirectUrl: r.redirectUrl };
     },

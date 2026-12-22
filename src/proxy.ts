@@ -12,7 +12,7 @@ const E2E_COOKIE = "uniplanr-e2e-session";
 const MAINTENANCE_EXEMPT = ["/admin", "/login", "/2fa", "/logout", "/forgot-password", "/reset-password", "/magic"];
 const MAINTENANCE_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Back soon</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem"><h1>We are doing some maintenance</h1><p>Uniplanr is briefly unavailable. Your plan and deadlines are safe. Please check back in a few minutes.</p></body></html>';
 
-const PROTECTED = ["/account", "/dashboard", "/documents", "/plan", "/settings", "/admin"];
+const PROTECTED = ["/account", "/dashboard", "/documents", "/plan", "/settings", "/upgrade", "/admin"];
 
 const anyReal = () => Object.entries(process.env).some(([k, v]) => k.startsWith("MODULE_") && v === "real") || process.env.NODE_ENV === "production";
 

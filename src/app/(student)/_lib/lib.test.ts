@@ -49,6 +49,21 @@ describe("plan", () => {
     // Pro unlocks scholarships
     expect(trackLock(g.tracks.find((t) => t.key === "scholarships")!, g, fixtureEntitlements("u", "pro")).locked).toBe(false);
   });
+  it("admission, visa and pre-arrival are never paywalled: on every plan, whatever a track is configured with", async () => {
+    const g = await guide();
+    const accepted = { ...g, programs: g.programs.map((p, i) => (i === 0 ? { ...p, outcome: "admitted" as const, accepted: true } : p)) };
+    for (const plan of ["free", "pro", "premium"] as const) {
+      for (const key of ["admission", "visa", "pre_arrival"]) {
+        const track = g.tracks.find((t) => t.key === key)!;
+        for (const gating of [track.gating, { ...track.gating, entitlement: "advisor" }, { ...track.gating, entitlement: "scholarshipMatching" }]) {
+          const lock = trackLock({ ...track, gating }, accepted, fixtureEntitlements("u", plan));
+          expect(lock, `${key} on ${plan} with ${gating.entitlement ?? "no entitlement"}`).toEqual({ locked: false });
+        }
+      }
+    }
+    // the only plan-gated track is scholarships
+    expect(g.tracks.filter((t) => t.gating.entitlement).map((t) => t.key)).toEqual(["scholarships"]);
+  });
   it("never gates the admission track even if misconfigured", async () => {
     const g = await guide();
     const t = { ...g.tracks[0], gating: { entitlement: "advisor", requiresAcceptedOffer: true } };
