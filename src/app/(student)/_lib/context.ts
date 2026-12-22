@@ -46,7 +46,7 @@ export async function loadStudent(next = "/dashboard"): Promise<StudentContext> 
     const a = await apis();
     let ids = (await a.matching.matchPrograms(profile, { includeClose: false, limit: 3 })).map((m) => m.programEditionId);
     if (!ids.length) ids = (await a.matching.matchPrograms(profile, { includeClose: true, limit: 3 })).map((m) => m.programEditionId);
-    if (!ids.length) ids = (await a.catalog.searchEditions({ limit: 3 })).items.map((v) => v.edition.id);
+    if (!ids.length) ids = (await a.catalog.searchEditions({})).items.slice(0, 3).map((v) => v.edition.id);
     // Key the guide by the signed-in user so getGuide(actor) finds it even if the profile lacks userId.
     if (ids.length) guide = await a.guides.createGuide({ ...profile, userId: profile.userId ?? userId }, ids);
   }
