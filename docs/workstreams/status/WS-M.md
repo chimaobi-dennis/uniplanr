@@ -33,7 +33,7 @@
 - Mapping the schema forced: statuses `revising`/`checked` stored as `drafting` with the real value in `meta.status`; project folder/review/tone/length/interview/promptId/slotConsumed live in `meta`; proposals keep `{fileId, items, patch}` in `patch`; templates use `key` = template id, `archived` kept in `schema`.
 
 ## Asks (new)
-- WS-A: `document_file` has no `project_id` or `is_ai_generated`. Interim: both are encoded in `storage_key` (`<user>/<project|->/<a|h>-<file>`, `file-key.ts`). Please add the columns; then the repo reads them directly.
+- WS-A: DONE. `document_file.project_id` / `is_ai_generated` added (migration 000500); the repo now reads them. `file-key.ts` only shapes storage keys now.
 - WS-R/WS-0: Supabase bucket `documents` (private) must be provisioned; encryption at rest is Supabase's, not envelope encryption (WS-L crypto not wired).
 - WS-C: swap `_components/ui.tsx` Button to `@/components/ui/button` once WS-C is merged.
 - Not verified: `next build` after the schema merge; nothing run against live Supabase.

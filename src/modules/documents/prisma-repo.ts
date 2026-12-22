@@ -4,7 +4,6 @@
  * Mapping notes (schema has no column for these, so they live where noted; see docs/workstreams/status/WS-M.md Asks):
  *  - project statuses `revising`/`checked` are stored as `drafting` with the real value in meta.status
  *  - project folder/deleted/review/promptId/appliedProgramEditionId/slotConsumed/tone/length/interview live in `meta` (+ folderId/deletedAt columns)
- *  - file.projectId and file.isAiGenerated are encoded in storageKey (`<user>/<project|->/<a|h>-<fileId>`; see fileKey) until WS-A adds columns
  *  - proposals keep {fileId, items, patch} inside the `patch` JSON
  */
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -21,7 +20,6 @@ const DB_STATUS: Record<string, "interview" | "outline" | "drafting" | "ready" |
   interview: "interview", outline: "outline", drafting: "drafting", revising: "drafting", checked: "drafting", ready: "ready", archived: "archived",
 };
 
-import { parseFileKey } from "./file-key";
 
 export function createPrismaRepo(db: PrismaClient): DocumentsRepo {
   const typeIds = new Map<string, string>();
@@ -63,11 +61,10 @@ export function createPrismaRepo(db: PrismaClient): DocumentsRepo {
 
   type FileRow = Awaited<ReturnType<typeof db.documentFile.findFirstOrThrow>>;
   async function toFile(r: FileRow): Promise<StoredFile> {
-    const k = parseFileKey(r.storageKey);
     const scan = (["pending", "clean", "infected", "skipped"].includes(r.scanStatus) ? r.scanStatus : "pending") as StoredFile["scan"];
     return {
-      id: r.id, userId: r.userId, folderId: r.folderId, projectId: k.projectId, docType: await slugOf(r.documentTypeId), name: r.filename, mime: r.mimeType ?? "application/octet-stream",
-      sizeBytes: r.sizeBytes ?? 0, storageKey: r.storageKey, contentHash: r.contentHash ?? "", language: r.language, wordCount: r.wordCount, isAiGenerated: k.ai,
+      id: r.id, userId: r.userId, folderId: r.folderId, projectId: r.projectId, docType: await slugOf(r.documentTypeId), name: r.filename, mime: r.mimeType ?? "application/octet-stream",
+      sizeBytes: r.sizeBytes ?? 0, storageKey: r.storageKey, contentHash: r.contentHash ?? "", language: r.language, wordCount: r.wordCount, isAiGenerated: r.isAiGenerated,
       scan, review: (r.reviewState === "none" ? "uploaded" : r.reviewState) as ReviewState, reviewReason: r.reviewReason, extractedText: r.extractedText,
       deletedAt: iso(r.deletedAt), createdAt: r.createdAt.toISOString(),
     };
@@ -134,7 +131,7 @@ export function createPrismaRepo(db: PrismaClient): DocumentsRepo {
 
     async saveFile(f) {
       const data = {
-        userId: f.userId, documentTypeId: await typeId(f.docType), folderId: f.folderId, filename: f.name, mimeType: f.mime, sizeBytes: f.sizeBytes, storageKey: f.storageKey, contentHash: f.contentHash || null,
+        userId: f.userId, documentTypeId: await typeId(f.docType), folderId: f.folderId, projectId: f.projectId, isAiGenerated: f.isAiGenerated, filename: f.name, mimeType: f.mime, sizeBytes: f.sizeBytes, storageKey: f.storageKey, contentHash: f.contentHash || null,
         scanStatus: f.scan, reviewState: f.review, reviewReason: f.reviewReason, extractedText: f.extractedText, wordCount: f.wordCount, language: f.language, deletedAt: dateOf(f.deletedAt),
       };
       await db.documentFile.upsert({ where: { id: f.id }, create: { id: f.id, ...data, createdAt: new Date(f.createdAt) }, update: data });

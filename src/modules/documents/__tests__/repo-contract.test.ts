@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { DocumentsRepo, ProjectRecord } from "../repo";
@@ -91,7 +91,7 @@ contract("memory", async () => ({ repo: createMemoryRepo(), user: randomUUID(), 
 contract("prisma on PGlite", async () => {
   const [{ PGlite }, { PrismaPGlite }, { PrismaClient }] = await Promise.all([import("@electric-sql/pglite"), import("pglite-prisma-adapter"), import("@/generated/prisma/client")]);
   const pg = new PGlite();
-  for (const m of ["20261222000000_init", "20261222000100_constraints"]) await pg.exec(readFileSync(path.join(process.cwd(), "prisma/migrations", m, "migration.sql"), "utf8"));
+  for (const m of readdirSync(path.join(process.cwd(), "prisma/migrations")).filter((d) => /^\d/.test(d)).sort()) await pg.exec(readFileSync(path.join(process.cwd(), "prisma/migrations", m, "migration.sql"), "utf8"));
   await pg.exec("SET session_replication_role = replica"); // parents (users, editions) are out of scope for this contract test
   const prisma = new PrismaClient({ adapter: new PrismaPGlite(pg) });
   return { repo: createPrismaRepo(prisma), user: randomUUID(), target: randomUUID(), close: async () => { await prisma.$disconnect(); await pg.close(); } };
