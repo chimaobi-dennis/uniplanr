@@ -65,5 +65,7 @@ Status as of the last run. "Fixed" means a peer reported a fix on its own branch
 New: #15 WS-I Prisma-under-fake crash fixed (6c92ca4) and portal anonymous redirect verified in a merged run. Still open: #16 WS-I/WS-E a seeded complete profile yields no guide in fake mode (dashboard stays empty, /plan redirects to /start), so the plan journey stays a known issue. WS-J2 URLs: /admin/catalog, /admin/steps, /admin/ingestion on claude/admin-catalogue-7d4526 (no "create track" form yet); those tests are still fixme.
 A merge of all of the above except billing/ai-gateway needs `@ai-sdk/anthropic`, `@openrouter/ai-sdk-provider`, `ai` installed (student/documents import src/modules/ai).
 
+Verified in a merged run: #12 WS-M documents slot meter now agrees with settings (fake delegates to billing). New: #17 WS-M fake documents does not know catalogue edition ids (ed_ds_ht2027), so /documents/start crashes with an unhandled not_found AppError; slot-consumption test (`documents.e2e.ts`) is a known issue until the fake resolves editions via the catalogue.
+
 ## Re-check when integration/m0 moves
 `git merge integration/m0`, run `npm run e2e:strict`, remove `knownIssue(...)` lines that now pass. At the time of writing integration/m0 equals main (no module merged).
