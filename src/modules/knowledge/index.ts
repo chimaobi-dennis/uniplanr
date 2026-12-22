@@ -1,12 +1,15 @@
 import { selectModule } from "../_shared/select";
 import { createKnowledgeFake } from "./fake";
-import { createKnowledgeReal } from "./real";
+import { getConfiguredKnowledge } from "./configure";
 export type { KnowledgeApi } from "./api";
 export { createKnowledgeFake } from "./fake";
 export { fixtureKnowledge } from "./fixtures";
-export const getKnowledge = selectModule("knowledge", { fake: () => createKnowledgeFake(), real: createKnowledgeReal });
+export const getKnowledge = selectModule("knowledge", { fake: () => createKnowledgeFake(), real: () => getConfiguredKnowledge() });
 export { KnowledgeStore, InMemoryKnowledgeRepository, findStale, isStale, tokenize } from "./store";
 export type { KnowledgeRepository, SearchOptions } from "./store";
 export { importLegacyKnowledge } from "./legacy-import";
 export type { LegacyChatbotKnowledge, ImportResult } from "./legacy-import";
 export { loadKnowledgeSeed } from "./seed";
+export { configureKnowledge, configureKnowledgeWith, getConfiguredKnowledge, seedKnowledge } from "./configure";
+export { SqlKnowledgeRepository } from "./pg";
+export { createKnowledgeReal } from "./real";

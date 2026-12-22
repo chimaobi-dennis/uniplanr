@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import type { TemplateImpact } from "@/contracts";
+=======
+import type { TemplateImpact } from "@/contracts/guide";
+>>>>>>> claude/guides-knowledge-839b5f
 import { reresolve, type Guide, type GuideEnv } from "./guide";
 import { StepTemplateSchema, type StepTemplate } from "./types";
 

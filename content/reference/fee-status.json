@@ -1,0 +1,6 @@
+{
+  "note": "Citizens of these countries are treated as exempt from non-EU tuition and from needing a study residence permit in Sweden. Owner must verify against the Swedish Migration Agency and the admissions portal before launch; membership lists change.",
+  "sourceUrl": "https://www.migrationsverket.se/en/",
+  "status": "unverified",
+  "exemptCountries": ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE","IS","LI","NO","CH"]
+}

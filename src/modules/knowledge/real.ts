@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import type { KnowledgeEntry } from "@/contracts";
+=======
+import type { KnowledgeEntry } from "@/contracts/knowledge";
+>>>>>>> claude/guides-knowledge-839b5f
 import type { KnowledgeApi } from "./api";
 import { findStale, KnowledgeStore, type KnowledgeRepository } from "./store";
 

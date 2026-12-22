@@ -3,6 +3,7 @@ import { resolveTemplates, type EditionContext, type ResolveContext, type Resolv
 import { scholarshipSubplan, type ScholarshipRequirements } from "./scholarship";
 import type { Deadline, FormField, StepTemplate, Track } from "./types";
 import type { Facts } from "./conditions";
+import { setFact } from "./guide-util";
 
 export type StepStatus = "open" | "done" | "skipped" | "withdrawn";
 
@@ -30,6 +31,9 @@ export interface Guide {
   id: string;
   userId: string;
   destinationId?: string;
+  profileId?: string;
+  timeZone?: string;
+  selectionLockedAt?: string;
   facts: Facts; // profile/plan facts at plan creation, updated by form answers
   programmes: GuideProgramme[];
   scholarshipIds: string[];
@@ -91,20 +95,20 @@ export function buildContext(g: Guide, env: GuideEnv, overrideTemplates?: StepTe
   };
 }
 
-function toStep(r: ResolvedStep): GuideStep {
+export function toStep(r: ResolvedStep): GuideStep {
   return { instanceKey: r.instanceKey, stepKey: r.stepKey, trackKey: r.trackKey, templateId: r.templateId, templateVersion: r.templateVersion, template: r.template,
     editionId: r.editionId, scholarshipId: r.scholarshipId, due: r.due, dependsOn: r.dependsOn, owner: r.owner, status: "open", answers: {} };
 }
 
 /* ---------- create ---------- */
-export interface CreateGuideInput { id?: string; userId: string; destinationId?: string; facts: Facts; programmes: { editionId: string; rank?: number }[]; scholarshipIds?: string[] }
+export interface CreateGuideInput { id?: string; userId: string; profileId?: string; timeZone?: string; destinationId?: string; facts: Facts; programmes: { editionId: string; rank?: number }[]; scholarshipIds?: string[] }
 
 export async function createGuide(repo: GuideRepository, input: CreateGuideInput, env: GuideEnv): Promise<Guide> {
   const max = env.portalMaxProgrammes;
   if (max !== undefined && input.programmes.length > max) throw new GuideError("portal_limit", `The portal allows at most ${max} programmes per application.`);
   const now = env.now();
   const g: Guide = {
-    id: input.id ?? `guide_${input.userId}_${Date.parse(now)}`, userId: input.userId, destinationId: input.destinationId, facts: input.facts,
+    id: input.id ?? `guide_${input.userId}_${Date.parse(now)}`, userId: input.userId, profileId: input.profileId, timeZone: input.timeZone, destinationId: input.destinationId, facts: input.facts,
     programmes: input.programmes.map((p, i) => ({ editionId: p.editionId, rank: p.rank ?? i + 1, outcome: "pending", accepted: false })),
     scholarshipIds: input.scholarshipIds ?? [], steps: [], events: [], gatedTracks: [], suggestAlternatives: false, createdAt: now, updatedAt: now,
   };
@@ -180,19 +184,12 @@ export function completeStep(g: Guide, instanceKey: string, env: GuideEnv, answe
     next.events = next.events.filter((x) => x.id !== ev.id).concat(ev);
     events.push(ev);
   }
-  for (const u of profileUpdates) setPath(next.facts, u.path, u.value);
+  for (const u of profileUpdates) setFact(next.facts, u.path, u.value);
   step.answers = { ...step.answers, ...answers };
   step.status = "done";
   step.completedAt = env.now();
   next.updatedAt = env.now();
   return { guide: next, profileUpdates, events };
-}
-
-function setPath(o: Record<string, unknown>, path: string, v: unknown) {
-  const parts = path.split(".");
-  let cur = o;
-  for (const p of parts.slice(0, -1)) cur = (cur[p] ??= {}) as Record<string, unknown>;
-  cur[parts[parts.length - 1]] = v;
 }
 
 export function progress(g: Guide, trackKey?: string): { done: number; total: number; percent: number } {
@@ -223,8 +220,8 @@ export function setRanking(g: Guide, orderedEditionIds: string[], env: GuideEnv)
 }
 
 export function addProgramme(g: Guide, editionId: string, env: GuideEnv): Guide {
-  if (isSelectionLocked(g, env)) throw new GuideError("selection_locked", "The round deadline has passed; your selection is locked.");
   if (g.programmes.some((p) => p.editionId === editionId)) return g;
+  if (isSelectionLocked(g, env)) throw new GuideError("selection_locked", "The round deadline has passed; your selection is locked.");
   if (env.portalMaxProgrammes !== undefined && g.programmes.length >= env.portalMaxProgrammes) throw new GuideError("portal_limit", `The portal allows at most ${env.portalMaxProgrammes} programmes per application.`);
   const next = structuredClone(g);
   next.programmes.push({ editionId, rank: g.programmes.length + 1, outcome: "pending", accepted: false });
