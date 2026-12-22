@@ -8,7 +8,7 @@ async function Chrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <StudentNav badges={unread} />
-      <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 md:px-6 md:pb-12">{children}</div>
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 md:px-6 md:pb-12">{children}</main>
     </>
   );
 }

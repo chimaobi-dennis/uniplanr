@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { DM_Sans, Outfit } from "next/font/google";
-import { AppChrome } from "@/components/shells/app-chrome";
 import { ToastProvider } from "@/components/ui/toast";
 import { ConsentBanner } from "@/components/display/consent-banner";
 import { links } from "@/lib/links";
@@ -24,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <ToastProvider>
           <ConsentBanner privacyHref={links.privacy} />
-          <AppChrome>{children}</AppChrome>
+          {children}
           {/* Analytics scripts must be wrapped in <AnalyticsGate> so they load only after consent. */}
         </ToastProvider>
       </body>

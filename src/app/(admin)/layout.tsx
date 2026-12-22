@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AppError } from "@/contracts";
 import { canRole, requireStaff, type AdminPermission } from "@/modules/admin";
 
@@ -25,7 +25,7 @@ const NAV: { href: string; label: string; perm: AdminPermission; group: string }
   { href: "/admin/system/audit", label: "Audit log", perm: "audit.read", group: "Platform" },
 ];
 
-export default async function AdminLayout({ children }: { children: ReactNode }) {
+async function AdminShell({ children }: { children: ReactNode }) {
   let roles;
   try { ({ actor: { roles } } = await requireStaff()); }
   catch (e) {
@@ -37,8 +37,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const groups = [...new Set(items.map((n) => n.group))];
   return (
     <div data-admin-shell className="flex min-h-screen bg-black/[0.02] text-sm">
-      {/* The root layout (WS-C) wraps every page in the public SiteHeader/SiteFooter. Until it moves them into a (site) route group, hide them here. */}
-      <style>{"body:has([data-admin-shell]) > header, body:has([data-admin-shell]) > footer { display: none; }"}</style>
       <aside className="sticky top-0 hidden h-screen w-52 shrink-0 overflow-y-auto border-r border-black/10 bg-white p-3 min-[900px]:block" aria-label="Admin navigation">
         <Link href="/admin/dashboard" className="mb-4 block px-2 font-display text-lg font-semibold">Uniplanr admin</Link>
         {groups.map((g) => (
@@ -55,5 +53,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <main className="mx-auto max-w-[1400px] p-5">{children}</main>
       </div>
     </div>
+  );
+}
+
+/** The shell reads the session cookie, so it streams behind a boundary (Cache Components). */
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-muted" role="status">Loading admin…</p>}>
+      <AdminShell>{children}</AdminShell>
+    </Suspense>
   );
 }
