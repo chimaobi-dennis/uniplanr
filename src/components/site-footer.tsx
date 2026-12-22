@@ -7,7 +7,6 @@ const columns = [
     title: "For Students",
     items: [
       { label: "Find Programs", href: links.programs },
-      { label: "Community", href: links.community },
       { label: "Study Destinations", href: links.studyDestinations },
     ],
   },
@@ -18,8 +17,8 @@ const columns = [
   {
     title: "Company",
     items: [
-      { label: "Blog", href: links.blog },
-      { label: "Contact", href: links.contactEmail },
+      { label: "Guides", href: links.guides },
+      { label: "Contact", href: links.contact },
     ],
   },
   {
