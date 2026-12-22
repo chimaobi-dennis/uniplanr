@@ -76,6 +76,8 @@ export interface ExternalPorts {
   billing?: BillingAdminPort;
   ai?: AiAdminPort;
   documents?: DocumentsAdvisorPort;
+  /** Shared portal logins (student-shared, encrypted). Absent until the vault is wired: reveals are refused, never faked. */
+  portalVault?: { reveal(studentId: string, advisorId: string): Promise<string> };
   chat?: ChatReadPort;
 }
 

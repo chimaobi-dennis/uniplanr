@@ -34,4 +34,5 @@ export * from "./ports";
 export { createSqlUserOverrides } from "./services/users-sql";
 export { createSqlBillingOverrides } from "./services/billing-sql";
 export { STALE_EDITION_DAYS } from "./services/dashboard-sql";
+export { createSqlAdvisorOverrides, ADVISOR_SLA_HOURS } from "./services/advisors-sql";
 export { createSqlDashboardOverrides } from "./services/dashboard-sql";

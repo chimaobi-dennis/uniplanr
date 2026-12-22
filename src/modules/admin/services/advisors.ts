@@ -7,8 +7,12 @@ export function createAdvisorService(s: AdminState) {
   const advisors = () => [...s.staff.values()].filter((u) => u.roles.includes("advisor"));
   const student = (id: string) => { const u = s.users.get(id); if (!u) throw new AppError("not_found", "Student not found"); return u; };
   return {
+    source: "demo" as "demo" | "real",
+    docsAvailable: () => true,
+    studentSummary: async (id: string) => student(id),
+    planNotes: async (id: string) => s.notes.filter((n) => n.userId === id),
     advisors,
-    workload: () => advisors().map((a) => ({ advisor: a, assigned: s.assignments.filter((x) => x.advisorId === a.id).length, overdue: s.assignments.filter((x) => x.advisorId === a.id && x.slaDueAt < "2026-12-22T09:00:00Z").length })),
+    workload: () => advisors().map((a) => ({ advisor: a, assigned: s.assignments.filter((x) => x.advisorId === a.id).length, overdue: s.assignments.filter((x) => x.advisorId === a.id && x.slaDueAt !== null && x.slaDueAt < "2026-12-22T09:00:00Z").length })),
     /** Advisors only ever receive their own assignments; the caller passes the session's user id. */
     assignedTo: (advisorId: string) => s.assignments.filter((a) => a.advisorId === advisorId).map((a) => ({ ...a, student: student(a.studentId) })),
     all: () => s.assignments.map((a) => ({ ...a, student: student(a.studentId) })),
@@ -45,7 +49,7 @@ export function createAdvisorService(s: AdminState) {
       return m;
     },
     docs: (studentId: string) => s.docReviews.filter((d) => d.studentId === studentId),
-    async reviewDoc(ctx: AdminContext, input: { docId: string; state: T.DocReviewState; reason?: string; comment?: string }) {
+    async reviewDoc(ctx: AdminContext, input: { docId: string; studentId?: string; state: T.DocReviewState; reason?: string; comment?: string }) {
       const d = s.docReviews.find((x) => x.id === input.docId); if (!d) throw new AppError("not_found", "Document not found");
       if (input.state === "needs_changes" && !input.reason?.trim()) throw new AppError("validation_failed", "A reason is required when asking for changes", { details: { field: "reason" } });
       const before = { state: d.state, reason: d.reason };

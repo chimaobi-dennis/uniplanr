@@ -12,6 +12,7 @@ import type { ResourceFacts } from "./can";
 import { pickPort, type AccountsPort, type AiAdminPort, type BillingAdminPort, type ChatReadPort, type DocumentsAdvisorPort, type ExternalPorts } from "./ports";
 import { getAdminRuntime } from "./runtime";
 import { createSqlBillingOverrides } from "./services/billing-sql";
+import { createSqlAdvisorOverrides } from "./services/advisors-sql";
 import { createSqlDashboardOverrides } from "./services/dashboard-sql";
 import { createRealBillingOverrides } from "./services/billing-real";
 import { createSqlUserOverrides } from "./services/users-sql";
@@ -50,6 +51,7 @@ export async function configureAdmin(deps: AdminDeps): Promise<ConfigureResult> 
     Object.assign(rt.users, createSqlUserOverrides(deps.db, () => rt.ext));
     Object.assign(rt.billing, createSqlBillingOverrides(deps.db));
     Object.assign(rt.dashboard, createSqlDashboardOverrides(deps.db));
+    Object.assign(rt.advisors, createSqlAdvisorOverrides(deps.db, () => rt.users as never, () => rt.ext));
     const box = createSecretBox(deps.secretKey ?? process.env.CRYPTO_MASTER_KEY);
     const repos = { ai: createAiConfigRepo(deps.db), providers: createProviderConfigRepo(deps.db, box) };
     rt.use({ ext: { repos } });

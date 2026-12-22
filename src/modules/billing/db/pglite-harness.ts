@@ -1,13 +1,14 @@
 // Test-only: a real Postgres (PGlite, in-process) behind a local socket, with the project migrations applied.
 // Never touches Supabase. Used by the repository tests.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
-const MIGRATIONS = ["20261222000000_init", "20261222000100_constraints"];
+// Every migration, in order: the Prisma client selects every column of the current schema.
+const MIGRATIONS = readdirSync(join(process.cwd(), "prisma/migrations"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
 
 export async function startTestDb(port = 54329 + Math.floor(Math.random() * 500)) {
   const pg = new PGlite();

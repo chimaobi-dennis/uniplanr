@@ -2004,6 +2004,7 @@ model AdvisorAssignment {
   startedAt  DateTime         @default(now()) @map("started_at") @db.Timestamptz
   endedAt    DateTime?        @map("ended_at") @db.Timestamptz
   assignedBy String?          @map("assigned_by") @db.Uuid
+  milestone  String           @default("intake") /// intake | documents | applications | decisions | visa
   student    User             @relation("AssignmentStudent", fields: [studentId], references: [id], onDelete: Cascade)
   advisor    User             @relation("AssignmentAdvisor", fields: [advisorId], references: [id])
 

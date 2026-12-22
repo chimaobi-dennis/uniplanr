@@ -11,9 +11,9 @@ export default async function BulkAssignPage({ searchParams }: { searchParams: S
   await guardPage("advisor.assign");
   const sp = await searchParams;
   const rt = getAdminRuntime();
-  const advisors = rt.advisors.advisors();
+  const advisors = await rt.advisors.advisors();
   const only = one(sp.only) ?? "unassigned";
-  const candidates = (only === "unassigned" ? rt.advisors.unassignedPremium() : [...rt.state.users.values()].filter((u) => u.plan === "premium")).slice(0, 100);
+  const candidates = (only === "unassigned" ? await rt.advisors.unassignedPremium() : (await rt.users.list({ plan: "premium" }, undefined, 100)).items).slice(0, 100);
   return (
     <>
       <PageHeader title="Bulk assign advisors" desc="Select students, preview the result (dry run), then apply. Reassigning revokes any shared portal access." />

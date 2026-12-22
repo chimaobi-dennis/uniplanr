@@ -30,7 +30,7 @@ export interface Segment { role?: Role; plan?: PlanKey; country?: string; intake
 export interface SegmentSendResult { dryRun: boolean; recipients: number; suppressed: { noConsent: number; planGate: number; suspended: number }; sample: { id: string; name: string }[]; channel: "email" | "in_app" | "sms"; campaignId?: string }
 
 // advisors
-export interface Assignment { advisorId: string; studentId: string; since: string; slaDueAt: string; milestone: "intake" | "documents" | "applications" | "decisions" | "visa" }
+export interface Assignment { advisorId: string; studentId: string; since: string; slaDueAt: string | null; milestone: "intake" | "documents" | "applications" | "decisions" | "visa" }
 export interface ThreadMessage { id: string; studentId: string; from: "student" | "advisor"; fromId: string; body: string; at: string; readAt?: string }
 export type DocReviewState = "uploaded" | "in_review" | "verified" | "needs_changes";
 export interface DocReview { id: string; studentId: string; name: string; type: string; state: DocReviewState; reason?: string; version: number; updatedAt: string; comments: { by: string; body: string; at: string }[] }

@@ -22,25 +22,25 @@ export default async function UserContentPage({ params, searchParams }: { params
   const staff = granted ? null : await requireStaff();
   if (staff && !canRole(staff.actor.roles, permission)) await authorize(permission, resource, { view: true }); // records the denial and throws
   const roles = (granted ?? staff)!.actor.roles;
-  const user = rt.state.users.get(id);
+  const user = await Promise.resolve(rt.users.get(id)).catch(() => null);
 
   let conversations: { id: string; at: string; role: string; text: string }[] = [];
   let documents: { id: string; title: string; type: string; state: string }[] = [];
-  let source = "demo data";
+  let source = rt.advisors.source === "real" ? "advisor thread" : "demo data";
   if (granted && kind === "conversations") {
     const chat = rt.ext.chat;
     if (chat?.listConversations && chat.getTranscript) {
       source = "chat module";
       for (const c of await chat.listConversations(id)) for (const m of await chat.getTranscript(c.id)) conversations.push({ id: c.id, ...m });
-    } else conversations = rt.advisors.thread(id).map((m) => ({ id: m.id, at: m.at, role: m.from, text: m.body }));
+    } else conversations = (await rt.advisors.thread(id)).map((m) => ({ id: m.id, at: m.at, role: m.from, text: m.body }));
   }
   if (granted && kind === "documents") {
     const docs = rt.ext.documents;
-    const adv = rt.state.assignments.find((a) => a.studentId === id)?.advisorId;
+    const adv = user?.advisorId ?? undefined;
     if (docs?.advisorList && adv) {
       source = "documents module";
       documents = (await docs.advisorList(adv)).filter((d) => d.grant.studentId === id).map((d) => ({ id: d.grant.id, title: d.title, type: d.docType, state: d.review.state }));
-    } else documents = rt.advisors.docs(id).map((d) => ({ id: d.id, title: d.name, type: d.type, state: d.state }));
+    } else documents = (await rt.advisors.docs(id)).map((d) => ({ id: d.id, title: d.name, type: d.type, state: d.state }));
   }
 
   return (

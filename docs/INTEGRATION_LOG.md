@@ -172,3 +172,15 @@ Verified in code: `services/dashboard.ts` computed everything from the in-memory
 - Removed what has no source: "link clicks" and the support backlog. The Operations card shows active advisor assignments and messages stuck in the queue over an hour.
 - `DashboardMetrics.source` is `real` or `demo`; the demo path now shows a "demo data" badge and says so.
 - Tests: `src/server/__tests__/admin-dashboard.pglite.test.ts` (empty database is all zeros; seeded rows move exactly their tile).
+
+## Advisors workspace on real assignments (round 16)
+
+Verified in code: access control was already real (`sqlFacts` answers "is this student assigned to this advisor" from `advisor_assignment`), but the workspace itself read seeded `adv_1..3` and in-memory threads, notes, milestones and a fixed "now" for the SLA.
+
+- Migration `20261222001000_advisor_milestone`: `advisor_assignment.milestone` (intake, documents, applications, decisions, visa). Run `prisma generate` after pulling.
+- `services/advisors-sql.ts` (assigned onto `rt.advisors` when a database is configured): advisors are real users with the `advisor` role; workload and "premium without an advisor"; assign, auto-assign (least loaded) and bulk assign ending the old assignment and starting the new one in one transaction; reassigning revokes the student's shared portal access; thread on `thread` and `thread_message` (mark read, reply); plan notes in the audit log; milestone.
+- SLA is now defined: 48 hours from a student message nobody has answered (`ADVISOR_SLA_HOURS`). `slaDueAt` is null once answered.
+- Document review goes through the documents module's advisor API (that is where review state lives); with no port the page says it is not connected. The portal login reveal is refused until a vault is wired as `ext.portalVault` (student audit item 3 does that); it never returns a placeholder.
+- Pages now await the service and no longer read `rt.state` (student page, bulk page, user content viewer).
+- The billing PGlite harness applies every migration, because the regenerated client selects the new column.
+- Test: `src/server/__tests__/admin-advisors.pglite.test.ts`.
