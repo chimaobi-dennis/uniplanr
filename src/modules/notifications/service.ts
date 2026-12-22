@@ -4,7 +4,7 @@ import { planChannels } from "./channels";
 import { DAY_MS, DEFAULT_ALERTS, DEFAULT_LIFECYCLE_EXTRA, DEFAULT_LIMITS, HOUR_MS, RETRY, defaultRules, type AlertThresholds, type DeliveryLimits, type LifecycleExtra, type OffsetRuleConfig } from "./config";
 import { liveVars, lifecycleCandidates, subjectCandidates, type Candidate } from "./rules";
 import { InMemoryDeliveryStore, InMemoryInbox, InMemoryPhoneStore, InMemoryReminderStore, type DeliveryStore, type InboxStore, type PhoneStore, type ReminderStore } from "./stores";
-import { EMAIL_FOOTER, copyViolations, render } from "./templates";
+import { EMAIL_FOOTER, copyViolations, render, type TemplateDef } from "./templates";
 import type { ChannelEntitlements, Delivery, DeliveryStatus, NotifyRequest, PhoneNumber, Reminder, ReminderSubject, UserActivityContext, UserContact } from "./types";
 
 // ---- ports (implemented by neighbours; fakes in index.ts) ----
@@ -46,6 +46,10 @@ export interface ServiceDeps {
   alerts?: AlertThresholds;
   unsubscribeUrl?: (userId: string) => string;
   personalizer?: PersonalizerPort;
+  /** Optional dynamic config (DB-backed): reloaded at most once a minute. */
+  loadRules?: () => Promise<Record<string, OffsetRuleConfig>>;
+  loadTemplates?: () => Promise<Partial<Record<string, TemplateDef>>>;
+  loadSettings?: () => Promise<{ limits: DeliveryLimits; alerts: AlertThresholds }>;
 }
 
 const RANK: Record<DeliveryStatus, number> = { queued: 0, sent: 1, delivered: 2, opened: 3, clicked: 4, bounced: 9, failed: 9 };
@@ -62,6 +66,26 @@ export class NotificationService {
   private limits: DeliveryLimits;
   private alertCfg: AlertThresholds;
   private suppressedEmail = new Set<string>();
+  private templateOverrides: Partial<Record<string, TemplateDef>> | undefined;
+  private loadedAt = 0;
+
+  /** Reload admin-managed rules, templates and limits (cached 60 s). Failures keep the last good config. */
+  private async refresh(now: Date) {
+    if (!this.d.loadRules && !this.d.loadTemplates && !this.d.loadSettings) return;
+    if (now.getTime() - this.loadedAt < 60_000 && this.loadedAt !== 0) return;
+    this.loadedAt = now.getTime();
+    try {
+      if (this.d.loadRules) this.rules = await this.d.loadRules();
+      if (this.d.loadTemplates) this.templateOverrides = await this.d.loadTemplates();
+      if (this.d.loadSettings) {
+        const s = await this.d.loadSettings();
+        this.limits = s.limits;
+        this.alertCfg = s.alerts;
+      }
+    } catch {
+      /* keep previous config */
+    }
+  }
 
   constructor(private d: ServiceDeps) {
     this.reminders = d.reminders ?? new InMemoryReminderStore();
@@ -86,6 +110,7 @@ export class NotificationService {
 
   /** Schedule reminders for a deadline/event. A changed date cancels stale pending reminders and plans new ones. */
   async scheduleSubject(s: ReminderSubject, now: Date): Promise<{ created: number; cancelled: number }> {
+    await this.refresh(now);
     const prefix = `${s.id}:${s.at.getTime()}:`;
     let cancelled = 0;
     for (const r of await this.reminders.list({ userId: s.userId, subjectId: s.id, status: "pending" })) {
@@ -128,12 +153,14 @@ export class NotificationService {
   }
 
   async planLifecycle(u: UserActivityContext, now: Date): Promise<number> {
+    await this.refresh(now);
     return (await this.insert(lifecycleCandidates(u, this.rules, now, this.extra))).length;
   }
 
   // ---------- run loop ----------
   /** One scheduler tick: send due reminders, retry queued deliveries, clean the inbox. */
   async tick(now: Date) {
+    await this.refresh(now);
     let sent = 0;
     for (const r of await this.reminders.due(now)) {
       const res = await this.dispatch(r, now);
@@ -176,7 +203,7 @@ export class NotificationService {
     const ent = await this.d.entitlements.getChannels(r.userId);
     const phone = await this.phones.get(r.userId);
     const vars: Record<string, string | number> = { name: contact.name, ...liveVars(r, now) };
-    let rendered = render(r.templateKey, vars);
+    let rendered = render(r.templateKey, vars, this.templateOverrides);
     const plan = planChannels({
       entitlements: ent,
       contact,
@@ -287,7 +314,7 @@ export class NotificationService {
     const contact = await this.d.directory.getContact(sms.userId);
     const r = sms.reminderId ? await this.reminders.get(sms.reminderId) : undefined;
     if (!contact || !r) return;
-    const rendered = render(r.templateKey, { name: contact.name, ...liveVars(r, now) });
+    const rendered = render(r.templateKey, { name: contact.name, ...liveVars(r, now) }, this.templateOverrides);
     const e = await this.deliveries.insert(
       { userId: sms.userId, reminderId: sms.reminderId, notificationKey: sms.notificationKey, channel: "email", provider: this.d.email.name, to: contact.email, templateKey: r.templateKey, subject: rendered.subject, body: rendered.text, status: "queued", attempts: 0, costMicroUsd: 0, fallbackFor: sms.id },
       now,

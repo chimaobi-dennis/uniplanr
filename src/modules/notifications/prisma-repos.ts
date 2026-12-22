@@ -13,7 +13,7 @@
 import type { NotificationPreferences } from "@/contracts";
 import type { OffsetRuleConfig } from "./config";
 import { defaultRules } from "./config";
-import type { DeliveryFilter, DeliveryStore, InboxFilter, InboxStats, InboxStore, PhoneStore, ReminderStore } from "./stores";
+import type { DeliveryFilter, DeliveryStore, InboxFilter, InboxStats, InboxStore, PhoneStore, PrefsStore, ReminderStore } from "./stores";
 import type { TemplateDef } from "./templates";
 import { INBOX_RETENTION_DAYS, DAY_MS } from "./config";
 import type { Category, Delivery, DeliveryStatus, InboxRecord, InboxType, PhoneNumber, Priority, Reminder } from "./types";
@@ -42,7 +42,7 @@ export interface NotificationsDb {
 }
 
 /** Flip to true once WS-A has added the enum values (see header). */
-export const COMPAT = { urgentPriority: false, skippedStatus: false };
+export const COMPAT = { urgentPriority: true, skippedStatus: true };
 
 const toPriorityDb = (p: Priority) => (p === "urgent" && !COMPAT.urgentPriority ? "high" : p);
 const toStatusDb = (s: Reminder["status"]) => (s === "skipped" && !COMPAT.skippedStatus ? "cancelled" : s);
@@ -213,10 +213,6 @@ export class PrismaInbox implements InboxStore {
 }
 
 // ───────────── preferences ─────────────
-export interface PrefsStore {
-  get(userId: string): Promise<NotificationPreferences | undefined>;
-  set(p: NotificationPreferences): Promise<void>;
-}
 export class PrismaPrefsStore implements PrefsStore {
   constructor(private db: NotificationsDb) {}
   async get(userId: string) {

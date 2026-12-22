@@ -1,4 +1,5 @@
 import { DAY_MS, INBOX_RETENTION_DAYS } from "./config";
+import type { NotificationPreferences } from "@/contracts";
 import type { Delivery, DeliveryStatus, InboxRecord, InboxType, PhoneNumber, Reminder } from "./types";
 
 let seq = 0;
@@ -201,5 +202,19 @@ export class InMemoryInbox implements InboxStore {
         n++;
       }
     return n;
+  }
+}
+
+export interface PrefsStore {
+  get(userId: string): Promise<NotificationPreferences | undefined>;
+  set(p: NotificationPreferences): Promise<void>;
+}
+export class InMemoryPrefsStore implements PrefsStore {
+  private m = new Map<string, NotificationPreferences>();
+  async get(u: string) {
+    return this.m.get(u);
+  }
+  async set(p: NotificationPreferences) {
+    this.m.set(p.userId, p);
   }
 }

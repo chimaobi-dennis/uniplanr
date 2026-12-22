@@ -10,8 +10,15 @@
 - Templates + copy policy + snapshots (`templates.ts`); in-app inbox (`stores.ts`); contract-shaped API (`real.ts`, `fake.ts`); rich harness `createNotificationsHarness` for tests (`harness.ts`).
 - 94 tests in `__tests__/`.
 
+## Persistence + providers (tonight)
+- Stores are async interfaces (`stores.ts`); Prisma repos in `prisma-repos.ts` (reminder, notification_delivery, phone_number, notification inbox, notification_preference, email_template, email_rule, setting) against schema v2 incl. migration 0300 (dedupe_key, recipient/subject/body/next_attempt_at/notification_key, urgent, skipped). Tested on PGlite with all migrations applied (`__tests__/prisma-repos.test.ts`, `configure.test.ts`); never the live DB.
+- `configureNotifications(deps)` (`configure.ts`): structural subset of ModuleDeps (`db`, `apis.billing`, `now`, `env`); state in `globalSingleton("notifications.state")`; `getNotificationsApi()` is a stable facade so a cached API follows reconfiguration. No db => in-memory.
+- Brevo: `BrevoEmailAdapter` (key from `BREVO_API_KEY`/`BREVO_SENDER_EMAIL`/`BREVO_SENDER_NAME` or `brevoApiKey` passed by the caller from encrypted settings; fake when absent), `brevoEventsToReceipts` for the webhook, `applyReceipts(receipts)`. Account mail: `getTransactionalMailer()` (MailerPort; templates verify_email, password_reset, magic_link, email_change, invite, account_exists, account_deleted) and `getSmsPort()` (fake adapters only; SMS provider is an interface).
+- Scheduler: `api.tick(now)` = lifecycle scan of users (created/active in 45 days) + due reminders + retries + inbox cleanup.
+- Admin: `state.admin` = template/rule/settings repos (admin console edits rows; service reloads each minute).
+
 ## Next
-- Prisma-backed stores (WS-A tables) and wiring real ports: billing `getEntitlements().channels` + `recordUsage`, guides `listDeadlines/listEventDates/diffDeadlines` (adapter in `guides-adapter.ts`), accounts contact/prefs.
+- (done: Prisma stores) Remaining real wiring: lifecycle signals (profileComplete, abandonedAt, paymentPendingSince, viewed programme) from accounts/guides/billing; billing `getEntitlements().channels` + `recordUsage`, guides `listDeadlines/listEventDates/diffDeadlines` (adapter in `guides-adapter.ts`), accounts contact/prefs.
 - Inngest schedule calling `service.tick` twice daily + every 15 min for sends/retries; `notify.personalize` via `ai.registerHandler` (PersonalizerPort is ready; output is copy-policy validated, static fallback).
 - Real Brevo/SMS provider adapters (no network used here). Deadline-change latency target (15 min) needs the 15-minute tick.
 
