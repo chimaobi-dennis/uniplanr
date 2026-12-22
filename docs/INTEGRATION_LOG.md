@@ -39,4 +39,12 @@ Re-merged later commits of every branch at the end (see "Final state"). `claude/
 3. **Payments** all disabled (D6); billing checkout throws a clear message.
 4. **AI** needs `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` or a key pasted in admin (AI console) plus an active route; without one, AI actions say so.
 5. **Next.js 16.4.2 security advisory**: the CLI refuses the first `next build/dev` in agent sessions ("retry the same command") and prints an upgrade recommendation. Not acted on (D3: upgrade in a separate commit after M0).
-6. e2e: see results below.
+6. e2e student specs: 3 tests x 2 projects in `tests/e2e/student.e2e.ts` ("new student sees an empty dashboard", "/plan without a profile", "profile page offers the chat") fail because WS-B's e2e student session now carries a profile ("E2E Student", Africa/Lagos). Stale test expectations (WS-S/WS-B), not a product defect. They need a profile-less e2e user.
+
+## Final state
+
+- Merged: every branch listed above, including their later commits (last re-merge after the final `git log` check; branches that keep receiving commits need one more `git merge`).
+- `npm run check` (typecheck, lint, 67 test files / 1690 tests, `next build` with fakes): green. Lint has warnings only.
+- Next.js prints a security advisory and stops the first `next build` / `next dev` of every 5 minutes in agent sessions ("retry the same command"); the retry passes. D3 holds: no upgrade done.
+- e2e (`E2E_PORT=3217 npm run e2e`, chromium installed): 134 passed, 66 skipped (known issues listed in docs/QA.md), 6 failed (the student specs above). Needs `allowedDevOrigins: ["127.0.0.1"]` in `next.config.ts` (added) because WS-S's config now drives `http://127.0.0.1`.
+- Use a free port for e2e (`E2E_PORT`): other sessions on this machine also use 3100.
