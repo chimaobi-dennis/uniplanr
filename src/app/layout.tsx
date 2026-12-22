@@ -23,9 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <ToastProvider>
+          <ConsentBanner privacyHref={links.privacy} />
           <AppChrome>{children}</AppChrome>
           {/* Analytics scripts must be wrapped in <AnalyticsGate> so they load only after consent. */}
-          <ConsentBanner privacyHref={links.privacy} />
         </ToastProvider>
       </body>
     </html>
