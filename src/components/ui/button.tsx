@@ -1,3 +1,4 @@
+import { InlineLoading } from "./skeleton";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "./cn";
@@ -31,7 +32,7 @@ type ButtonProps = ComponentProps<"button"> & { variant?: ButtonVariant; size?: 
 export function Button({ variant, size, loading, className, disabled, children, type = "button", ...props }: ButtonProps) {
   return (
     <button {...props} type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClasses(variant, size, className)}>
-      {loading && <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />}
+      {loading && <InlineLoading />}
       {children}
     </button>
   );
