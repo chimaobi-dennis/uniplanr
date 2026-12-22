@@ -4,6 +4,7 @@ import { getAccounts } from "@/modules/accounts";
 import { AuthCard, ErrorNote, Field, btnCls, one } from "../ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { QrCode } from "../_components/qr-code";
+import { logger } from "@/lib/log/logger";
 
 export const metadata = { title: "Two-factor sign-in – Uniplanr", robots: { index: false } };
 
@@ -12,7 +13,7 @@ function explain(e: unknown): string {
   const name = e instanceof Error ? e.name : "Error";
   const message = e instanceof Error ? e.message : String(e);
   const code = (e as { code?: unknown } | null)?.code;
-  console.error(`[2fa] setup could not start: ${name}${typeof code === "string" ? ` ${code}` : ""}: ${message.slice(0, 300)}`);
+  logger.error("auth.2fa_setup_failed", { name, code: typeof code === "string" ? code : undefined, message: message.slice(0, 300) });
   if (/CRYPTO_MASTER_KEY/.test(message)) return "Two-factor setup is unavailable: CRYPTO_MASTER_KEY is missing or invalid on the server.";
   if (code === "unauthenticated" || /sign in|unauthenticated/i.test(message)) return "Your session has ended. Sign in again, then come back to set up two-factor.";
   if (code === "conflict" && /already enabled/i.test(message)) return "Two-factor is already turned on for this account. Enter a code from your authenticator app instead.";

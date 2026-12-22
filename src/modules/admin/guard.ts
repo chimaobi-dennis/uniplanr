@@ -12,6 +12,7 @@ import type { z } from "zod";
 import type { AuditWriter } from "./audit";
 import { can, canRole, decide, type Resource, type ResourceFacts } from "./can";
 import { ADMIN_APP_ROLES, ADMIN_SESSION_MAX_MINUTES, REASON_REQUIRED, RECENT_LOGIN_MINUTES, RECENT_LOGIN_REQUIRED, TWO_FACTOR_ROLES, type AdminPermission } from "./permissions";
+import { logger } from "@/lib/log/logger";
 
 const AUTO_AUDITED_READS: ReadonlySet<string> = new Set(["audit.read", "billing.providers.read", "users.conversations.read", "users.documents.read"]);
 
@@ -157,7 +158,7 @@ function unexpected(e: unknown, raw: unknown): { code: string; message: string }
   const typed = raw instanceof FormData ? [...raw.values()] : raw && typeof raw === "object" ? Object.values(raw as Record<string, unknown>) : [];
   for (const v of typed) if (typeof v === "string" && v.length >= 6) reason = reason.split(v).join("[hidden]");
   reason = reason.replace(/\s+/g, " ").slice(0, 240);
-  console.error(`[admin action] ref ${ref}: ${name}${typeof code === "string" ? ` ${code}` : ""}: ${reason}`);
+  logger.error("admin.action_failed", { ref, name, code: typeof code === "string" ? code : undefined, reason });
   return { code: "internal", message: `That did not work: ${reason} (${name}${typeof code === "string" ? `, ${code}` : ""}). Reference ${ref}: quote it to find the server log entry.` };
 }
 

@@ -12,6 +12,7 @@ import type { AccountsStore } from "./store";
 import { hashToken, newId, newToken, numericCode, safeEqual } from "./tokens";
 import { newTotpSecret, otpauthUrl, verifyTotp } from "./totp";
 import type { BotCheck, DataParticipant, Mailer, PhoneRecord, SessionRecord, SmsSender, TokenPurpose, UserRecord } from "./types";
+import { logger } from "@/lib/log/logger";
 
 export interface AccountsDeps {
   store: AccountsStore;
@@ -344,7 +345,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
       // The person always sees the same message (no account enumeration); the server log says which check failed. Never the password, hash or email.
       const refuse = (reason: string): never => {
-        console.warn(`[auth] login refused: reason=${reason} user=${user ? "found" : "missing"} status=${user?.status ?? "-"} hash=${user?.passwordHash ? user.passwordHash.slice(0, 4) : "none"} passwordLength=${password.length} emailLength=${e.length} emailHasAt=${e.includes("@")}`);
+        logger.warn("auth.login_refused", { reason, userFound: !!user, status: user?.status ?? null }); // never the password, hash, email or their lengths
         throw new AppError("unauthenticated", "Incorrect email or password");
       };
       if (!user) return refuse("unknown_email");

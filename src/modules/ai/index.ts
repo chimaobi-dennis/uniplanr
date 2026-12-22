@@ -67,6 +67,10 @@ function budgetFromBilling(port: { checkBudget(q: { userId: string | null; plan:
   };
 }
 
+import { logger as structuredLogger } from "@/lib/log/logger";
+/** Gateway events (ai.call, ai.breaker.open) go to the structured, redacting logger unless a caller injects its own. Prompts and outputs are never in these fields. */
+const structuredGatewayLogger = { info: (e: string, f: Record<string, unknown>) => structuredLogger.info(e, f), warn: (e: string, f: Record<string, unknown>) => structuredLogger.warn(e, f) };
+
 /** Subset of the composition root's ModuleDeps this module needs (structural: no import of src/server). */
 interface AiModuleDeps { db: unknown | null; apis: Record<string, unknown>; now: () => Date; logger?: GatewayDeps["logger"] }
 
@@ -87,7 +91,7 @@ export async function configureAi(deps: AiModuleDeps): Promise<void> {
     budget = budgetFromBilling(createBudgetPort(billing as never) as never);
   }
   const ready = ensureSeeded(repo);
-  installGateway({ repo, resolveAdapter: resolver, budget, now: () => deps.now().getTime(), logger: deps.logger }, ready);
+  installGateway({ repo, resolveAdapter: resolver, budget, now: () => deps.now().getTime(), logger: deps.logger ?? structuredGatewayLogger }, ready);
   await ready;
 }
 

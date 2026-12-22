@@ -19,6 +19,7 @@ import { createEventBus, type EventBus } from "./events";
 import { wireCatalogRevalidation, type RevalidateFn } from "./revalidate";
 import { MODULE_ORDER, type MailerPort, type ModuleApis, type ModuleDeps, type ModuleHooks, type SmsPort, type WiringStep } from "./ports";
 import type { CatalogApi } from "@/modules/catalog";
+import { logger } from "@/lib/log/logger";
 
 type Loaders = { [K in ModuleName]: () => ModuleApis[K] };
 type Namespace = Record<string, unknown>;
@@ -109,7 +110,7 @@ export async function createContainer(opts: ContainerOptions = {}): Promise<Cont
   const modes = resolveModes(env);
   const loaders = { ...defaultLoaders, ...opts.loaders } as Loaders;
   const ns = { ...namespaces, ...opts.namespaces } as Record<ModuleName, Namespace>;
-  const events = createEventBus((name, err) => console.error(`[composition] event handler failed: ${name}`, err instanceof Error ? err.message : "error"));
+  const events = createEventBus((name, err) => logger.error("composition.event_handler_failed", { handler: name, err }));
   const db = opts.db ?? createDb(env);
   const now = opts.now ?? (() => new Date(env.MODULE_FAKE_NOW ?? Date.now()));
   const wiring: WiringStep[] = [];

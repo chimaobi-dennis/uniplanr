@@ -6,6 +6,7 @@ import { safeNext } from "./safe-next";
 import { landingPath } from "./home-for";
 import type { LoginResult } from "@/modules/accounts";
 import { failure, type FormState } from "@/components/ui/form-state";
+import { logger } from "@/lib/log/logger";
 
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
 const bot = (f: FormData) => str(f, "cf-turnstile-response") || undefined;
@@ -19,7 +20,7 @@ const isAppError = (e: unknown): e is { name: "AppError"; code: string; message:
 const msgOf = (e: unknown) => {
   if (isAppError(e)) return e.message;
   const message = e instanceof Error ? e.message : String(e);
-  console.error(`[auth] action failed: ${e instanceof Error ? e.name : "Error"}: ${message.slice(0, 300)}`);
+  logger.error("auth.action_failed", { name: e instanceof Error ? e.name : "Error", message: message.slice(0, 300) });
   if (/CRYPTO_MASTER_KEY/.test(message)) return "Two-factor is unavailable: CRYPTO_MASTER_KEY is missing or invalid on the server.";
   return "Something went wrong on our side. Please try again; if it keeps happening, the details are in the server log.";
 };

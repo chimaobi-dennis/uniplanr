@@ -92,8 +92,8 @@ describe("owner seeding on the real schema", () => {
       await expect(svc.login({ email: "owner-lazy@example.test", password: "wrong-password-1" })).rejects.toMatchObject({ message: "Incorrect email or password" });
       await expect(svc.login({ email: "nobody@example.test", password: "whatever-pass-1" })).rejects.toMatchObject({ message: "Incorrect email or password" });
     } finally { console.warn = warn; }
-    expect(logs.some((l) => l.includes("reason=password_mismatch"))).toBe(true);
-    expect(logs.some((l) => l.includes("reason=unknown_email"))).toBe(true);
+    expect(logs.some((l) => l.includes('"reason":"password_mismatch"'))).toBe(true);
+    expect(logs.some((l) => l.includes('"reason":"unknown_email"'))).toBe(true);
     expect(logs.join(" ")).not.toMatch(/Lazy-pass|wrong-password|owner-lazy@|nobody@/);
   }, 60_000);
 });

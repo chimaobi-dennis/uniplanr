@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Container } from "./container";
 import type { ProviderReceipt } from "./ports";
+import { logger } from "@/lib/log/logger";
 
 export const PAYMENT_PROVIDERS = ["stripe", "paystack", "flutterwave", "remita"] as const;
 export type PaymentProviderName = (typeof PAYMENT_PROVIDERS)[number];
@@ -45,7 +46,7 @@ export async function handlePaymentWebhook(c: Container, provider: PaymentProvid
     const name = e instanceof Error ? e.name : "";
     if (name === "SignatureError") return json(400, { ok: false, error: "bad_signature" });
     if (name === "ProviderUnavailableError") return json(503, { ok: false, error: "provider_unavailable" });
-    console.error("[webhook] payment handler failed", provider, name); // never log the body or headers
+    logger.error("webhook.payment_handler_failed", { provider, name }); // never log the body or headers
     return json(500, { ok: false, error: "internal" }); // provider will retry; the handler is idempotent
   }
 }

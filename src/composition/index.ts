@@ -4,6 +4,7 @@
  * `bootstrap()` is called from src/instrumentation.ts at server start and, idempotently, by server actions that need it.
  */
 import { registerAiHandlers } from "./ai-handlers";
+import { logger } from "@/lib/log/logger";
 
 export function bootstrap(): void {
   registerAiHandlers();
@@ -22,7 +23,7 @@ async function start(): Promise<void> {
   } catch (e) {
     // The guard refuses a production start with fakes or in-memory persistence: that must stop the server.
     if (process.env.APP_ENV === "production" || (!process.env.APP_ENV && process.env.NODE_ENV === "production")) throw e;
-    console.error("[composition] container failed, continuing in non-production:", e instanceof Error ? e.message : e);
+    logger.error("composition.container_failed_continuing", { err: e });
   }
   bootstrap();
 }
