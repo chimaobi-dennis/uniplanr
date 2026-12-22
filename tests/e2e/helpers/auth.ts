@@ -1,32 +1,38 @@
-import type { BrowserContext } from "@playwright/test";
+import type { APIRequestContext, BrowserContext } from "@playwright/test";
 
-/** Roles accepted by the WS-B e2e hook (accounts, branch claude/accounts-83573c). */
+/** Roles accepted by the WS-B e2e hook (cookie `uniplanr-e2e-session=<role>`, needs E2E_AUTH=1 and NODE_ENV !== "production"). */
 export type Role = "student" | "advisor" | "support" | "content_editor" | "catalog_manager" | "admin" | "owner";
 export const ROLES: Role[] = ["student", "advisor", "support", "content_editor", "catalog_manager", "admin", "owner"];
 export const ADMIN_ROLES: Role[] = ROLES.filter((r) => r !== "student");
 
-/**
- * Fake sign-in. Works only when the server runs with E2E_AUTH=1 and NODE_ENV !== "production"
- * (playwright.config.ts sets E2E_AUTH=1 for the dev webServer). Session user id is `e2e_<role>`.
- */
 export async function signInAs(context: BrowserContext, role: Role, baseURL: string) {
   await context.addCookies([{ name: "uniplanr-e2e-session", value: role, url: baseURL, httpOnly: true, sameSite: "Lax" }]);
 }
-
+export const roleCookie = (role: Role) => `uniplanr-e2e-session=${role}`;
 export const e2eUserId = (role: Role) => `e2e_${role}`;
 
-/** Dev-only seeding via WS-B's POST /api/e2e/seed-user (E2E_AUTH=1). legacyHash = bcrypt "$2y$..." string from the legacy app (synthetic only). */
+/** POST /api/e2e/seed-user (WS-B). legacyHash = bcrypt "$2y$..." from the legacy app (synthetic only). */
 export async function seedUser(
-  request: import("@playwright/test").APIRequestContext,
+  request: APIRequestContext,
   body: { email: string; password?: string; legacyHash?: string; roles?: string[]; name?: string; verified?: boolean; twoFactorSecret?: string },
 ) {
   const res = await request.post("/api/e2e/seed-user", { data: body });
-  if (res.status() !== 201) throw new Error(`seed-user failed: ${res.status()}`);
+  if (res.status() !== 201) throw new Error(`seed-user failed: ${res.status()} ${await res.text()}`);
   return (await res.json()) as { id: string; email: string };
 }
 
-/** Reads the fake mailer outbox (GET /api/e2e/outbox) for reset/verify/magic links. */
-export async function readOutbox(request: import("@playwright/test").APIRequestContext) {
+export type OutboxMessage = { to: string; template: string; data: Record<string, unknown> };
+/** GET /api/e2e/outbox (WS-B): the fake mailer's sent mail. */
+export async function readOutbox(request: APIRequestContext): Promise<OutboxMessage[]> {
   const res = await request.get("/api/e2e/outbox");
-  return ((await res.json()) as { messages: Array<{ to: string; template: string; data: Record<string, unknown> }> }).messages;
+  return ((await res.json()) as { messages: OutboxMessage[] }).messages;
+}
+export async function waitForMail(request: APIRequestContext, to: string, template?: string, timeoutMs = 10_000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const m = (await readOutbox(request)).filter((x) => x.to.toLowerCase() === to.toLowerCase() && (!template || x.template === template));
+    if (m.length) return m[m.length - 1]!;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no mail to ${to}${template ? ` (${template})` : ""} in outbox`);
 }
