@@ -25,3 +25,15 @@
 - WS-B: `isAssigned(studentId, advisorId)` for advisor sharing.
 - WS-I: link "Write with Uniplanr" with `documentStartHref(target, docType, promptId?)`.
 - New deps: docx, pdf-lib, mammoth.
+
+## Persistence + storage + composition (2026-12-22)
+- `prisma-repo.ts`: `createPrismaRepo(db)` implements every `DocumentsRepo` method against schema v2 (projects, versions, files, folders, stories, share grants, proposals, templates, document types). Contract tests (`__tests__/repo-contract.test.ts`) run the same suite on the memory repo and on PGlite with both migrations applied.
+- `supabase-storage.ts`: `createSupabaseStorage({url, serviceRoleKey, bucket})` over the Storage REST API (private bucket, signed download and upload URLs). The key is read from `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` in `configureDocuments` only. Tests inject `fetch`. Bucket `documents` (override `DOCUMENTS_BUCKET`) must exist and be private. The scanner stays a port (`VirusScanner`); no production scanner is wired yet.
+- `configureDocuments(deps)`: accepts ModuleDeps (Prisma repo + UUID ids when `deps.db` is set; Supabase storage when the env vars are set) or a partial `{audit, scanner, ...}`. `getDataParticipant()` exported. `purgeDeleted(olderThan?)` returns a number for the purge job; `purgeDeletedCounts` gives the split.
+- Mapping the schema forced: statuses `revising`/`checked` stored as `drafting` with the real value in `meta.status`; project folder/review/tone/length/interview/promptId/slotConsumed live in `meta`; proposals keep `{fileId, items, patch}` in `patch`; templates use `key` = template id, `archived` kept in `schema`.
+
+## Asks (new)
+- WS-A: DONE. `document_file.project_id` / `is_ai_generated` added (migration 000500); the repo now reads them. `file-key.ts` only shapes storage keys now.
+- WS-R/WS-0: Supabase bucket `documents` (private) must be provisioned; encryption at rest is Supabase's, not envelope encryption (WS-L crypto not wired).
+- WS-C: swap `_components/ui.tsx` Button to `@/components/ui/button` once WS-C is merged.
+- Not verified: `next build` after the schema merge; nothing run against live Supabase.

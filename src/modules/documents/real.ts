@@ -1,7 +1,10 @@
 import type { DocumentsApi } from "./api";
 import type { DocumentsDeps, ScholarshipPort, ObjectStorage, VirusScanner, AdvisorPort } from "./ports";
 import { createDocumentsService } from "./service";
+import { randomUUID } from "node:crypto";
 import { createMemoryRepo, type DocumentsRepo } from "./repo";
+import { createPrismaRepo } from "./prisma-repo";
+import { createSupabaseStorage } from "./supabase-storage";
 import { DOCUMENT_TASK_HANDLERS } from "./prompts";
 import { MemoryStorage, cleanScanner } from "./testkit";
 import { getAccounts } from "../accounts";
@@ -21,9 +24,27 @@ export interface DocumentsInfra {
   repo: DocumentsRepo; storage: ObjectStorage; scanner: VirusScanner; scholarships: ScholarshipPort; advisors: AdvisorPort;
   guides?: DocumentsDeps["guides"]; audit?: DocumentsDeps["audit"];
 }
-let infra: Partial<DocumentsInfra> = {};
-export function configureDocuments(i: Partial<DocumentsInfra>) { infra = { ...infra, ...i }; instance = undefined; }
+let infra: Partial<DocumentsInfra> & { newId?: (prefix: string) => string } = {};
 let instance: DocumentsApi | undefined;
+
+/** Structural subset of the composition root's ModuleDeps (src/server/ports.ts); documents never imports src/server. */
+export interface DocumentsModuleDeps { db: unknown | null; dbMode?: string; aiRun?: unknown; now?: () => Date }
+
+/**
+ * Called by the composition root with ModuleDeps (also accepts a plain `Partial<DocumentsInfra>` such as `{ audit }`).
+ * With a Prisma client: Prisma repo + UUID ids. Storage is Supabase Storage when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+ * are set in the environment (read here, never stored in files), else the in-memory fake outside production.
+ */
+export function configureDocuments(arg: Partial<DocumentsInfra> | DocumentsModuleDeps = {}) {
+  const isDeps = "db" in arg;
+  const patch: Partial<DocumentsInfra> & { newId?: (prefix: string) => string } = {};
+  if (isDeps) {
+    if (arg.db) { patch.repo = createPrismaRepo(arg.db as never); patch.newId = () => randomUUID(); }
+    const url = process.env.SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (url && key) patch.storage = createSupabaseStorage({ url, serviceRoleKey: key, bucket: process.env.DOCUMENTS_BUCKET || "documents" });
+  } else Object.assign(patch, arg);
+  infra = { ...infra, ...patch }; instance = undefined;
+}
 
 /** Register WS-M prompts with the AI gateway when it exposes `registerHandler` (WS-N). Safe to call more than once. */
 export function registerDocumentAiHandlers(ai: unknown = getAi()) {
@@ -64,6 +85,7 @@ export function createDocumentsReal(): DocumentsApi {
       },
     },
     audit: infra.audit,
+    ...(infra.newId ? { newId: infra.newId } : {}),
     catalog: {
       async getEdition(id) { return getCatalog().getEdition(id); },
       async listKnownNames() {

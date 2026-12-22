@@ -239,7 +239,8 @@ describe("store: folders, upload, scan, soft delete, purge", () => {
     expect(kit.storage.objects.size).toBe(0);
     const d = await kit.api.createDirectUpload(U, { name: "big.pdf", mime: "application/pdf", sizeBytes: 20 * 1024 * 1024, docType: "transcript" });
     expect(d.uploadUrl).toContain("upload"); expect((await kit.api.listFiles(U)).length).toBe(1);
-    await kit.storage.put(`${U}/${d.fileId}`, pdf);
+    const key = (await kit.api.listFiles(U)).find((f) => f.id === d.fileId)!.storageKey;
+    await kit.storage.put(key, pdf);
     const done = await kit.api.completeDirectUpload(U, d.fileId); expect(done.scan).toBe("clean");
   });
   it("extracts text from DOCX and treats it as untrusted", async () => {
@@ -261,12 +262,12 @@ describe("store: folders, upload, scan, soft delete, purge", () => {
     expect(await kit.api.listProjects(U)).toEqual([]); expect(await kit.api.listFiles(U)).toEqual([]);
     await kit.api.restoreProject(U, p.id); expect((await kit.api.listProjects(U)).length).toBe(1);
     await kit.api.deleteProject(U, p.id);
-    expect(await kit.api.purgeDeleted()).toEqual({ projects: 0, files: 0 }); // not yet due
+    expect(await kit.api.purgeDeletedCounts()).toEqual({ projects: 0, files: 0 }); // not yet due
     kit.clock.t = "2027-02-01T09:00:00Z"; // > 30 days later
-    expect(await kit.api.purgeDeleted()).toEqual({ projects: 1, files: 1 });
+    expect(await kit.api.purgeDeletedCounts()).toEqual({ projects: 1, files: 1 });
     expect(kit.storage.objects.has(f.storageKey)).toBe(false);
     expect(await code(() => kit.api.restoreProject(U, p.id))).toBe("not_found");
-    expect(await kit.api.purgeDeleted()).toEqual({ projects: 0, files: 0 });
+    expect(await kit.api.purgeDeletedCounts()).toEqual({ projects: 0, files: 0 });
   });
   it("deleteAllForUser removes documents, versions, stories, files and bytes", async () => {
     const kit = createTestKit(); const { p } = await ready(kit);

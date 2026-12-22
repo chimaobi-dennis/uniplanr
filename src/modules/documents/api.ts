@@ -76,7 +76,9 @@ export interface DocumentsApi {
   deleteFile(userId: string, fileId: string): Promise<void>;
   restoreFile(userId: string, fileId: string): Promise<void>;
   /** Hard-deletes everything soft-deleted for longer than the retention window. Idempotent; run daily by a job. */
-  purgeDeleted(): Promise<{ projects: number; files: number }>;
+  purgeDeletedCounts(olderThan?: Date): Promise<{ projects: number; files: number }>;
+  /** Same purge, returning the total rows removed: the shape the composition root's purge job expects. `olderThan` overrides the retention cutoff. */
+  purgeDeleted(olderThan?: Date): Promise<number>;
   /** Account deletion / E6: removes all documents, versions, stories, files and bytes for the user. */
   deleteAllForUser(userId: string): Promise<void>;
   // ── sharing + advisor review

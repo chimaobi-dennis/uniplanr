@@ -88,7 +88,11 @@ export function createMemoryRepo(): DocumentsRepo {
     async listVersions(pid) { return [...versions.values()].filter((v) => v.projectId === pid).sort((a, b) => a.number - b.number).map(clone); },
     async getVersion(id) { const v = versions.get(id); return v ? clone(v) : null; },
     async listStories(u) { return [...stories.values()].filter((s) => s.userId === u).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)).map(clone); },
-    async upsertStory(s) { stories.set(s.id, clone(s)); },
+    async upsertStory(s) {
+      // unique (userId, topic), like the database: a second write to a topic updates the first
+      const same = [...stories.values()].find((x) => x.userId === s.userId && x.topic === s.topic);
+      if (same) stories.set(same.id, { ...same, text: s.text, updatedAt: s.updatedAt }); else stories.set(s.id, clone(s));
+    },
     async deleteStory(u, id) { if (stories.get(id)?.userId === u) stories.delete(id); },
     async saveFolder(f) { folders.set(f.id, clone(f)); },
     async listFolders(u) { return [...folders.values()].filter((f) => f.userId === u).map(clone); },
