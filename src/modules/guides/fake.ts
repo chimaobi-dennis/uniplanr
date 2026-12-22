@@ -32,6 +32,10 @@ export function createGuidesFake(catalog = createCatalogFake()): GuidesApi {
       return g;
     },
     async replan(guideId) { const g = [...guides.values()].find((x) => x.id === guideId); if (!g) throw new Error("guide not found"); return g; },
+    async recordOutcome(guideId, editionId, outcome) { const g = [...guides.values()].find((x) => x.id === guideId); if (!g) throw new Error("guide not found"); g.programs = g.programs.map((p) => (p.programEditionId === editionId ? { ...p, outcome } : p)); return g; },
+    async acceptOffer(guideId, editionId) { const g = [...guides.values()].find((x) => x.id === guideId); if (!g) throw new Error("guide not found"); g.programs = g.programs.map((p) => ({ ...p, accepted: p.programEditionId === editionId })); return g; },
+    async setRanking(guideId, order) { const g = [...guides.values()].find((x) => x.id === guideId); if (!g) throw new Error("guide not found"); g.programs = g.programs.map((p) => ({ ...p, rank: order.indexOf(p.programEditionId) + 1 })); return g; },
+    async addProgramme(guideId, editionId) { const g = [...guides.values()].find((x) => x.id === guideId); if (!g) throw new Error("guide not found"); if (!g.programs.some((p) => p.programEditionId === editionId)) g.programs.push({ programEditionId: editionId, rank: g.programs.length + 1, outcome: "pending", accepted: false }); return g; },
     async markDocumentReady(userId, target, docType) {
       const g = [...guides.values()].find((x) => x.userId === userId);
       const done: string[] = [];

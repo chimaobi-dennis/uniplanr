@@ -4,7 +4,7 @@ Branch `claude/guides-knowledge-839b5f`. Merged `ws-0/foundations` (contracts) a
 ## Done
 - `src/modules/guides`: resolver (scope inherit/override/hide/add, conditions, gating, accepted-offer unlock, dependencies + cycle check, due dates with IANA zones incl. DST), guide ops (create, completeStep with form -> profile/event, ranking + lock after round deadline, portal limit, decision/accept offer, scholarship sub-plans from requirements, reresolve add/update open only, impact, previewTrack, publishVersion), reminder feed (`listDeadlines`, `listEventDates`, `diffDeadlines`), AI schemas/prompt builders for `steps.generate`/`steps.improve`.
 - `src/modules/knowledge`: store, BM25 search, stale detection, legacy `ChatbotKnowledge` importer, seed loader.
-- Data: `content/step-templates/*.json` (4 tracks, 27 templates), `content/knowledge/sweden-process.json` (12 entries, all `draft` + `unverified`; no fee/date numbers).
+- Data: `content/step-templates/*.json` (4 tracks, 21 templates), `content/knowledge/sweden-process.json` (12 entries, all `draft` + `unverified`; no fee/date numbers).
 - Tests: 33 unit tests; `npm run eval -- guides` 9/9 (plan generation + retrieval).
 
 ## Next
