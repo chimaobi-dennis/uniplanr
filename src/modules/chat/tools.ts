@@ -21,6 +21,23 @@ export function programCard(v: ProgramEditionView) {
   };
 }
 
+export const documentStartHref = (target: { type: string; id: string }, docType: string) => `/documents/start?${new URLSearchParams({ target: `${target.type}:${target.id}`, type: docType }).toString()}`;
+const isAppError = (e: unknown): e is { code: string; message: string; upgrade?: UpgradeHint } => typeof e === "object" && e !== null && (e as { name?: string }).name === "AppError";
+/** Plan gate for document tools; the model never decides access. */
+function docGate(ctx: ToolContext): Res | null {
+  const d = ctx.entitlements.documents;
+  if (ctx.entitlements.features.aiDocuments && d.remaining !== 0) return null;
+  return upgradeRes({ feature: "documents", requiredPlan: ctx.entitlements.plan === "free" ? "pro" : "premium", message: !ctx.entitlements.features.aiDocuments ? "AI document writing is part of Pro." : "You have used your document slots for this period." });
+}
+function docError(e: unknown): Res {
+  if (isAppError(e)) {
+    if (e.code === "entitlement_required" && e.upgrade) return upgradeRes(e.upgrade);
+    if (e.code === "budget_exhausted") return fail("budget_exhausted", { message: "The AI budget is used up, so I can't draft right now. Your documents stay available." });
+    if (e.code === "ai_disabled") return fail("ai_not_allowed", { message: "AI help is not allowed for this document." });
+    if (e.code === "not_found" || e.code === "forbidden") return fail("not_found");
+  }
+  throw e;
+}
 const accountGate = (what: string): Res => ({ ok: false, data: { error: "account_required", message: `Create a free account to ${what}. Everything you have told me so far is kept.` }, ui: "none" });
 
 async function views(ctx: ToolContext, ids: string[]): Promise<ProgramEditionView[]> {
@@ -129,23 +146,33 @@ export const TOOLS: { [N in ChatToolName]: (ctx: ToolContext, input: In<N>) => P
   },
   async startDocument(ctx, { target, docType }) {
     if (!ctx.actor.userId) return accountGate("write documents");
+    const userId = ctx.actor.userId;
     const d = ctx.entitlements.documents;
-    if (!ctx.entitlements.features.aiDocuments || d.remaining === 0)
-      return { ok: false, upgrade: { feature: "documents", requiredPlan: ctx.entitlements.plan === "free" ? "pro" : "premium", message: !ctx.entitlements.features.aiDocuments ? "AI document writing is part of Pro." : "You have used your document slots for this period." }, ui: "none" };
-    const project = await ctx.deps.documents.startDocument(ctx.actor.userId, target, docType);
-    const context = await ctx.deps.documents.buildContext(ctx.actor.userId, project.id);
-    const iv = await ctx.deps.documents.interview(ctx.actor.userId, project.id);
-    return okRes({ projectId: project.id, docType, target: context.targetFacts.name, aiPolicy: context.requirement.aiAssistance, aiPolicyNote: context.requirement.aiAssistanceNote, wordLimit: context.requirement.wordLimit, questions: iv.questions, editorUrl: `/documents/${project.id}`, slotsRemaining: d.remaining }, "document_editor");
+    const gate = docGate(ctx);
+    if (gate) return gate;
+    try {
+      const info = await ctx.deps.documents.getStartInfo(userId, target, docType);
+      if (info.aiPolicy.aiBlocked) return { ok: false, data: { error: "ai_not_allowed", message: "This university does not allow AI-written text for this document.", note: info.aiPolicy.note }, ui: "none" };
+      // Restricted AI policy: the student must read and acknowledge the rule on the start page first.
+      if (info.aiPolicy.mustAcknowledge) return okRes({ needsAcknowledgement: true, aiPolicyNote: info.aiPolicy.note, startUrl: documentStartHref(target, docType), message: "Please read the university's AI rule on the start page, then continue." }, "document_editor");
+      const project = await ctx.deps.documents.startDocument(userId, target, docType);
+      const context = await ctx.deps.documents.buildContext(userId, project.id);
+      const iv = await ctx.deps.documents.interview(userId, project.id);
+      return okRes({ projectId: project.id, docType, target: context.targetFacts.name, aiPolicy: context.requirement.aiAssistance, aiPolicyNote: context.requirement.aiAssistanceNote, wordLimit: context.requirement.wordLimit, questions: iv.questions.map((q) => q.text), editorUrl: `/documents/${project.id}`, slotsRemaining: d.remaining }, "document_editor");
+    } catch (e) { return docError(e); }
   },
   async draftDocument(ctx, { projectId, instruction }) {
     if (!ctx.actor.userId) return accountGate("write documents");
-    const d = ctx.entitlements.documents;
-    if (!ctx.entitlements.features.aiDocuments || d.remaining === 0)
-      return { ok: false, upgrade: { feature: "documents", requiredPlan: "pro", message: "No document slot is available, so I can't draft this one." }, ui: "none" };
-    const owned = (await ctx.deps.documents.listProjects(ctx.actor.userId)).some((p) => p.id === projectId);
-    if (!owned) return fail("not_found");
-    const v = instruction ? await ctx.deps.documents.revise(ctx.actor.userId, projectId, instruction) : await ctx.deps.documents.draft(ctx.actor.userId, projectId);
-    return okRes({ projectId, version: v.number, wordCount: v.wordCount, editorUrl: `/documents/${projectId}`, note: "Draft is in the editor; the student reviews and edits it." }, "document_editor");
+    const userId = ctx.actor.userId;
+    const gate = docGate(ctx);
+    if (gate) return gate;
+    try {
+      const owned = (await ctx.deps.documents.listProjects(userId)).some((p) => p.id === projectId);
+      if (!owned) return fail("not_found");
+      // The documents module meters the slot (first draft only, idempotent); chat never consumes slots.
+      const v = instruction ? await ctx.deps.documents.revise(userId, projectId, instruction) : await ctx.deps.documents.draft(userId, projectId);
+      return okRes({ projectId, version: v.number, wordCount: v.wordCount, editorUrl: `/documents/${projectId}`, note: "Draft is in the editor; the student reviews and edits it." }, "document_editor");
+    } catch (e) { return docError(e); }
   },
 };
 

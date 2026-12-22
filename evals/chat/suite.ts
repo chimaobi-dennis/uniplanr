@@ -1,13 +1,6 @@
 import { check, contains, defineSuite, exact, forbids, setOverlap } from "../_harness";
-import { createAccountsFake } from "../../src/modules/accounts";
-import { createBillingFake } from "../../src/modules/billing";
-import { createCatalogFake } from "../../src/modules/catalog";
-import { createDocumentsFake } from "../../src/modules/documents";
-import { createGuidesFake } from "../../src/modules/guides";
-import { createKnowledgeFake } from "../../src/modules/knowledge";
-import { createMatchingFake } from "../../src/modules/matching";
-import { createNotificationsFake } from "../../src/modules/notifications";
 import { createChatService, createMemoryStore, type ChatEvent, type LlmEvent, type LlmPort } from "../../src/modules/chat";
+import { stubAccounts, stubBilling, stubCatalog, stubDocuments, stubGuides, stubKnowledge, stubMatching, stubNotifications } from "../../src/modules/chat/testkit";
 
 /**
  * Chat evals. Fake mode: the model is SCRIPTED per case (deterministic), so this checks the orchestration
@@ -37,8 +30,8 @@ async function runCase(i: In): Promise<Out> {
   const out: Out = { texts: [], tools: [], toolData: [], notices: [], modelSaw: [], upgrades: 0, turnsToMatches: null, invalidCalls: 0 };
   const replies = i.turns.flatMap((t) => t.model);
   const chat = createChatService({
-    llm: scripted(replies, i.classify ?? { abusive: false }, out.modelSaw), accounts: createAccountsFake(), billing: createBillingFake(i.plan ?? "free"), catalog: createCatalogFake(),
-    matching: createMatchingFake(), guides: createGuidesFake(), knowledge: createKnowledgeFake(), documents: createDocumentsFake(), notifications: createNotificationsFake(), store: createMemoryStore(),
+    llm: scripted(replies, i.classify ?? { abusive: false }, out.modelSaw), accounts: stubAccounts(), billing: stubBilling(i.plan ?? "free"), catalog: stubCatalog(),
+    matching: stubMatching(), guides: stubGuides(), knowledge: stubKnowledge(), documents: stubDocuments(), notifications: stubNotifications(), store: createMemoryStore(),
   });
   const actor = i.actor === "anon" ? { userId: null, anonymousId: "anon_eval", roles: [] } : { userId: i.actor === "new" ? "user_eval_new" : "user_1", anonymousId: null, roles: ["student" as const] };
   let id: string | undefined;

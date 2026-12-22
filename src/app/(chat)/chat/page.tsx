@@ -1,10 +1,12 @@
 import { Suspense } from "react";
-import { currentActor, getChat } from "@/modules/chat";
+import { peekChatActor } from "@/app/api/chat/_actor";
+import { getChat } from "@/modules/chat";
 
 export const metadata = { title: "Chat history | Uniplanr", robots: { index: false } };
 
 async function History() {
-  const list = await getChat().listConversations(await currentActor());
+  const actor = await peekChatActor();
+  const list = actor ? await getChat().listConversations(actor) : [];
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="font-display text-2xl font-semibold">Your conversations</h1>

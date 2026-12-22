@@ -1,12 +1,5 @@
 import type { Actor, ChatToolName, ChatToolResult, Entitlements, ProfilePatch, StudentProfile } from "@/contracts";
-import type { getAccounts } from "../accounts";
-import type { getBilling } from "../billing";
-import type { getCatalog } from "../catalog";
-import type { getDocuments } from "../documents";
-import type { getGuides } from "../guides";
-import type { getKnowledge } from "../knowledge";
-import type { getMatching } from "../matching";
-import type { getNotifications } from "../notifications";
+import type { AccountsPort, BillingPort, CatalogPort, DocumentsPort, GuidesPort, KnowledgePort, MatchingPort, NotificationsPort } from "./ports";
 import type { ChatConfig } from "./config";
 import type { Logger } from "./safety";
 
@@ -33,7 +26,7 @@ export interface Conversation {
 }
 
 export interface ConversationStore {
-  create(ownerKey: string, at: string): Promise<Conversation>;
+  create(ownerKey: string, at: string, kind?: "user" | "guest"): Promise<Conversation>;
   get(id: string): Promise<Conversation | null>;
   save(c: Conversation): Promise<void>;
   list(ownerKey: string): Promise<Conversation[]>;
@@ -57,14 +50,14 @@ export interface LlmPort {
 
 export interface ChatDeps {
   llm: LlmPort;
-  accounts: ReturnType<typeof getAccounts>;
-  billing: ReturnType<typeof getBilling>;
-  catalog: ReturnType<typeof getCatalog>;
-  matching: ReturnType<typeof getMatching>;
-  guides: ReturnType<typeof getGuides>;
-  knowledge: ReturnType<typeof getKnowledge>;
-  documents: ReturnType<typeof getDocuments>;
-  notifications: ReturnType<typeof getNotifications>;
+  accounts: AccountsPort;
+  billing: BillingPort;
+  catalog: CatalogPort;
+  matching: MatchingPort;
+  guides: GuidesPort;
+  knowledge: KnowledgePort;
+  documents: DocumentsPort;
+  notifications: NotificationsPort;
   store: ConversationStore;
   config: ChatConfig;
   logger: Logger;

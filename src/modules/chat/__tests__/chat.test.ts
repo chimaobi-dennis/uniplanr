@@ -136,7 +136,7 @@ describe("orchestrator", () => {
 
   it("budget exhausted: degrades, no mid-answer cut, upgrade offered once", async () => {
     const t = build(["Here is the answer from my notes."], {}, { plan: "free" });
-    for (let i = 0; i < 3; i++) await t.billing.recordUsage({ userId: user.userId, plan: "free", kind: "llm", feature: "chat.main", provider: "x", model: "y", tokensIn: 1, tokensOut: 1, costMicroUsd: 400_000, latencyMs: 1, success: true, fallbackUsed: false, at: "2026-12-22T09:00:00Z" } as never);
+    t.billing.setSpent(1_200_000);
     const e1 = await collect(t.chat.handleMessage(user, { text: "what is the application fee?" }));
     expect(e1.filter((e) => e.type === "notice" && e.kind === "upgrade").length).toBe(1);
     expect(t.streams[0].system).toMatch(/AI budget is used up/);

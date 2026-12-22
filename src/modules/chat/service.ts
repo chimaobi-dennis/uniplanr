@@ -8,13 +8,12 @@ import { toolNames } from "./tools";
 import type { ChatDeps } from "./types";
 
 export function createChatService(partial: Omit<ChatDeps, "config" | "logger" | "now" | "newId"> & Partial<Pick<ChatDeps, "logger" | "now" | "newId">> & { config?: Partial<ChatConfig> }): ChatApi {
-  let n = 0;
   const deps: ChatDeps = {
     ...partial,
     config: withConfig(partial.config),
     logger: safeLogger(partial.logger ?? noopLogger),
     now: partial.now ?? (() => new Date()),
-    newId: partial.newId ?? (() => `${Date.now().toString(36)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 6)}`),
+    newId: partial.newId ?? (() => crypto.randomUUID()),
   };
   const key = (a: Actor) => a.userId ?? a.anonymousId;
   const owned = async (a: Actor, id: string) => {

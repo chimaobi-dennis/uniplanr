@@ -1,11 +1,11 @@
 import type { Conversation, ConversationStore } from "./types";
 
 /** In-memory store (default and tests). TODO(WS-A): Prisma-backed store once chat tables land. */
-export function createMemoryStore(newId: () => string = () => `conv_${Math.random().toString(36).slice(2, 10)}`): ConversationStore {
+export function createMemoryStore(newId: () => string = () => crypto.randomUUID()): ConversationStore {
   const convs = new Map<string, Conversation>();
   const mem = new Map<string, string>();
   return {
-    async create(ownerKey, at) {
+    async create(ownerKey, at, _kind) {
       const c: Conversation = { id: newId(), ownerKey, title: "New chat", createdAt: at, updatedAt: at, messages: [], pending: [], upgradeOffered: false, humanHandoff: false };
       convs.set(c.id, c);
       return structuredClone(c);
