@@ -62,7 +62,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "jsdom": "^29.1.1",
     "pglite-prisma-adapter": "^0.7.2",
