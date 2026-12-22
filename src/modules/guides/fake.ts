@@ -1,10 +1,11 @@
-import type { Guide, Step, StepTemplate } from "@/contracts";
+import type { Guide, Step, StepTemplate, Track } from "@/contracts";
 import type { GuidesApi } from "./api";
 import { fixtureTemplates, fixtureTracks } from "./fixtures";
 import { createCatalogFake } from "../catalog";
 
 /** Very small resolver: every published global template, due dates from the edition's application deadline. */
 export function createGuidesFake(catalog = createCatalogFake()): GuidesApi {
+  const extraTracks: Track[] = [];
   const guides = new Map<string, Guide>();
   const templates = new Map<string, StepTemplate>(fixtureTemplates.map((t) => [t.id, t]));
   const key = (a: { userId: string | null; anonymousId: string | null }) => a.userId ?? a.anonymousId ?? "";
@@ -49,7 +50,15 @@ export function createGuidesFake(catalog = createCatalogFake()): GuidesApi {
       const g = [...guides.values()].find((x) => x.id === guideId);
       return (g?.steps ?? []).filter((s) => s.due).map((s) => ({ stepId: s.id, due: s.due! }));
     },
-    async listTracks() { return fixtureTracks; },
+    async listTracks() { return [...fixtureTracks, ...extraTracks]; },
+    async saveTrack(t) {
+      const all = [...fixtureTracks, ...extraTracks];
+      const ex = all.find((x) => x.key === t.key);
+      const saved = { ...t, status: ex ? ex.status : ("draft" as const) };
+      const i = extraTracks.findIndex((x) => x.key === t.key);
+      if (i >= 0) extraTracks[i] = saved; else if (!ex) extraTracks.push(saved);
+      return saved;
+    },
     async listTemplates(f) { return [...templates.values()].filter((t) => (!f?.trackKey || t.trackKey === f.trackKey) && (!f?.status || t.status === f.status)); },
     async resolveTemplates() { return [...templates.values()].filter((t) => t.status === "published"); },
     async previewTrack() { return []; },
