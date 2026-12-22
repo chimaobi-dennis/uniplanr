@@ -261,6 +261,7 @@ enum NotificationPriority {
   low
   normal
   high
+  urgent
 
   @@map("notification_priority")
 }
@@ -289,6 +290,7 @@ enum ReminderStatus {
   pending
   sent
   cancelled
+  skipped
 
   @@map("reminder_status")
 }
@@ -1628,10 +1630,12 @@ model Notification {
   relatedId   String?                @map("related_id")
   readAt      DateTime?              @map("read_at") @db.Timestamptz
   deletedAt   DateTime?              @map("deleted_at") @db.Timestamptz
+  dedupeKey   String?                @map("dedupe_key") /// idempotent in-app notifications
   createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz
   user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries  NotificationDelivery[]
 
+  @@unique([userId, dedupeKey]) // NULL keys never collide in Postgres
   @@index([userId, readAt, createdAt])
   @@index([createdAt])
   @@map("notification")
@@ -1664,6 +1668,11 @@ model NotificationDelivery {
   notificationId    String?                @map("notification_id") @db.Uuid
   reminderId        String?                @map("reminder_id") @db.Uuid
   templateKey       String?                @map("template_key")
+  notificationKey   String?                @map("notification_key")
+  recipient         String? /// e-mail address or E.164 number at send time
+  subject           String?
+  body              String?
+  nextAttemptAt     DateTime?              @map("next_attempt_at") @db.Timestamptz /// retry schedule (3 attempts, 30 min apart)
   channel           Channel
   provider          String?
   providerMessageId String?                @map("provider_message_id")
@@ -1686,6 +1695,7 @@ model NotificationDelivery {
   fallbackOf        NotificationDelivery?  @relation("DeliveryFallback", fields: [fallbackOfId], references: [id], onDelete: SetNull)
   fallbacks         NotificationDelivery[] @relation("DeliveryFallback")
 
+  @@index([status, nextAttemptAt])
   @@index([userId, queuedAt])
   @@index([status, channel])
   @@index([providerMessageId])

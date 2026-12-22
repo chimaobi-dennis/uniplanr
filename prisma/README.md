@@ -9,6 +9,7 @@ Owner: WS-A. Postgres on Supabase, Prisma 7 (`prisma-client` generator, `@prisma
 | `prisma/migrations/20261222000000_init` | `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` (no database needed). |
 | `prisma/migrations/20261222000100_constraints` | Hand-written: partial unique indexes, CHECKs, append-only triggers, GIN/FTS, RLS on. |
 | `prisma/migrations/20261222000200_guest_profile_session_auth` | `guest_session.profile`, `profile_version`, `session.authenticated_at`. Later changes are new migration folders; never edit applied ones. |
+| `prisma/migrations/20261222000300_notification_additions` | `notification.dedupe_key` (+unique with user), delivery retry fields (`recipient`, `subject`, `body`, `next_attempt_at`, `notification_key`), enum values `urgent` and `skipped`. |
 | `prisma/seed.ts`, `prisma/seed-data/` | Synthetic, idempotent seed (data in `seed-data/data.ts`, unit-tested). Run `npx tsx prisma/seed.ts` with `DATABASE_URL`. |
 | `scripts/etl/` | Legacy -> v2 ETL skeleton, enum mapping, redaction, tests. |
 
