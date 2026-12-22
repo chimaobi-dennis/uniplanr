@@ -2076,6 +2076,11 @@ model AuditLog {
   id             BigInt   @id @default(autoincrement())
   actorId        String?  @map("actor_id") @db.Uuid
   actorRole      String?  @map("actor_role")
+  actorRef       String?  @map("actor_ref") /// non-UUID actor identifiers (system jobs, "owner-env")
+  kind           String   @default("write") /// write | sensitive_read | denied
+  ip             String?
+  prevHash       String?  @map("prev_hash") /// hash chain: hash of the previous row
+  hash           String?
   action         String
   targetType     String?  @map("target_type")
   targetId       String?  @map("target_id")
@@ -2087,6 +2092,7 @@ model AuditLog {
   impersonatorId String?  @map("impersonator_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
 
+  @@index([kind, createdAt])
   @@index([actorId, createdAt])
   @@index([targetType, targetId])
   @@index([action, createdAt])
