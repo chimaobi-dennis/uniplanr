@@ -1,17 +1,18 @@
-import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
+import { guardPage, getAdminRuntime, canRole, billingReads } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Notice, PageHeader, ReasonField, Table, Td, money, usd, when, type SP } from "../../_ui";
 import { saveCoupon, updatePlan } from "./actions";
 
 export default async function PlansPage({ searchParams }: { searchParams: SP }) {
   const ctx = await guardPage("plans.read");
   const rt = getAdminRuntime();
+  const plans = await billingReads(rt).plans();
   const edit = canRole(ctx.actor.roles, "plans.edit"), cedit = canRole(ctx.actor.roles, "coupons.edit");
   return (
     <>
       <PageHeader title="Plans and coupons" desc="Prices and limits are data. Changes apply to new periods; every change needs a reason." />
       <Notice sp={await searchParams as { ok?: string; error?: string }} />
       <div className="grid gap-4">
-        {rt.billing.plans().map((p) => (
+        {plans.map((p) => (
           <Card key={p.key} title={`${p.name} (${p.key})`}>
             <p className="mb-2 text-sm">{money(p.monthlyMinor, p.currency)}/mo · {money(p.seasonMinor, p.currency)} season pass · docs {p.documentsPerPeriod ?? "fair-use"} · AI {usd(p.aiBudgetMicroUsd)} · SMS cap {p.smsMonthlyCap} · price ids: {Object.entries(p.providerPriceIds).map(([k, v]) => `${k}=${v}`).join(", ") || "none"}</p>
             {edit && <ActionForm title="Edit" action={updatePlan}><input type="hidden" name="key" value={p.key} />

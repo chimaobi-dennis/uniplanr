@@ -86,6 +86,7 @@ export function createSystemService(s: AdminState) {
 export function createAiConsoleService(s: AdminState) {
   const model = (id: string) => { const m = s.aiModels.find((x) => x.id === id); if (!m) throw new AppError("not_found", "Model not found"); return m; };
   return {
+    drafts: () => s.aiRoutes.filter((r) => !r.active && r.updatedAt >= "2026-12-22"),
     providers: () => s.aiProviders, models: () => s.aiModels, routes: () => s.aiRoutes.filter((r) => r.active), routeVersions: (task: string) => s.aiRoutes.filter((r) => r.task === task).sort((a, b) => b.version - a.version),
     settings: () => s.aiSettings, health: () => s.aiHealth,
     spend(groupBy: "task" | "model" | "plan"): T.AiSpendRow[] {

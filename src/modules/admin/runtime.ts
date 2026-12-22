@@ -5,6 +5,7 @@ import { createAuditWriter, type AuditWriter } from "./audit";
 import { configureGuard, setGuardBootstrap, type AdminSession, type GuardDeps } from "./guard";
 import type { ResourceFacts } from "./can";
 import { createState, type AdminState } from "./store";
+import type { ExternalPorts } from "./ports";
 import { createUserService } from "./services/users";
 import { createAdvisorService } from "./services/advisors";
 import { createBillingAdminService } from "./services/billing";
@@ -13,6 +14,10 @@ import { createDashboardService } from "./services/dashboard";
 
 export interface AdminRuntime {
   state: AdminState; audit: AuditWriter; facts: ResourceFacts; guardDeps: GuardDeps;
+  /** Real-module ports found by configureAdmin(); empty in fake mode (services then use the in-memory state). */
+  ext: ExternalPorts;
+  /** Swap in the persistent audit writer / real session source / ports. Re-wires the guard. */
+  use(patch: { audit?: AuditWriter; getSession?: () => Promise<AdminSession | null>; ext?: ExternalPorts }): void;
   users: ReturnType<typeof createUserService>;
   advisors: ReturnType<typeof createAdvisorService>;
   billing: ReturnType<typeof createBillingAdminService>;
@@ -40,17 +45,27 @@ function devSession(state: AdminState): AdminSession | null {
 
 export function createAdminRuntime(opts: { users?: number; getSession?: () => Promise<AdminSession | null> } = {}): AdminRuntime {
   const state = createState(opts.users);
-  const audit = createAuditWriter();
+  let audit = createAuditWriter();
+  let getSession = opts.getSession ?? (async () => devSession(state) ?? (await getAccounts().getSession()));
+  const ext: ExternalPorts = {};
   const facts: ResourceFacts = {
     isAssigned: (advisorId, studentId) => state.assignments.some((a) => a.advisorId === advisorId && a.studentId === studentId),
     rolesOf: (id) => (state.users.get(id) ?? state.staff.get(id))?.roles ?? [],
   };
-  const guardDeps: GuardDeps = { getSession: opts.getSession ?? (async () => devSession(state) ?? (await getAccounts().getSession())), getRequestInfo: requestInfo, facts, audit, now: () => new Date() };
+  const guardDeps: GuardDeps = { getSession: () => getSession(), getRequestInfo: requestInfo, facts, get audit() { return audit; }, now: () => new Date() };
   configureGuard(guardDeps);
-  return {
-    state, audit, facts, guardDeps, users: createUserService(state), advisors: createAdvisorService(state), billing: createBillingAdminService(state),
+  const rt: AdminRuntime = {
+    state, get audit() { return audit; }, facts, guardDeps, ext,
+    use(patch) {
+      if (patch.audit) audit = patch.audit;
+      if (patch.getSession) getSession = patch.getSession;
+      if (patch.ext) Object.assign(ext, patch.ext);
+      configureGuard(guardDeps);
+    },
+    users: createUserService(state, () => ext), advisors: createAdvisorService(state), billing: createBillingAdminService(state, () => ext),
     comms: createCommsService(state), system: createSystemService(state), ai: createAiConsoleService(state), dashboard: createDashboardService(state),
   };
+  return rt;
 }
 
 const g = globalThis as unknown as { __adminRuntime?: AdminRuntime };
