@@ -13,7 +13,11 @@ async function StartContent({ searchParams }: { searchParams: Promise<Record<str
   const type = sp.type;
   if (!target || !type) notFound();
   const actor = await getAccounts().requireUser();
-  const info = await getDocuments().getStartInfo(actor.userId, target, type, { promptId: sp.prompt });
+  const info = await getDocuments().getStartInfo(actor.userId, target, type, { promptId: sp.prompt }).catch((e: unknown) => {
+    if ((e as { code?: string })?.code === "not_found") return null;
+    throw e;
+  });
+  if (!info) notFound();
   const r = info.requirement;
   return (
     <main id="main" className="mx-auto max-w-2xl space-y-6 px-4 py-10">
