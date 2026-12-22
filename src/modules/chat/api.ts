@@ -1,8 +1,5 @@
-import type { Actor, ChatToolName, ChatToolResult } from "@/contracts";
-export type ChatEvent =
-  | { type: "text"; delta: string }
-  | { type: "tool_result"; tool: ChatToolName; result: ChatToolResult }
-  | { type: "done"; conversationId: string };
+import type { Actor, ChatEvent, ChatToolName } from "@/contracts";
+export type { ChatEvent };
 export interface ConversationSummary { id: string; title: string; updatedAt: string }
 export interface ChatApi {
   /** Streaming turn. Anonymous actors are allowed (no signup wall). */

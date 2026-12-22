@@ -1,8 +1,8 @@
 import type { AdmissionPeriod, Program, ProgramEdition, University } from "@/contracts";
 
 export const fixtureUniversities: University[] = [
-  { id: "uni_nordtest", name: "Nordtest University", universityCode: "NT", country: "SE", city: "Testholm", website: "https://nordtest.example.edu", timeZone: "Europe/Stockholm", partnership: true, status: "active" },
-  { id: "uni_vastra", name: "Västra Synthetic Institute", universityCode: "VS", country: "SE", city: "Fiktiv", website: "https://vastra.example.edu", timeZone: "Europe/Stockholm", partnership: false, status: "active" },
+  { id: "uni_nordtest", name: "Nordtest University", slug: "nordtest-university", universityCode: "NT", country: "SE", city: "Testholm", website: "https://nordtest.example.edu", timeZone: "Europe/Stockholm", partnership: true, status: "active" },
+  { id: "uni_vastra", name: "Västra Synthetic Institute", slug: "vastra-synthetic-institute", universityCode: "VS", country: "SE", city: "Fiktiv", website: "https://vastra.example.edu", timeZone: "Europe/Stockholm", partnership: false, status: "active" },
 ];
 export const fixtureAdmissionPeriods: AdmissionPeriod[] = [
   { id: "ap_ht2027", portalPeriodId: "31", portalPeriodCode: "HT_2027", label: "Autumn 2027", term: "autumn", year: 2027, status: "open" },

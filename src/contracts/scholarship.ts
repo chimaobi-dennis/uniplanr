@@ -14,6 +14,8 @@ export const ScholarshipSchema = z.object({
   kind: z.enum(["si", "university", "external"]),
   universityId: IdSchema.optional(),
   ownerId: IdSchema.optional(),
+  /** Verbatim funder mission/values; context for essays. */
+  funderMission: z.string().optional(),
 });
 export type Scholarship = z.infer<typeof ScholarshipSchema>;
 

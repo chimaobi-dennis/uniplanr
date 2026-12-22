@@ -31,6 +31,11 @@ export const CriterionResultSchema = z.object({
   reason: z.string(),
   /** Profile field the student could provide to resolve an `unverified` result. */
   missingProfileField: z.string().optional(),
+  /** Machine-readable reason (stable codes owned by matching) and whether the student can fix it. */
+  reasonCode: z.string().optional(),
+  remediable: z.boolean().optional(),
+  /** Version of the equivalence tables used. */
+  tablesVersion: z.string().optional(),
   evidence: SourceRefSchema.optional(),
 });
 export type CriterionResult = z.infer<typeof CriterionResultSchema>;
