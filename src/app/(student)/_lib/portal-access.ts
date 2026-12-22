@@ -1,0 +1,34 @@
+import { PORTAL_SHARING_CONSENT_VERSION, expiryFor, validateShare, type ShareInput } from "./sharing";
+import { currentShare, recordRevoke, recordShare, shareHistory, type PortalShare, type ShareHistoryItem } from "./store";
+
+/**
+ * Port to WS-L's PortalVault (src/lib/crypto/vault.ts: share / revoke / reveal / expireDue).
+ * The secret goes only to `vault.store`; it is never logged, put in a URL, returned, or kept here.
+ * The in-memory adapter below DISCARDS the secret (it exists to exercise the UI flow).
+ */
+export interface PortalAccessPort {
+  store(studentId: string, applicationId: string, login: { username: string; password: string }, opts: { expiresAt: string; consentVersion: string }): Promise<void>;
+  delete(studentId: string, applicationId: string): Promise<void>;
+}
+export const discardingVault: PortalAccessPort = { async store() {}, async delete() {} };
+
+export interface ShareStatus { active: PortalShare | undefined; history: ShareHistoryItem[] }
+export const APPLICATION_ID = "universityadmissions";
+
+export function shareStatus(userId: string, now: Date | string = new Date()): ShareStatus {
+  return { active: currentShare(userId, now), history: shareHistory(userId) };
+}
+
+export async function shareAccess(userId: string, input: ShareInput, vault: PortalAccessPort = discardingVault, now: Date = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
+  const err = validateShare(input);
+  if (err) return { ok: false, error: err };
+  const expiresAt = expiryFor(input.days, now)!;
+  await vault.store(userId, APPLICATION_ID, { username: input.username.trim(), password: input.password }, { expiresAt, consentVersion: PORTAL_SHARING_CONSENT_VERSION });
+  recordShare(userId, { applicationId: APPLICATION_ID, sharedAt: now.toISOString(), expiresAt, consentVersion: PORTAL_SHARING_CONSENT_VERSION });
+  return { ok: true };
+}
+
+export async function revokeAccess(userId: string, vault: PortalAccessPort = discardingVault) {
+  await vault.delete(userId, APPLICATION_ID); // delete first: revoke must remove the stored value immediately
+  recordRevoke(userId);
+}
