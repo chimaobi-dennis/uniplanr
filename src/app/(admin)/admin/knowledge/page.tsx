@@ -5,7 +5,7 @@ import { getGuides } from "@/modules/guides";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { newId } from "../catalog/_lib/run";
 import { P } from "../catalog/_lib/permissions";
-import { listKnowledge } from "../catalog/_lib/repo";
+import { listKnowledge, listStudyDestinations } from "../catalog/_lib/repo";
 import { knowledgeStale } from "../catalog/_lib/staleness";
 import { countryName } from "../steps/_components/journey";
 import { LEVELS, levelsOf, relatedSteps } from "./_lib/related";
@@ -15,9 +15,10 @@ const sel = "w-full max-w-44 rounded border border-neutral-300 px-2 py-1 text-sm
 
 export default async function KnowledgePage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
-  const [, q, all, templates, tracks] = await Promise.all([guardPage(P.knowledgeRead), searchParams, listKnowledge(), getGuides().listTemplates(), getGuides().listTracks()]);
+  const [, q, all, templates, tracks, destinations] = await Promise.all([guardPage(P.knowledgeRead), searchParams, listKnowledge(), getGuides().listTemplates(), getGuides().listTracks(), listStudyDestinations()]);
   const fCountry = sp1(q.country), fTrack = sp1(q.track), fLevel = sp1(q.level), fStatus = sp1(q.status);
-  const countries = [...new Set(all.flatMap((e) => e.appliesTo.countries))].sort();
+  // Study destinations from the Countries list, plus any country an existing entry is already tagged with.
+  const countries = [...new Set([...destinations.map((c) => c.code), ...all.flatMap((e) => e.appliesTo.countries)])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
   const entries = all.filter((e) => (!fCountry || e.appliesTo.countries.includes(fCountry)) && (!fTrack || e.appliesTo.tracks.includes(fTrack)) && (!fLevel || levelsOf(e).includes(fLevel)) && (!fStatus || e.status === fStatus));
   const now = new Date();
   return (

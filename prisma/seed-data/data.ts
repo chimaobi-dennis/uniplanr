@@ -39,13 +39,7 @@ export const ROLE_PERMISSIONS: Record<(typeof ROLES)[number], readonly string[]>
   owner: PERMISSIONS.filter((p) => p !== "portal_access.reveal"),
 };
 
-export const COUNTRIES = [
-  { code: "SE", name: "Sweden", timezone: "Europe/Stockholm", continent: "Europe", phoneCode: "+46", isStudyDestination: true },
-  { code: "NG", name: "Nigeria", timezone: "Africa/Lagos", continent: "Africa", phoneCode: "+234", isStudyDestination: false },
-  { code: "GH", name: "Ghana", timezone: "Africa/Accra", continent: "Africa", phoneCode: "+233", isStudyDestination: false },
-  { code: "IN", name: "India", timezone: "Asia/Kolkata", continent: "Asia", phoneCode: "+91", isStudyDestination: false },
-  { code: "DE", name: "Germany", timezone: "Europe/Berlin", continent: "Europe", phoneCode: "+49", isStudyDestination: true },
-] as const;
+export { ISO_COUNTRIES as COUNTRIES } from "./countries";
 
 export const CITIES = [
   { slug: "demoville", name: "Demoville", countryCode: "SE", about: "Synthetic city for tests." },

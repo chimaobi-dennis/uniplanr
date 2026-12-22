@@ -5,7 +5,7 @@ import { guardPage } from "@/modules/admin";
 import { getGuides } from "@/modules/guides";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { P } from "../catalog/_lib/permissions";
-import { listEditionViews, listScholarships, listUniversities, getScholarshipAdmin } from "../catalog/_lib/repo";
+import { listEditionViews, listScholarships, listStudyDestinations, listUniversities, getScholarshipAdmin } from "../catalog/_lib/repo";
 import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
 import { copyCountrySteps, createStep, createTrack, draftCountryWithAi, generateSteps, importLegacy } from "./actions";
 import { HELP, JourneyRows, ScopeFields, countryName, selectCls } from "./_components/journey";
@@ -18,8 +18,8 @@ const STEP_TYPES = ["information", "document", "form", "payment", "registration"
 export default async function StepsPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
   const guides = getGuides();
-  const [, q, tracksRaw, templates, universities, editions, schols] = await Promise.all([
-    guardPage(P.stepsEdit), searchParams, guides.listTracks(), guides.listTemplates(), listUniversities(), listEditionViews(), listScholarships(),
+  const [, q, tracksRaw, templates, universities, editions, schols, destinations] = await Promise.all([
+    guardPage(P.stepsEdit), searchParams, guides.listTracks(), guides.listTemplates(), listUniversities(), listEditionViews(), listScholarships(), listStudyDestinations(),
   ]);
   const tracks = [...tracksRaw].sort((a, b) => a.order - b.order);
   const view = sp1(q.view) === "countries" ? "countries" : sp1(q.view) === "tools" ? "tools" : "map";
@@ -27,7 +27,8 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
   const level = (LEVELS as string[]).includes(sp1(q.scope) ?? "") ? (sp1(q.scope) as ScopeLevel) : "global";
 
   // pickers
-  const countries = [...new Set([...universities.map((u) => u.country), ...templates.flatMap((t) => (t.scope.level === "destination" && t.scope.country ? [t.scope.country] : []))])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
+  // Study destinations come from the Countries list, so a destination can be chosen before any university or step exists. Countries already used by a template stay listed.
+  const countries = [...new Set([...destinations.map((c) => c.code), ...templates.flatMap((t) => (t.scope.level === "destination" && t.scope.country ? [t.scope.country] : []))])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
   const uniById = new Map(universities.map((u) => [u.id, u]));
   const editionOpts = editions.map((v) => ({ id: v.edition.id, label: `${v.program.name} · ${v.university.name} · ${v.edition.academicYear} ${v.edition.intakeTerm}`, universityId: v.university.id, country: v.university.country }));
   const schOpts = schols.flatMap((l) => l.editions.map((e) => ({ id: e.id, label: `${l.scholarship.name} · ${e.cycle}`, scholarship: l.scholarship, edition: e })));

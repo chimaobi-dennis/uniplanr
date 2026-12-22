@@ -8,7 +8,7 @@ import { createContentPrisma, setContentStore } from "./content-store";
 import { createCatalogPrisma } from "./prisma";
 import { createCatalogReal, setCatalogImpl } from "./real";
 
-export type { CatalogApi, CatalogService, EditionScholarship, PortalUrls } from "./api";
+export type { CatalogApi, CatalogService, CountryRecord, EditionScholarship, PortalUrls } from "./api";
 export type { CatalogAdminApi, CodeHistoryRow, EditionSubmission, PortalTemplates } from "./admin-api";
 export { createCatalogFake } from "./fake";
 export { createCatalogMemory, seedState } from "./memory";

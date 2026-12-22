@@ -67,6 +67,14 @@ export async function resolveSlug(slugOrCode: string): Promise<string | null> {
   return v && v.edition.reviewStatus === "published" ? v.program.slug : null;
 }
 
+/** Countries Uniplanr supports as study destinations (Admin > Countries), even before any university exists there. */
+export async function loadStudyDestinations() {
+  await ready();
+  cacheLife("hours");
+  cacheTag("catalog");
+  return getCatalog().listStudyDestinations();
+}
+
 export async function loadUniversities(): Promise<University[]> {
   await ready();
   cacheLife("hours");

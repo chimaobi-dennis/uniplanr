@@ -1,6 +1,7 @@
 import type {
   AdmissionPeriod, Program, ProgramEdition, ProgramEditionView, Scholarship, ScholarshipEdition, ScholarshipProgramLink, University,
 } from "@/contracts";
+import type { CountryRecord } from "./api";
 
 export interface EditionSubmission { submittedBy?: string; submittedAt?: string; reviewedBy?: string; reviewedAt?: string; reviewNote?: string }
 export interface PortalTemplates { addToBasket: string; search: string; listingCrawl: string; version: number }
@@ -15,6 +16,8 @@ export interface CatalogAdminApi {
   /** Every university, including inactive ones (public `listUniversities` returns active only). */
   listAllUniversities(): Promise<University[]>;
   saveUniversity(u: University, actorId: string): Promise<University>;
+  /** Adds or updates a country (code is the key). Never deletes: a country can only stop being a study destination. */
+  saveCountry(c: CountryRecord, actorId: string): Promise<CountryRecord>;
   /** Moves programmes and scholarships to `keepId`; the dropped university is deactivated, never deleted. */
   mergeUniversities(keepId: string, dropId: string, actorId: string): Promise<{ moved: number }>;
   listPrograms(): Promise<Program[]>;

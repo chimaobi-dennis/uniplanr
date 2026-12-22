@@ -12,6 +12,7 @@ export const P = {
   scholarshipsEdit: "scholarships.edit",
   scholarshipsPublish: "scholarships.publish",
   universitiesEdit: "universities.edit",
+  countriesEdit: "countries.edit",
   stepsEdit: "steps.edit",
   stepsPublish: "steps.publish",
   knowledgeRead: "knowledge.read",

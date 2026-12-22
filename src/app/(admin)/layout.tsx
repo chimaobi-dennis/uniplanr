@@ -12,6 +12,7 @@ const NAV: { href: string; label: string; perm: AdminPermission; group: string }
   { href: "/admin/users", label: "Users", perm: "users.read", group: "People" },
   { href: "/admin/advisors", label: "Advisors", perm: "advisor.read_assigned", group: "People" },
   { href: "/admin/catalog", label: "Catalogue", perm: "catalog.read", group: "Catalogue & content" },
+  { href: "/admin/countries", label: "Countries", perm: "countries.edit", group: "Catalogue & content" },
   { href: "/admin/universities", label: "Universities", perm: "universities.edit", group: "Catalogue & content" },
   { href: "/admin/ingestion", label: "Ingestion", perm: "ingestion.read", group: "Catalogue & content" },
   { href: "/admin/scholarships", label: "Scholarships", perm: "scholarships.edit", group: "Catalogue & content" },

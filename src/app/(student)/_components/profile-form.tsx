@@ -12,7 +12,9 @@ const LEVELS = ["secondary", "bachelor", "master", "phd", "other"].map((v) => ({
 const SCALES = ["gpa_4", "gpa_5", "gpa_10", "percentage", "uk_class", "german_1_5", "ects", "swedish", "custom"].map((v) => ({ value: v, label: v.replace("_", " ").toUpperCase() }));
 const EXP = ["0-1", "2-3", "4-6", "6+"].map((v) => ({ value: v, label: `${v} years` }));
 
-export function ProfileForm({ profile, names }: { profile: StudentProfile; names: Record<string, string> }) {
+export function ProfileForm({ profile, names, countries }: { profile: StudentProfile; names: Record<string, string>; countries: { value: string; label: string }[] }) {
+  // A saved value that is not in the list (an older free-typed code) stays selectable, so saving never drops it.
+  const withCurrent = (code?: string | null) => (code && !countries.some((c) => c.value === code) ? [...countries, { value: code, label: code }] : countries);
   const { toast } = useToast();
   const [pending, start] = useTransition();
   const [impact, setImpact] = useState<MatchImpact | null>(null);
@@ -58,8 +60,8 @@ export function ProfileForm({ profile, names }: { profile: StudentProfile; names
       <fieldset className="grid gap-4 sm:grid-cols-2"><legend className="mb-2 font-display text-lg font-semibold">About you</legend>
         <Input name="displayName" label="Name" defaultValue={profile.personal.displayName ?? ""} />
         <Input name="timeZone" label="Time zone" hint="For deadline times, like Africa/Lagos" defaultValue={profile.personal.timeZone ?? ""} />
-        <Input name="nationality" label="Nationality (country code)" maxLength={2} defaultValue={profile.personal.nationality ?? ""} />
-        <Input name="residenceCountry" label="Country you live in (code)" maxLength={2} defaultValue={profile.personal.residenceCountry ?? ""} />
+        <Select name="nationality" label="Nationality (country)" options={withCurrent(profile.personal.nationality)} placeholder="Choose" defaultValue={profile.personal.nationality ?? ""} />
+        <Select name="residenceCountry" label="Country you live in" options={withCurrent(profile.personal.residenceCountry)} placeholder="Choose" defaultValue={profile.personal.residenceCountry ?? ""} />
       </fieldset>
       <fieldset className="grid gap-4 sm:grid-cols-2"><legend className="mb-2 font-display text-lg font-semibold">Studies</legend>
         <Select name="degreeLevel" label="Highest degree" options={LEVELS} placeholder="Choose" defaultValue={d?.level ?? ""} />

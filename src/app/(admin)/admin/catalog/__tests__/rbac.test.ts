@@ -6,6 +6,7 @@ import { catalogMemoryState, getCatalog, resetCatalogMemory } from "@/modules/ca
 import { P } from "../_lib/permissions";
 import * as catalog from "../actions";
 import * as ingestion from "../../ingestion/actions";
+import * as countries from "../../countries/actions";
 import * as sch from "../../scholarships/actions";
 import * as steps from "../../steps/actions";
 import * as kb from "../../knowledge/actions";
@@ -32,6 +33,7 @@ const CASES: Case[] = [
   ["startIngestion", P.ingestionRun, ingestion.startIngestion, { kind: "csv", content: "name,university\nA,B" }],
   ["decideItem", P.catalogPublish, ingestion.decideItem, { itemId: "nope", decision: "approve" }],
   ["bulkAccept", P.catalogPublish, ingestion.bulkAccept, { reason: "expected changes" }],
+  ["saveCountry", P.countriesEdit, countries.saveCountry, { iso: "NO", name: "Norway", isStudyDestination: "on", reason: "Enable Norway" }],
   ["saveScholarship", P.scholarshipsEdit, sch.saveScholarship, { id: "se1", scholarshipId: "s1", name: "S", funder: "F", kind: "external", cycle: "2027", applicationMode: "unknown" }],
   ["publishScholarship", P.scholarshipsPublish, sch.publishScholarship, { id: "se1" }],
   ["runSi", P.scholarshipsPublish, sch.runSi, { scholarshipEditionId: "se1", pdfUrl: "https://s.example/si.pdf", rows: "university,programme\nA,B" }],

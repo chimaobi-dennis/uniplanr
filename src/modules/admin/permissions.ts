@@ -31,6 +31,8 @@ export const PERMISSIONS = [
   "ingestion.read", "ingestion.run", "scholarships.edit", "scholarships.publish",
   "steps.edit", "steps.publish", "knowledge.read", "knowledge.edit", "knowledge.publish",
   "universities.edit", "content.edit", "content.publish", "blog.edit", "blog.publish",
+  // countries: which countries Uniplanr supports as study destinations (owner/admin only)
+  "countries.edit",
 ] as const;
 export type AdminPermission = (typeof PERMISSIONS)[number];
 
@@ -77,7 +79,7 @@ export const TWO_FACTOR_ROLES: readonly Role[] = ADMIN_APP_ROLES;
 export const REASON_REQUIRED: ReadonlySet<AdminPermission> = new Set<AdminPermission>([
   "users.entitlements.edit", "users.grants.create", "users.impersonate", "users.conversations.read", "users.documents.read",
   "billing.refund", "users.suspend", "users.merge", "users.gdpr.execute", "roles.assign", "users.bulk_message",
-  "advisor.portal_access.reveal", "users.edit", "billing.providers.edit", "ai.killswitch",
+  "advisor.portal_access.reveal", "users.edit", "billing.providers.edit", "ai.killswitch", "countries.edit",
 ]);
 
 /** Sensitive reads: always audited, even though they change nothing. */

@@ -29,7 +29,7 @@ export default async function ProvidersPage({ searchParams }: { searchParams: SP
         ))}
       </div>
       <Card title="Routing" className="mt-4"><p className="mb-2 text-sm">Rule 1: students in <b>{routing?.countries.join(", ")}</b> are offered, in order: <b>{routing?.providers.join(" → ")}</b>. Disabled providers are skipped (fallback to the next). Everyone else: {rt.billing.routing()[1]?.providers.join(", ")}.</p>
-        {edit && <ActionForm title="Edit rule 1" action={saveRouting}><Field label="Countries (comma separated)" name="countries" defaultValue={routing?.countries.join(",")} /><Field label="Providers in order" name="providers" defaultValue={routing?.providers.join(",")} /><ReasonField /></ActionForm>}</Card>
+        {edit && <ActionForm title="Edit rule 1" action={saveRouting}><Field label="Countries (comma separated)" name="countries" defaultValue={routing?.countries.join(",")} help="ISO codes from Admin > Countries, for example NG,GH. * means everywhere." /><Field label="Providers in order" name="providers" defaultValue={routing?.providers.join(",")} /><ReasonField /></ActionForm>}</Card>
     </>
   );
 }

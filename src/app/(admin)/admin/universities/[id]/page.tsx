@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { getContentStore } from "@/modules/catalog";
-import { getUniversity, listEditionViews } from "../../catalog/_lib/repo";
+import { getUniversity, listCountries, listEditionViews } from "../../catalog/_lib/repo";
 import { addUniversityFile, saveUniversity } from "../../catalog/actions";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -11,7 +11,9 @@ import { SubmitButton } from "@/components/ui/submit-button";
 export default async function UniversityEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
   const [, { id }, q] = await Promise.all([guardPage(P.universitiesEdit), params, searchParams]);
-  const [u, views, files] = await Promise.all([getUniversity(id), listEditionViews(), getContentStore().listFiles(id)]);
+  const [u, views, files, countries] = await Promise.all([getUniversity(id), listEditionViews(), getContentStore().listFiles(id), listCountries()]);
+  // Study destinations, plus the university's current country if it is not one (so editing never silently changes it).
+  const countryOpts = countries.filter((c) => c.isStudyDestination || c.code === u?.country);
   const eds = views.filter((v) => v.university.id === id).map((v) => v.edition);
   return (
     <main className="mx-auto max-w-4xl p-4">
@@ -21,7 +23,7 @@ export default async function UniversityEditor({ params, searchParams }: { param
         <input type="hidden" name="id" value={id} />
         <Field label="Name"><input name="name" required defaultValue={u?.name} className={input} /></Field>
         <Field label="University code (portal prefix)"><input name="universityCode" defaultValue={u?.universityCode} className={input} /></Field>
-        <Field label="Country (ISO)"><input name="country" required maxLength={2} defaultValue={u?.country ?? "SE"} className={input} /></Field>
+        <Field label="Country" hint="Only study destinations are listed. Add one under Countries."><select name="country" required defaultValue={u?.country ?? countryOpts[0]?.code ?? ""} className={input}>{countryOpts.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
         <Field label="City"><input name="city" defaultValue={u?.city} className={input} /></Field>
         <Field label="Website"><input name="website" defaultValue={u?.website} className={input} /></Field>
         <Field label="Time zone"><input name="timeZone" defaultValue={u?.timeZone ?? "Europe/Stockholm"} className={input} /></Field>

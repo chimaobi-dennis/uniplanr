@@ -7,6 +7,7 @@ import { getGuides } from "@/modules/guides";
 import { levelsOf, relatedSteps } from "../_lib/related";
 import { P } from "../../catalog/_lib/permissions";
 import { getStore } from "../../catalog/_lib/store";
+import { listStudyDestinations } from "../../catalog/_lib/repo";
 import { knowledgePublishProblems } from "../../catalog/_lib/staleness";
 import { publishKnowledge, rollbackKnowledge, saveKnowledge } from "../actions";
 import { Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
@@ -15,7 +16,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 export default async function KnowledgeEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
   const [, { id }, q] = await Promise.all([guardPage(P.knowledgeEdit), params, searchParams]);
-  const [e, templates] = await Promise.all([getKnowledge().getEntry(id), getGuides().listTemplates()]);
+  const [e, templates, destinations] = await Promise.all([getKnowledge().getEntry(id), getGuides().listTemplates(), listStudyDestinations()]);
   const related = e ? relatedSteps(e, templates) : [];
   const versions = getStore().knowledgeVersions.get(id) ?? [];
   const problems = e ? knowledgePublishProblems(e) : [];
@@ -29,7 +30,7 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
         <Field label="Body"><textarea name="body" rows={10} defaultValue={e?.body} className={input} /></Field>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Tags (comma)"><input name="tags" defaultValue={e?.tags.join(", ")} className={input} /></Field>
-          <Field label="Country" hint="ISO codes, comma separated (SE, NL). Empty = every country."><input name="countries" defaultValue={e?.appliesTo.countries.join(", ")} className={input} /></Field>
+          <Field label="Country" hint={`ISO codes, comma separated. Study destinations: ${destinations.map((c) => `${c.name} (${c.code})`).join(", ") || "none yet"}. Empty = every country.`}><input name="countries" list="study-destination-codes" defaultValue={e?.appliesTo.countries.join(", ")} className={input} /><datalist id="study-destination-codes">{destinations.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</datalist></Field>
           <Field label="Track" hint="admission, scholarships, visa, pre-arrival (comma separated)"><input name="tracks" defaultValue={e?.appliesTo.tracks.join(", ")} className={input} /></Field>
           <Field label="Level" hint="bachelor, master, doctoral (comma separated)"><input name="levels" defaultValue={e ? levelsOf(e).join(", ") : ""} className={input} /></Field>
           <Field label="Source URL"><input name="sourceUrl" type="url" defaultValue={e?.sourceUrl} className={input} /></Field>

@@ -7,8 +7,15 @@ export type { CatalogAdminApi, EditionSubmission, PortalTemplates, CodeHistoryRo
 
 export interface EditionScholarship { scholarship: Scholarship; edition: ScholarshipEdition; link: ScholarshipProgramLink }
 
+/** One country row (ISO 3166-1 alpha-2 code). The single source of truth for every country picker and for the study-destination pages. */
+export interface CountryRecord { code: string; name: string; continent: string | null; timezone: string | null; phoneCode: string | null; isStudyDestination: boolean }
+
 export interface CatalogApi {
   listUniversities(): Promise<University[]>;
+  /** Every country, A to Z by name. */
+  listCountries(): Promise<CountryRecord[]>;
+  /** Only the countries Uniplanr supports as study destinations, A to Z by name. */
+  listStudyDestinations(): Promise<CountryRecord[]>;
   /** All rounds of a programme incl. closed/archived/expected (previous/next round on programme pages). */
   listEditionsForProgram(programId: string): Promise<ProgramEdition[]>;
   /** Published scholarships linked to a programme edition. */

@@ -1,12 +1,13 @@
 import { AppError, type AdmissionPeriod, type Program, type ProgramEdition, type ProgramEditionView, type Scholarship, type ScholarshipEdition, type ScholarshipProgramLink, type University } from "@/contracts";
 import type { CatalogAdminApi, CodeHistoryRow, EditionSubmission, PortalTemplates } from "./admin-api";
-import type { CatalogService } from "./api";
+import type { CatalogService, CountryRecord } from "./api";
 import { fixtureAdmissionPeriods, fixtureEditions, fixturePrograms, fixtureUniversities } from "./fixtures";
 import { DEFAULT_TEMPLATES, matchesFilters, paginate, portalUrls, sortViews } from "./shared";
 import type { CatalogEvents } from "./events";
 import { globalSingleton } from "./state";
 
 export interface MemoryState {
+  countries: Map<string, CountryRecord>;
   universities: Map<string, University>;
   programs: Map<string, Program>;
   editions: Map<string, ProgramEdition>;
@@ -23,7 +24,9 @@ export interface MemoryState {
 
 export function seedState(seed: { editions?: ProgramEdition[] } = {}): MemoryState {
   const editions = seed.editions ?? fixtureEditions;
+  const country = (code: string, name: string, isStudyDestination: boolean): [string, CountryRecord] => [code, { code, name, continent: "Europe", timezone: null, phoneCode: null, isStudyDestination }];
   return {
+    countries: new Map([country("SE", "Sweden", true), country("DE", "Germany", false), country("NO", "Norway", false)]),
     universities: new Map(fixtureUniversities.map((u) => [u.id, structuredClone(u)])),
     programs: new Map(fixturePrograms.map((p) => [p.id, structuredClone(p)])),
     editions: new Map(editions.map((e) => [e.id, structuredClone(e)])),
@@ -64,6 +67,7 @@ export function createCatalogMemory(opts: { state?: MemoryState; events?: Catalo
       return u;
     },
     async listAllUniversities() { return [...s.universities.values()].map(clone); },
+    async saveCountry(c) { s.countries.set(c.code, clone(c)); return clone(c); },
     async mergeUniversities(keepId, dropId) {
       if (keepId === dropId || !s.universities.has(keepId) || !s.universities.has(dropId)) throw new AppError("not_found", "Universities not found");
       let moved = 0;
@@ -203,6 +207,8 @@ export function createCatalogMemory(opts: { state?: MemoryState; events?: Catalo
       const items = views(true).filter((v) => matchesFilters(v, filters)).sort(sortViews);
       return { ...paginate(items, page), total: items.length };
     },
+    async listCountries() { return [...s.countries.values()].map(clone).sort((a, b) => a.name.localeCompare(b.name)); },
+    async listStudyDestinations() { return [...s.countries.values()].filter((c) => c.isStudyDestination).map(clone).sort((a, b) => a.name.localeCompare(b.name)); },
     async listUniversities() { return [...s.universities.values()].filter((u) => u.status === "active"); },
     async listEditionsForProgram(programId) { return [...s.editions.values()].filter((e) => e.programId === programId && e.reviewStatus === "published"); },
     async listScholarshipsForEdition(editionId) {

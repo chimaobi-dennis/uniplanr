@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { AppError, type AdmissionPeriod, type KnowledgeEntry, type Program, type ProgramEdition, type ProgramEditionView, type Scholarship, type ScholarshipEdition, type ScholarshipProgramLink, type University } from "@/contracts";
-import { getCatalog, getContentStore, type PortalTemplates } from "@/modules/catalog";
+import { getCatalog, getContentStore, type CountryRecord, type PortalTemplates } from "@/modules/catalog";
 import { getKnowledge } from "@/modules/knowledge";
 import { assertCheckerIsNotMaker, assertPublicTransition, assertReviewTransition } from "./lifecycle";
 import { cloneForNextIntake } from "./rollforward";
@@ -12,6 +12,11 @@ const st = (): CatalogAdminStore => getStore();
 // Everything catalogue-shaped goes through `@/modules/catalog` (Prisma in real mode, in-memory in fake mode).
 // Only the review RULES live here (lifecycle transitions, maker-checker, roll-forward cloning); the service stores.
 const cat = () => getCatalog();
+
+// ───────────── countries (one source of truth for every country picker)
+export const listCountries = () => cat().listCountries();
+export const listStudyDestinations = () => cat().listStudyDestinations();
+export const saveCountry = (c: CountryRecord, actorId: string) => cat().saveCountry(c, actorId);
 
 // ───────────── universities
 export const listUniversities = (): Promise<University[]> => cat().listAllUniversities();

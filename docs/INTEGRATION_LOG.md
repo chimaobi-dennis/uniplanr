@@ -130,3 +130,11 @@ Cause: a run with a URL and no pasted content is created as `queued` for a fetch
 - Choice for the no-worker case: **a clear refusal, not an inline fetch.** Without `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, a run with no pasted content fails with "Background jobs are not configured on this site... Use Manual paste", and no job is created. Fetching a URL inside a server action would be an unbounded outbound request with no worker retry, timeout or scheduling; Manual paste already runs inline.
 - `/admin/ingestion` has a Recent runs table (started, source, status, fetched, extracted, for review, failed, cost in USD); a queued run reads "Queued (waiting for a worker)". `IngestionApi` gained `listJobs()`.
 - Test: `src/app/(admin)/admin/ingestion/start.test.ts`.
+
+## Countries: one list for every picker (round 11)
+
+- **Data.** `prisma/seed-data/countries.ts` holds the 250 ISO 3166-1 codes (plus XK), only Sweden as a study destination. `prisma/seed.ts` upserts it (it now replaces the old five-country sample, so Germany is no longer seeded as a destination). Migration `20261222000900_countries_iso_list` does the same for production with `INSERT ... ON CONFLICT DO NOTHING` and makes Sweden a destination, so rows staff already changed are left alone. No reset needed.
+- **Port.** `CatalogApi.listCountries()` / `listStudyDestinations()` (memory and Prisma, sorted in code), `CatalogAdminApi.saveCountry()`.
+- **Admin.** Admin > Countries (owner and admin only: new permission `countries.edit`, reason required, audit entry `country.create|update`). Field is named `iso` because the form helper never echoes a field called `code`.
+- **Pickers that now read the list:** Steps scope picker (all study destinations, even with no university or template), Knowledge filter and entry editor, University editor (select), payment routing countries (validated against the list), student Profile (nationality and residence selects), public /study-destinations (shows every destination, with or without universities).
+- Not changed because they have no country field: Scholarships, Plans.

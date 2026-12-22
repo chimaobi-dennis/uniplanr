@@ -1,7 +1,7 @@
 import { AppError, type ProgramEdition, type ProgramEditionView, type ProgramSearchFilters, type Scholarship, type ScholarshipEdition, type ScholarshipProgramLink } from "@/contracts";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { PortalTemplates } from "./admin-api";
-import type { CatalogService, EditionScholarship } from "./api";
+import type { CatalogService, CountryRecord, EditionScholarship } from "./api";
 import type { CatalogEvents } from "./events";
 import {
   editionFromDb, editionToDb, isUuid, j, linkScopeFromDb, linkSourceToDb, periodFromDb, periodToDb, programFromDb, programToDb, requirementToDb,
@@ -17,6 +17,12 @@ type Tx = Omit<Db, "$connect" | "$disconnect" | "$on" | "$transaction" | "$exten
 const EDITION_INCLUDE = { programSources: true, program: { include: { university: { include: { city: true } } } } } as const;
 const SCHOLARSHIP_EDITION_INCLUDE = { scholarshipRequirement: true, scholarshipSources: true } as const;
 const TEMPLATE_KINDS = { addToBasket: "addtobasket", search: "search", listingCrawl: "crawl" } as const;
+
+const countryFromDb = (r: { code: string; name: string; continent: string | null; timezone: string | null; phoneCode: string | null; isStudyDestination: boolean }): CountryRecord =>
+  ({ code: r.code, name: r.name, continent: r.continent, timezone: r.timezone, phoneCode: r.phoneCode, isStudyDestination: r.isStudyDestination });
+
+// Sorted here, not by the database: the collation differs between Postgres installs and the pickers must not reshuffle.
+const byName = (a: CountryRecord, b: CountryRecord) => a.name.localeCompare(b.name);
 
 function mapErr(e: unknown, conflict: string): never {
   const code = (e as { code?: string } | null)?.code;
@@ -138,6 +144,12 @@ export function createCatalogPrisma(db: Db, opts: { events?: CatalogEvents; now?
       return e ? toView(e as never) : null;
     },
     searchEditions: search,
+    async listCountries() { return (await db.country.findMany()).map(countryFromDb).sort(byName); },
+    async listStudyDestinations() { return (await db.country.findMany({ where: { isStudyDestination: true } })).map(countryFromDb).sort(byName); },
+    async saveCountry(c) {
+      const data = { name: c.name, continent: c.continent, timezone: c.timezone, phoneCode: c.phoneCode, isStudyDestination: c.isStudyDestination };
+      return countryFromDb(await db.country.upsert({ where: { code: c.code }, create: { code: c.code, ...data }, update: data }));
+    },
     async listUniversities() {
       const rows = await db.university.findMany({ where: { status: "active" }, include: { city: true }, orderBy: { name: "asc" } });
       return rows.map((r) => universityFromDb(r as never));
