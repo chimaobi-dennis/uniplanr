@@ -13,9 +13,9 @@ export type { BillingDeps } from "./service";
 export { createFakeBilling } from "./testing";
 export { DEFAULT_PLAN_CATALOG, resolveTier } from "./plans";
 export * from "./stores";
-export { CouponService } from "./coupons";
+export { CouponService, InMemoryCouponStore } from "./coupons";
 export type { Coupon, CouponResult } from "./coupons";
-export { TermsService, TERMS_VERSIONS, CURRENT_TERMS_VERSION, assertCopyCompliant } from "./terms";
+export { TermsService, InMemoryTermsStore, TERMS_VERSIONS, CURRENT_TERMS_VERSION, assertCopyCompliant } from "./terms";
 export type {
   BudgetCheck, DocumentSlotResult, Entitlements, PeriodKind, PlanCatalog, PlanConfig, PlanKey, PriceTier,
   Subscription, UpgradeFeature, UpgradeHint, UsageRecord, UsageRecordInput,
@@ -42,3 +42,8 @@ export type { BudgetPort, GatewayUsage } from "./budget-port";
 export { BillingAdmin } from "./admin";
 export { createBillingParticipant } from "./participant";
 export type { BillingDataParticipant } from "./participant";
+export { createBillingFake } from "./fake";
+export { configureBilling, handleWebhook, getDataParticipant, setBillingAuditSink } from "./configure";
+export { getBillingRuntime, setBillingRuntime } from "./real";
+export { createRuntime, createPrismaRuntime, memoryStores, prismaStores } from "./runtime";
+export type { BillingRuntime, RuntimeStores, AuditEntry } from "./runtime";

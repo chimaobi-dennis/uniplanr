@@ -1,4 +1,69 @@
-import { notImplemented } from "../_shared/select";
+import { randomUUID } from "node:crypto";
+import type { Plan, UsageRecord } from "@/contracts";
+import { globalSingleton } from "@/modules/_shared/singleton";
 import type { BillingApi } from "./api";
-// TODO(WS-L): replace with the real implementation.
-export function createBillingReal(): BillingApi { return notImplemented("billing"); }
+import { createRuntime, memoryStores, type BillingRuntime } from "./runtime";
+import { PaymentTermsError } from "./payments/orders";
+
+const holder = () => globalSingleton("billing.runtime", () => ({ rt: null as BillingRuntime | null }));
+
+/** The configured runtime, or an in-memory one until `configureBilling` runs (memory mode, tests). */
+export function getBillingRuntime(): BillingRuntime {
+  const h = holder();
+  return (h.rt ??= createRuntime({ stores: memoryStores() }));
+}
+export function setBillingRuntime(rt: BillingRuntime | null): void {
+  holder().rt = rt;
+}
+
+const appUrl = () => process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+
+export function createBillingReal(): BillingApi {
+  return {
+    getEntitlements: (userId) => getBillingRuntime().billing.getEntitlements(userId),
+    checkBudget: (userId, estimate) => getBillingRuntime().billing.checkBudget(userId, estimate),
+    async recordUsage(r: Omit<UsageRecord, "id"> & { id?: string }) {
+      if (!r.userId) return; // anonymous calls are bounded by the gateway's own ceilings
+      await getBillingRuntime().billing.recordUsage({
+        ref: r.ref ?? r.id ?? randomUUID(), userId: r.userId, kind: r.kind, feature: r.feature, conversationId: r.conversationId,
+        provider: r.provider, model: r.model, tokensIn: r.tokensIn, tokensOut: r.tokensOut, units: r.units ?? 1, costMicroUsd: r.costMicroUsd,
+        latencyMs: r.latencyMs, success: r.success, fallbackUsed: r.fallbackUsed, errorClass: r.errorClass, at: new Date(r.at),
+      });
+    },
+    consumeDocumentSlot: ({ userId, target, docType }) => getBillingRuntime().billing.consumeDocumentSlot(userId, target, docType),
+    async listPlans(): Promise<Plan[]> {
+      const cat = await getBillingRuntime().stores.catalog.get();
+      return (["free", "pro", "premium"] as const).map((key) => {
+        const p = cat.plans[key];
+        return {
+          key, name: p.name,
+          prices: key === "free" ? [] : cat.tiers.flatMap((t) => {
+            const pr = t.prices[key];
+            if (!pr) return [];
+            const region = t.countries.length ? t.key : undefined;
+            return [
+              ...(pr.monthly > 0 ? [{ period: "monthly" as const, price: { amountMinor: pr.monthly, currency: t.currency }, region }] : []),
+              ...(pr.season > 0 ? [{ period: "season_pass" as const, price: { amountMinor: pr.season, currency: t.currency }, region }] : []),
+            ];
+          }),
+          features: { ...p.features },
+          limits: { documentsPerPeriod: p.documents.limit, revisionsPerDocument: p.documents.revisionsPerDocument, aiBudgetMicroUsd: p.aiBudgetMicroUsd, smsMonthlyCap: p.smsMonthlyCap },
+        };
+      });
+    },
+    async createCheckout(userId, plan, period, country) {
+      const rt = getBillingRuntime();
+      const who = await rt.contact(userId);
+      if (!who) throw new Error("User not found");
+      const day = rt.now().toISOString().slice(0, 10);
+      const c = country ?? who.country ?? "";
+      const r = await rt.orders.createCheckout({
+        userId, email: who.email, plan, period, country: c, idempotencyKey: `${userId}:${plan}:${period}:${c}:${day}`,
+        successUrl: `${appUrl()}/upgrade/success`, cancelUrl: `${appUrl()}/upgrade`,
+      });
+      return { orderId: r.order.id, provider: r.order.provider, redirectUrl: r.redirectUrl };
+    },
+  };
+}
+
+export { PaymentTermsError };

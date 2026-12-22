@@ -1,9 +1,12 @@
-import type { DocumentTarget as DocTarget } from "../../contracts/document-context";
-import type { PlanCatalog, Subscription, UsageRecord } from "./types";
+import type { DocumentTarget as DocTarget } from "@/contracts";
+import type { PlanCatalog, PlanConfig, Subscription, UsageRecord } from "./types";
 import { DEFAULT_PLAN_CATALOG } from "./plans";
 
 export interface PlanCatalogRepository {
   get(): Promise<PlanCatalog>;
+  /** Admin edit of one plan (validated by the caller). */
+  update(config: PlanConfig): Promise<void>;
+  setAiAccessMode(mode: "open" | "limited"): Promise<void>;
 }
 
 export interface SubscriptionStore {
@@ -61,6 +64,12 @@ export class InMemoryPlanCatalog implements PlanCatalogRepository {
   constructor(public catalog: PlanCatalog = structuredClone(DEFAULT_PLAN_CATALOG)) {}
   async get() {
     return this.catalog;
+  }
+  async update(config: PlanConfig) {
+    this.catalog.plans[config.key] = config;
+  }
+  async setAiAccessMode(mode: "open" | "limited") {
+    this.catalog.aiAccessMode = mode;
   }
 }
 

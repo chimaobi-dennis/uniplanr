@@ -1,4 +1,4 @@
-import type { DocumentTarget } from "../../contracts/document-context";
+import type { DocumentTarget } from "@/contracts";
 import {
   InMemoryGrants, InMemoryOffers, InMemoryPlanCatalog, InMemorySlots, InMemorySubscriptions, InMemoryUsage,
   type DocumentSlotStore, type GrantStore, type OfferStore, type PlanCatalogRepository, type SubscriptionStore, type UsageStore,

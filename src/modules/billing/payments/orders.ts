@@ -16,6 +16,8 @@ export interface OrderStore {
   findByProviderRef(provider: PaymentProviderKey, ref: string): Promise<PaymentOrder | null>;
   put(o: PaymentOrder): Promise<void>;
   listByUser(userId: string): Promise<PaymentOrder[]>;
+  /** Account deletion: keep orders for tax, detach them from the user and drop checkout URLs. */
+  anonymize(userId: string): Promise<number>;
   list(filter?: { status?: OrderStatus; from?: Date; to?: Date; provider?: PaymentProviderKey }): Promise<PaymentOrder[]>;
 }
 export interface PaymentEventStore {
@@ -30,6 +32,11 @@ export class InMemoryOrderStore implements OrderStore {
   async findByProviderRef(p: PaymentProviderKey, r: string) { return [...this.rows.values()].find((o) => o.provider === p && o.providerRef === r) ?? null; }
   async put(o: PaymentOrder) { this.rows.set(o.id, { ...o }); }
   async listByUser(u: string) { return [...this.rows.values()].filter((o) => o.userId === u); }
+  async anonymize(u: string) {
+    const rows = [...this.rows.values()].filter((o) => o.userId === u);
+    for (const o of rows) this.rows.set(o.id, { ...o, userId: `deleted:${o.id}`, checkoutUrl: undefined });
+    return rows.length;
+  }
   async list(f: { status?: OrderStatus; from?: Date; to?: Date; provider?: PaymentProviderKey } = {}) {
     return [...this.rows.values()].filter((o) => (!f.status || o.status === f.status) && (!f.provider || o.provider === f.provider) && (!f.from || o.createdAt >= f.from) && (!f.to || o.createdAt < f.to));
   }
@@ -90,7 +97,7 @@ export class OrderService {
 
   /** Price from the regional tier (data), coupon applied, then provider routing with fallback. */
   async createCheckout(req: CheckoutRequest): Promise<{ order: PaymentOrder; redirectUrl: string }> {
-    if (!this.d.terms.hasAcceptedCurrent(req.userId)) throw new PaymentTermsError();
+    if (!(await this.d.terms.hasAcceptedCurrent(req.userId))) throw new PaymentTermsError();
     const dup = await this.d.orders.findByIdempotencyKey(req.userId, req.idempotencyKey);
     if (dup?.checkoutUrl) return { order: dup, redirectUrl: dup.checkoutUrl };
 
@@ -101,7 +108,7 @@ export class OrderService {
     let amount = price;
     let couponCode: string | undefined;
     if (req.couponCode) {
-      const c = this.d.coupons.validate(req.couponCode, req.userId, req.plan, price);
+      const c = await this.d.coupons.validate(req.couponCode, req.userId, req.plan, price);
       if (!c.ok) throw new Error(`Coupon rejected: ${c.reason}`);
       amount = c.totalMinor;
       couponCode = c.code;
@@ -201,19 +208,17 @@ export class OrderService {
   private async markPaid(order: PaymentOrder) {
     await this.d.orders.put({ ...order, status: "paid", paidAt: this.now() });
     await this.d.billing.activateSubscription({ userId: order.userId, plan: order.plan, periodKind: order.period, orderId: order.id });
-    if (order.couponCode) this.d.coupons.redeem(order.couponCode, order.userId, order.id);
+    if (order.couponCode) await this.d.coupons.redeem(order.couponCode, order.userId, order.id);
   }
 
   /** GDPR export: the user's orders (no provider secrets exist on orders). */
   async exportUser(userId: string) {
-    return { orders: await this.d.orders.listByUser(userId), terms: this.d.terms.history(userId) };
+    return { orders: await this.d.orders.listByUser(userId), terms: await this.d.terms.history(userId) };
   }
 
   /** Account deletion: orders are kept for tax with the user id replaced; checkout URLs are dropped. */
   async anonymizeUser(userId: string): Promise<number> {
-    const rows = await this.d.orders.listByUser(userId);
-    for (const o of rows) await this.d.orders.put({ ...o, userId: `deleted:${o.id}`, checkoutUrl: undefined });
-    return rows.length;
+    return this.d.orders.anonymize(userId);
   }
 
   async listOrders(f?: Parameters<OrderStore["list"]>[0]) {

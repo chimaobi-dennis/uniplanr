@@ -1,4 +1,4 @@
-import { decrypt, encrypt, parseEnvelope, rewrap, serializeEnvelope, type Keyring } from "../../../lib/crypto";
+import { decrypt, encrypt, parseEnvelope, rewrap, serializeEnvelope, type Keyring } from "@/lib/crypto";
 import type { PaymentProviderKey, ProviderCredentials, ProviderMode } from "./types";
 
 /**

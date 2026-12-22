@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { testKeyring, PortalVault, InMemoryPortalAccessStore } from "../../lib/crypto";
+import { testKeyring, PortalVault, InMemoryPortalAccessStore } from "@/lib/crypto";
 import { createBillingParticipant } from "./participant";
 import { OrderService, InMemoryOrderStore, InMemoryPaymentEvents } from "./payments/orders";
 import { InMemoryProviderConfigStore } from "./payments/config";

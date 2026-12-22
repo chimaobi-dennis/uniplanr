@@ -61,25 +61,41 @@ export interface TermsAcceptance {
   context: string;
 }
 
-export class TermsService {
+export interface TermsStore {
+  find(userId: string, version: string): Promise<TermsAcceptance | null>;
+  add(row: TermsAcceptance): Promise<void>;
+  history(userId: string): Promise<TermsAcceptance[]>;
+}
+
+export class InMemoryTermsStore implements TermsStore {
   private rows: TermsAcceptance[] = [];
-  constructor(private now: () => Date = () => new Date(), private currentVersion = CURRENT_TERMS_VERSION) {}
+  async find(u: string, v: string) { return this.rows.find((r) => r.userId === u && r.version === v) ?? null; }
+  async add(r: TermsAcceptance) { this.rows.push(r); }
+  async history(u: string) { return this.rows.filter((r) => r.userId === u); }
+}
+
+export class TermsService {
+  constructor(
+    private now: () => Date = () => new Date(),
+    private currentVersion = CURRENT_TERMS_VERSION,
+    private store: TermsStore = new InMemoryTermsStore(),
+  ) {}
 
   /** Idempotent per (user, version). Unknown versions are rejected. */
-  accept(userId: string, version: string, context: string): TermsAcceptance {
+  async accept(userId: string, version: string, context: string): Promise<TermsAcceptance> {
     if (!TERMS_VERSIONS.some((t) => t.version === version)) throw new Error(`Unknown terms version ${version}`);
-    const existing = this.rows.find((r) => r.userId === userId && r.version === version);
+    const existing = await this.store.find(userId, version);
     if (existing) return existing;
     const row = { userId, version, acceptedAt: this.now(), context };
-    this.rows.push(row);
+    await this.store.add(row);
     return row;
   }
 
-  hasAcceptedCurrent(userId: string): boolean {
-    return this.rows.some((r) => r.userId === userId && r.version === this.currentVersion);
+  async hasAcceptedCurrent(userId: string): Promise<boolean> {
+    return (await this.store.find(userId, this.currentVersion)) !== null;
   }
 
-  history(userId: string): TermsAcceptance[] {
-    return this.rows.filter((r) => r.userId === userId);
+  history(userId: string): Promise<TermsAcceptance[]> {
+    return this.store.history(userId);
   }
 }

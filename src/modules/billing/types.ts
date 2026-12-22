@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PlanKeySchema, type PlanKey } from "../../contracts/billing";
+import { PlanKeySchema, type PlanKey } from "@/contracts";
 
 export type {
   BudgetCheck,
@@ -8,7 +8,7 @@ export type {
   PaymentProviderKey,
   PlanKey,
   ProviderCapabilities,
-} from "../../contracts/billing";
+} from "@/contracts";
 
 /** Contract dates are ISO-8601 strings; this module stores Dates and converts at the boundary. */
 const PlanKeyZ = PlanKeySchema;
