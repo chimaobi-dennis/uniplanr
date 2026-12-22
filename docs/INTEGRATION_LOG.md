@@ -1,0 +1,42 @@
+# Integration log (WS-Z) — branch `integration/m0`
+
+Integrator: WS-Z. Rule: one `git merge --no-ff` per branch, typecheck + lint + tests after each, fix only integration breakage. Nothing pushed, nothing merged to `main`, Next.js stays 16.4.2 (D3).
+
+## Merge order and result
+
+| # | Branch | Conflicts and fixes |
+|---|---|---|
+| 1 | `ws-0/foundations` | none |
+| 2 | `claude/schema-v2-43b958` (WS-A) | none |
+| 3 | `claude/design-system-c50c62` (WS-C) | `vitest.config.mts`: combined into two vitest projects (node for `*.test.ts`, jsdom + React plugin + design-system setup for `*.test.tsx`). `step-card.tsx`: `maxProgrammes` is optional in the contract. |
+| 4 | `claude/test-harness-074e4c` (WS-Q) | `package.json` scripts (union), lockfile regenerated. |
+| 5 | `claude/ai-gateway-fa164e` (WS-N) | `src/modules/ai/index.ts` add/add: WS-N's later commits ship the contract adapter (`getAi()` = `AiApi`, `getGateway()`, `ai` facade, `configureAi`); took WS-N's file. |
+| 6 | `claude/billing-0d79a5` (WS-L) | `billing/index.ts`, `fake.ts`: took WS-L's (contract fake kept as `fake.ts`, native fake in `testing.ts`). WS-L `real.ts` is still a stub, so `billing/real.ts` is now an integration adapter: `BillingService` behind `BillingApi` on in-memory stores (`listPlans` from the catalogue, checkout disabled per D6). Replace when WS-L ships `configureBilling`. |
+| 7 | `claude/matching-1520ba` (WS-E) | `package.json` check script (kept ours). |
+| 8 | `claude/guides-knowledge-839b5f` (WS-F) | relative `../../contracts/*` imports rewritten to `@/contracts` (lint boundary). |
+| 9 | `claude/ingestion-5b0b6b` (WS-D), `claude/notifications-6573ad` (WS-K) | lockfile only. |
+| 10 | `claude/accounts-83573c` (WS-B) | package.json/lockfile. Its fake now enforces actor == cookie session, which the chat unit tests did not expect (see chat). |
+| 11 | `claude/catalogue-f78401` (WS-H) | none. |
+| 12 | `claude/student-4794d5` (WS-I) | lockfile. Brought `claude/composition-bb5e4f` (WS-R: `src/server/container.ts`, Inngest, webhooks, health) with it. |
+| 13 | `claude/chat-325328` (WS-G) | `chat/api.ts` (ChatEvent now from contracts, WS-G's extended API kept); later WS-G commits adapted `tools.ts` to documents' `userId`-first API and fixed its test helper itself: took WS-G's files. |
+| 14 | `claude/admin-core-72acf6` (WS-J1), `claude/documents-ea540f` (WS-M), `claude/admin-catalogue-7d4526` (WS-J2) | package.json/lockfile. WS-J2 `steps/actions.ts`: search hits mapped to the step-builder input shape; AI failures (no provider key/model configured) turn into a readable admin error (`ai_disabled`) instead of a crash; registers AI handlers via `bootstrap()`. |
+| 15 | `claude/e2e-3f4d3b` (WS-S) | package.json. |
+
+Re-merged later commits of every branch at the end (see "Final state"). `claude/composition-22f356`, `-45eac8`, `claude/e2e-110219`, `claude/m0-*` carry no work (same commit as the docs base).
+
+## Integration changes that are not merges
+
+- `src/composition/` + `src/instrumentation.ts`: at server start builds the WS-R container (configures real modules, enforces the production guard) and registers AI task handlers that no module registers itself (`steps.generate`, `steps.improve`, `match.explain`; the match prompt builder returns `{system,user}` and is adapted to the gateway's `{system,messages}`). Skipped during `next build`.
+- Route groups instead of a pathname-based chrome: the root layout is bare (fonts, consent banner, toasts). `(catalog)` and `(auth)` layouts add the marketing header/footer; `(admin)`, `(student)`, `(chat)`, `design` bring their own shells. `app-chrome.tsx` (client `usePathname`) removed because it blocked prerendering. Home page moved to `(catalog)/page.tsx`. Admin shell wrapped in `<Suspense>` (Cache Components). `peekChatActor` calls `connection()` first.
+- Legacy: nav and footer use internal routes only (`/programs`, `/partnerships`, `/guides`, `/contact`, `/login`, `/legal/*`, `/study-destinations`). The forum link is removed (WS-H's map sends `/forum*` to `/`). New public `/guides` and `/guides/[slug]` show posts published in admin (Content); WS-H's 301 map already sends `/blog*` to `/guides*`. Remaining `uniplanr.com` strings: `mailto:info@uniplanr.com` and the canonical-URL fallback in `(catalog)/_lib/site.ts` (set `NEXT_PUBLIC_APP_URL`).
+- `src/modules/_tests/fakes.test.ts`: "real mode throws" assertion removed for billing (real exists now).
+- `scripts`: `fiximports` normalises `../contracts/*` and `../lib/crypto/*` to `@/…` after every merge (lint rule `no-restricted-imports`).
+
+## Known gaps (read before the owner demo)
+
+1. **Persistence.** WS-R's container refuses a production start while any module runs fake or in-memory. Modules that have `configure<Name>(deps)` with Prisma/SQL repos (ai, knowledge, guides, notifications, per their status files) persist when `DATABASE_URL` is set; the rest (catalog admin store, content posts, billing, chat, documents, accounts) are in-memory per server instance. A deployment must set `APP_ENV=staging` to run with in-memory modules, and data is lost on restart. Every module owner still owes Prisma repos for the admin writes (programmes/editions/steps/providers).
+2. **No live database was used** (no connection string). `docs/supabase.md` smoke test still pending.
+3. **Payments** all disabled (D6); billing checkout throws a clear message.
+4. **AI** needs `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` or a key pasted in admin (AI console) plus an active route; without one, AI actions say so.
+5. **Next.js 16.4.2 security advisory**: the CLI refuses the first `next build/dev` in agent sessions ("retry the same command") and prints an upgrade recommendation. Not acted on (D3: upgrade in a separate commit after M0).
+6. e2e: see results below.

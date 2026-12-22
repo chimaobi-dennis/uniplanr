@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AppError } from "@/contracts";
 import { canRole, requireStaff, type AdminPermission } from "@/modules/admin";
 
@@ -25,7 +25,10 @@ const NAV: { href: string; label: string; perm: AdminPermission; group: string }
   { href: "/admin/system/audit", label: "Audit log", perm: "audit.read", group: "Platform" },
 ];
 
-async function AdminShell({ children }: { children: ReactNode }) {
+/** Staff-only and per-request: opt out of the static shell so auth redirects return a real 3xx (a streamed redirect would be a 200). */
+export const instant = false;
+
+export default async function AdminLayout({ children }: { children: ReactNode }) {
   let roles;
   try { ({ actor: { roles } } = await requireStaff()); }
   catch (e) {
@@ -56,11 +59,3 @@ async function AdminShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** The shell reads the session cookie, so it streams behind a boundary (Cache Components). */
-export default function AdminLayout({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={<p className="p-6 text-sm text-muted" role="status">Loading admin…</p>}>
-      <AdminShell>{children}</AdminShell>
-    </Suspense>
-  );
-}

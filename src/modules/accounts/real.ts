@@ -36,7 +36,9 @@ export interface ConfigureAccountsDeps {
  */
 export function configureAccounts(deps: ConfigureAccountsDeps): void {
   const sh = shared();
-  sh.mailers = { mailer: deps.mailer as Mailer, sms: deps.sms };
+  // E2E (WS-Z): keep the in-memory outbox mailer so /api/e2e/outbox can read verification and reset links.
+  const keepOutbox = ["1", "true"].includes(process.env.E2E_AUTH ?? "") && process.env.NODE_ENV !== "production" && Array.isArray((sh.mailers.mailer as { outbox?: unknown }).outbox);
+  if (!keepOutbox) sh.mailers = { mailer: deps.mailer as Mailer, sms: deps.sms };
   if (deps.now) sh.clock = deps.now;
   if (deps.db) {
     const db = deps.db as PrismaClient;
