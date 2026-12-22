@@ -77,6 +77,17 @@ describe("admin catalogue data survives a restart (PGlite)", () => {
     expect(steps.find((t) => t.key === "housing.find_room")?.title).toBe(step.title);
   }, 60_000);
 
+  it("document types and writing templates survive a restart and reject a template for an unknown type", async () => {
+    await restart();
+    await getContentStore().saveDocumentType({ key: "motivation", label: "Motivation letter", wordLimit: 500, aiAssistance: "forbidden", template: "https://example.test/t" });
+    await getContentStore().saveWritingTemplate({ key: "motivation_basic", title: "Basic", body: "Dear committee,", documentType: "motivation" });
+    await expect(getContentStore().saveWritingTemplate({ key: "x", title: "X", body: "b", documentType: "nope" })).rejects.toMatchObject({ code: "validation_failed" });
+    await restart();
+    const types = await getContentStore().listDocumentTypes();
+    expect(types.find((t) => t.key === "motivation")).toMatchObject({ label: "Motivation letter", wordLimit: 500, aiAssistance: "forbidden", template: "https://example.test/t" });
+    expect((await getContentStore().listWritingTemplates()).find((t) => t.key === "motivation_basic")).toMatchObject({ title: "Basic", body: "Dear committee,", documentType: "motivation" });
+  });
+
   it("blog posts and university files", async () => {
     await restart();
     const uni = (await getCatalog().listAllUniversities()).find((u) => u.slug === "restart-u")!;

@@ -14,7 +14,7 @@ export { createCatalogFake } from "./fake";
 export { createCatalogMemory, seedState } from "./memory";
 export { createCatalogPrisma } from "./prisma";
 export { createContentMemory, createContentPrisma, getContentStore, resetContentMemory, setContentStore } from "./content-store";
-export type { BlogPost, CatalogContentStore, UniFile } from "./content-store";
+export type { BlogPost, CatalogContentStore, DocumentTypeRow, UniFile, WritingTemplateRow } from "./content-store";
 export { fixtureAdmissionPeriods, fixtureEditions, fixturePrograms, fixtureUniversities } from "./fixtures";
 
 /** Public reads + admin writes. Fake mode: process-wide in-memory state seeded from fixtures. Real mode: whatever `configureCatalog` installed. */

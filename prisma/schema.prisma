@@ -921,6 +921,9 @@ model DocumentType {
   aiPolicy                    AiPolicy                     @default(allowed) @map("ai_policy")
   isWritable                  Boolean                      @default(false) @map("is_writable") /// has a writing template ("Write with Uniplanr")
   sortOrder                   Int                          @default(0) @map("sort_order")
+  wordLimit                   Int?                         @map("word_limit")
+  pageLimit                   Int?                         @map("page_limit")
+  templateUrl                 String?                      @map("template_url")
   legacyId                    BigInt?                      @unique @map("legacy_id")
   createdAt                   DateTime                     @default(now()) @map("created_at") @db.Timestamptz
   programDocumentRequirements ProgramDocumentRequirement[]

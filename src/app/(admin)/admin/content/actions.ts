@@ -37,8 +37,8 @@ export async function publishPost(fd: FormData) { await runForm(pubAct, fd, "/ad
 const Doc = z.object({ key: z.string().regex(/^[a-z][a-z0-9_]*$/), label: z.string().min(1), wordLimit: z.coerce.number().int().optional(), pageLimit: z.coerce.number().int().optional(), aiAssistance: z.enum(["allowed", "forbidden", "unspecified"]), template: z.string().optional(), reason });
 const docAct = adminAction(P.contentEdit, { schema: Doc, resource: (i) => ({ type: "document_type", id: i.key }) }, async (ctx, i) => {
   const row = { key: i.key, label: i.label, wordLimit: i.wordLimit || undefined, pageLimit: i.pageLimit || undefined, aiAssistance: i.aiAssistance, template: i.template || undefined };
-  const prev = getStore().documentTypes.get(i.key);
-  getStore().documentTypes.set(i.key, row);
+  const prev = (await getContentStore().listDocumentTypes()).find((d) => d.key === i.key);
+  await getContentStore().saveDocumentType(row);
   await ctx.write("document_type.save", { type: "document_type", id: i.key }, { before: prev, after: row }, i.reason);
   return row;
 });
@@ -46,10 +46,9 @@ export async function saveDocumentType(fd: FormData) { await runForm(docAct, fd,
 
 const Tpl = z.object({ key: z.string().regex(/^[a-z][a-z0-9_]*$/), title: z.string().min(1), documentType: z.string(), body: z.string().min(1), reason });
 const tplAct = adminAction(P.contentEdit, { schema: Tpl, resource: (i) => ({ type: "writing_template", id: i.key }) }, async (ctx, i) => {
-  if (!getStore().documentTypes.has(i.documentType)) throw new AppError("validation_failed", "Unknown document type");
-  const prev = getStore().writingTemplates.get(i.key);
+  const prev = (await getContentStore().listWritingTemplates()).find((t) => t.key === i.key);
   const row = { key: i.key, title: i.title, body: i.body, documentType: i.documentType };
-  getStore().writingTemplates.set(i.key, row);
+  await getContentStore().saveWritingTemplate(row); // rejects an unknown document type
   await ctx.write("writing_template.save", { type: "writing_template", id: i.key }, { before: prev, after: row }, i.reason);
   return row;
 });
