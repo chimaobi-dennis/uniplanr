@@ -13,3 +13,5 @@ export const getAccounts = selectModule("accounts", { fake: () => createAccounts
 /** E2E only (WS-Q): the fake mailer outbox of the real (cookie-based) service. Callers must gate on E2E_AUTH. */
 export { configureAccounts, type ConfigureAccountsDeps } from "./real";
 export { e2eOutbox, e2eSeedUser } from "./e2e";
+
+export { seedOwner, type SeedOwnerInput } from "./owner";

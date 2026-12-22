@@ -49,3 +49,9 @@ Registration is idempotent by name; hooks are stored in a registry shared by all
 - Tests: `prisma-store.test.ts` runs the service on PGlite with all migrations applied (register/login/legacy hash/claim/profile versions/2FA encryption/phone/consent/delete cascade/saved programmes). Never touches Supabase.
 - Needed migrations: `20261222000200_guest_profile_session_auth` (guest profile, session.authenticated_at) and `20261222000400_gdpr_delete_with_append_only` (consent_log anonymising update) must be applied to Supabase.
 - Caveats: `payment_order.user_id` is ON DELETE RESTRICT, so `deleteUser` fails for a user with orders until billing's participant leaves no order pointing at the user row (WS-L/WS-A to settle: nullable FK or tombstone user). Rate limiter and e2e outbox stay in memory (per instance). Legacy users imported without `user_role` rows log in with `roles: []` (the ETL should insert a `student` role).
+
+## Owner seeding (production bootstrap)
+- `seedOwner(store, {email, password, name?, resetPassword?})` (exported from `@/modules/accounts`): idempotent; creates the owner (roles `student`+`owner`, email verified) or promotes an existing account without touching its password unless `resetPassword`.
+- CLI, credentials from env at run time, never written to disk: `OWNER_EMAIL=... OWNER_PASSWORD=... DATABASE_URL=... CRYPTO_MASTER_KEY=... npx tsx src/modules/accounts/cli/seed-owner.ts` (optional `OWNER_NAME`, `OWNER_RESET_PASSWORD=1`).
+- First login at `/login` returns `two_factor_setup_required` (staff roles need 2FA) and walks the owner through the authenticator setup at `/2fa`; `CRYPTO_MASTER_KEY` must be set. Students sign up at `/register` as before.
+- Tested on PGlite (`owner.test.ts`).
