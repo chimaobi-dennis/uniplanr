@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, DeadlineText } from "../../../../_components/bits";
 import { loadPlan } from "../../../../_lib/load-plan";
-import { getScholarshipView } from "../../../../_lib/scholarship-source";
+import { apis } from "@/app/(student)/_lib/apis";
 import { safeExternalHref } from "../../../../_lib/actions";
 
 export const metadata = { title: "Scholarship · Uniplanr" };
@@ -22,7 +22,7 @@ export default async function ScholarshipPage({ params }: PageProps<"/plan/[id]/
       </div>
     );
   }
-  const v = await getScholarshipView(editionId);
+  const v = await (await apis()).catalog.getScholarshipEdition(editionId);
   if (!v) notFound();
   const r = v.edition.requirements;
   const apply = r.applyUrl ? safeExternalHref(r.applyUrl) : null;

@@ -1,5 +1,5 @@
+import { apis } from "@/app/(student)/_lib/apis";
 import Link from "next/link";
-import { getNotifications } from "@/modules/notifications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { markInboxReadAction } from "../_actions";
@@ -9,7 +9,7 @@ export const metadata = { title: "Inbox · Uniplanr" };
 
 export default async function InboxPage() {
   const { userId } = await loadStudent("/inbox");
-  const items = (await getNotifications().listInbox(userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const items = (await (await apis()).notifications.listInbox(userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const unread = items.filter((i) => !i.readAt).length;
   return (
     <div className="mx-auto max-w-2xl space-y-4">

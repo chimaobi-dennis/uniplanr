@@ -6,7 +6,7 @@ const WHO = { student: "You", advisor: "Your advisor", system: "Uniplanr" } as c
 
 export default async function ActivityPage() {
   const { userId } = await loadStudent("/activity");
-  const items = listActivity(userId);
+  const items = await listActivity(userId);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="font-display text-2xl font-semibold">Activity</h1>

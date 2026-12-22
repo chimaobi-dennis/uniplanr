@@ -21,3 +21,14 @@ Branch `claude/student-4794d5` (merged ws-0/foundations, WS-C ui kit, WS-B accou
 - WS-L: expose `PortalVault` through a service (`store/delete/status/history`); UI port is `_lib/portal-access.ts`. Advisor thread + activity log need an owner (WS-B/J1).
 - WS-M: confirm `/documents/new?type&targetType&targetId[&prompt]` deep link.
 - Root: `vitest.config.ts` (WS-C) and `vitest.config.mts` (WS-0) both exist.
+
+## Update: real modules via the composition container
+- All module access goes through `apis()` (`_lib/apis.ts`) = `getContainer().apis` (WS-R); `configureStudent(deps)` (`_lib/configure.ts`) runs once and picks the persistence port.
+- Persistence port `StudentPort` (`_lib/store.ts`): in-memory fake (`memory-store.ts`, behind `globalSingleton`) for tests/memory mode; Prisma port (`prisma-store.ts`, structural `StudentDb`, no generated-client import) when `deps.db` is set:
+  portal clicks → `portal_click`; "I added it" → `guide_programme.added_to_portal_at`; ranking/outcome/accept → `guide_programme`; saved → `saved_program`; visa/other events → `guide_event`; advisor thread → `thread`/`thread_message` (unread via `read_by_student_at`).
+- Scholarship detail uses `catalog.getScholarshipEdition`; plan document checklist shows status badges from `documents.checklist` and links to `documentHref`/`documentStartHref`; usage meters from billing entitlements.
+- Tests: 41 (fake db delegates for the Prisma port; **no PGlite test yet** and no live DB used).
+
+## Still not persisted (no owning table) — Asks to WS-A
+- Activity timeline ("who changed what"; `audit_log` is admin-owned, append-only), portal-share metadata/history (needs `portal_access` via WS-L vault), per-reminder channel matrix (`notification_preference` has no per-type column), 'selection locked' on guide is read-only here (`guide.selection_locked_at`).
+- Guides API should expose `recordOutcome/acceptOffer/setRanking`; today the student port writes `guide_programme` directly in Prisma mode.

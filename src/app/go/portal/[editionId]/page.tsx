@@ -1,9 +1,9 @@
+import { apis } from "@/app/(student)/_lib/apis";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AppError } from "@/contracts";
-import { getAccounts } from "@/modules/accounts";
 import { resolveHandoff } from "../../_lib/resolve";
 
 export const metadata = { title: "Add to your application · Uniplanr", robots: { index: false } };
@@ -16,8 +16,8 @@ async function Handoff({ params, searchParams }: PageProps<"/go/portal/[editionI
   await connection();
   const { editionId } = await params;
   const sp = await searchParams;
-  try { await getAccounts().requireUser(); } catch (e) {
-    if (e instanceof AppError && e.code === "unauthenticated") redirect(`/login?next=${encodeURIComponent(`/go/portal/${editionId}`)}`);
+  try { await (await apis()).accounts.requireUser(); } catch (e) {
+    if ((e as { code?: string } | null)?.code === "unauthenticated" || (e instanceof AppError && e.code === "unauthenticated")) redirect(`/login?next=${encodeURIComponent(`/go/portal/${editionId}`)}`);
     throw e;
   }
   const { view, urls, decision } = await resolveHandoff(editionId);
@@ -26,16 +26,16 @@ async function Handoff({ params, searchParams }: PageProps<"/go/portal/[editionI
 
   if (!decision.ok) {
     return (
-      <main className="mx-auto max-w-lg space-y-4 p-6" aria-labelledby="h">
+      <div className="mx-auto max-w-lg space-y-4 p-6" aria-labelledby="h">
         <h1 id="h" className="font-display text-2xl font-semibold">We can&apos;t send you to the portal yet</h1>
         <p role="alert" className="rounded-2xl bg-warning/10 p-4 text-sm">{decision.message}</p>
         <Link href={back} className="font-semibold underline">Back</Link>
-      </main>
+      </div>
     );
   }
   const out = `/go/portal/${encodeURIComponent(editionId)}/out${from ? `?from=${from}` : ""}`;
   return (
-    <main className="mx-auto max-w-lg space-y-5 p-6" aria-labelledby="h">
+    <div className="mx-auto max-w-lg space-y-5 p-6" aria-labelledby="h">
       <h1 id="h" className="font-display text-2xl font-semibold">Add {view!.program.name} to your application</h1>
       <p className="text-sm">{view!.university.name} · code <strong>{view!.edition.portal.programCode}</strong></p>
       <ol className="list-decimal space-y-2 pl-5 text-sm">
@@ -48,6 +48,6 @@ async function Handoff({ params, searchParams }: PageProps<"/go/portal/[editionI
       {/* Plain anchor on purpose: the out route logs the click, so it must not be prefetched. */}
       <a href={out} className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-6 py-3 text-sm font-semibold hover:bg-brand-strong">{decision.mode === "basket" ? "Continue to the portal" : "Search on the portal"}</a>
       <p className="text-sm"><Link href={back} className="underline">Cancel</Link>{urls ? "" : null}</p>
-    </main>
+    </div>
   );
 }

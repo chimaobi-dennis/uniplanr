@@ -12,11 +12,11 @@ export default async function AdvisorPage() {
   if (!entitlements.features.advisor) {
     return <EmptyState icon={<MessageCircle />} title="Talk to a human advisor" body="Premium gives you a named advisor who reviews your documents and answers in this thread. Your plan and deadlines stay free." action={<ButtonLink href="/pricing?from=advisor">See Premium</ButtonLink>} />;
   }
-  const messages = listThread(userId).map(({ id, at, from, body }) => ({ id, at, from, body }));
+  const messages = (await listThread(userId)).map(({ id, at, from, body }) => ({ id, at, from, body }));
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="font-display text-2xl font-semibold">Your advisor</h1>
-      <AdvisorThread messages={messages} hadUnread={unreadAdvisorCount(userId) > 0} />
+      <AdvisorThread messages={messages} hadUnread={(await unreadAdvisorCount(userId)) > 0} />
       <p className="text-sm"><a className="font-semibold underline" href="/settings/portal-access">Portal access sharing (optional)</a></p>
     </div>
   );

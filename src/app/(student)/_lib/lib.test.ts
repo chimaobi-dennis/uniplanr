@@ -13,7 +13,8 @@ import { upgradePrompts, usageMeters } from "./usage";
 import { expiryFor, validateShare } from "./sharing";
 import { shareAccess, revokeAccess, shareStatus, type PortalAccessPort } from "./portal-access";
 import { documentStartHref } from "@/modules/documents";
-import { resetStudentState, userState } from "./store";
+import { resetStudentState } from "./store";
+import { userState } from "./memory-store";
 
 const NOW = "2026-12-22T09:00:00Z";
 async function guide(): Promise<Guide> {
@@ -210,12 +211,12 @@ describe("portal access sharing", () => {
     const calls: string[] = [];
     const vault: PortalAccessPort = { async store(_s, _a, l, o) { calls.push(`store:${l.username}:${o.consentVersion}`); }, async delete() { calls.push("delete"); } };
     expect((await shareAccess("u1", input, vault)).ok).toBe(true);
-    expect(shareStatus("u1").active).toBeDefined();
+    expect((await shareStatus("u1")).active).toBeDefined();
     expect(JSON.stringify(userState("u1"), (_k, v) => (v instanceof Set || v instanceof Map ? [...v] : v))).not.toContain("pw");
     await revokeAccess("u1", vault);
-    expect(shareStatus("u1").active).toBeUndefined();
+    expect((await shareStatus("u1")).active).toBeUndefined();
     expect(calls.at(-1)).toBe("delete");
-    expect(shareStatus("u1").history.map((h) => h.action)).toEqual(["revoked", "shared"]);
+    expect((await shareStatus("u1")).history.map((h) => h.action)).toEqual(["revoked", "shared"]);
   });
   it("rejects without consent and does not call the vault", async () => {
     let called = false;
@@ -225,6 +226,6 @@ describe("portal access sharing", () => {
   });
   it("expired shares are not active", async () => {
     await shareAccess("u2", { ...input, days: 3 });
-    expect(shareStatus("u2", "2027-03-01T00:00:00Z").active).toBeUndefined();
+    expect((await shareStatus("u2", "2027-03-01T00:00:00Z")).active).toBeUndefined();
   });
 });

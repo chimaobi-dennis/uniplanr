@@ -1,119 +1,93 @@
 import type { GuideProgram } from "@/contracts";
 import type { ClickLogEntry } from "@/app/go/_lib/handoff";
-import { globalSingleton } from "@/modules/_shared/singleton";
+import * as mem from "./memory-store";
+import type { ActivityEntry, PortalShare, ShareHistoryItem, StudentEvent, ThreadMessage } from "./memory-store";
+export type { ActivityEntry, PortalShare, ShareHistoryItem, StudentEvent, ThreadMessage, ActivityActor } from "./memory-store";
 
 /**
- * Student-workspace state that no module API covers yet (see docs/workstreams/status/WS-I.md → Asks).
- * In-memory, per process, keyed by user id. Swap each port for the owning module when it ships:
- *   decisions/ranking → guides, click log → analytics/guides, thread → accounts/advisor, activity → admin audit,
- *   events → notifications, portal access → billing vault service, saved → catalog/accounts.
+ * Persistence port for state that belongs to the student workspace. Async so a Prisma-backed implementation
+ * (prisma-store.ts) and the in-memory fake (memory-store.ts, used by tests and MODULE_*=fake) are interchangeable.
+ * `configureStudent(deps)` (configure.ts) picks the implementation; the default is the fake.
  */
-export type ActivityActor = "student" | "advisor" | "system";
-export interface ActivityEntry { id: string; at: string; actor: ActivityActor; actorName?: string; action: string; detail?: string }
-export interface ThreadMessage { id: string; at: string; from: "student" | "advisor"; body: string; readByStudent: boolean }
-export interface StudentEvent { eventKey: string; startsAt?: string; date?: string; time?: string; place?: string; title?: string; stepId?: string }
-export interface PortalShare { applicationId: string; sharedAt: string; expiresAt: string; consentVersion: string; revokedAt?: string }
-export interface ShareHistoryItem { at: string; action: "shared" | "revoked" | "expired" | "revealed_by_advisor"; by: "student" | "advisor" | "system" }
-
-interface UserState {
-  programs?: GuideProgram[];
-  clicks: ClickLogEntry[];
-  confirmed: Set<string>;
-  events: Map<string, StudentEvent>;
-  activity: ActivityEntry[];
-  thread: ThreadMessage[];
-  share?: PortalShare;
-  shareHistory: ShareHistoryItem[];
-  saved: Set<string>;
-  matrix?: Record<string, Record<string, boolean>>;
+export interface StudentPort {
+  logPortalClick(userId: string, entry: ClickLogEntry, guideId?: string): Promise<void>;
+  clickedEditions(userId: string): Promise<Set<string>>;
+  confirmedEditions(userId: string): Promise<Set<string>>;
+  setConfirmed(userId: string, editionId: string, added: boolean): Promise<void>;
+  saveEvent(userId: string, guideId: string, e: StudentEvent & { timeZone?: string }): Promise<void>;
+  listEvents(userId: string): Promise<StudentEvent[]>;
+  toggleSaved(userId: string, editionId: string): Promise<boolean>;
+  savedEditions(userId: string): Promise<string[]>;
+  postStudentMessage(userId: string, body: string): Promise<void>;
+  listThread(userId: string): Promise<ThreadMessage[]>;
+  unreadAdvisorCount(userId: string): Promise<number>;
+  markThreadRead(userId: string): Promise<void>;
+  /** Decisions/ranking. In Prisma mode this writes guide_programme; `overlay` is then null (guides reads the rows itself). */
+  setPrograms(userId: string, guideId: string, programs: GuideProgram[]): Promise<void>;
+  programsOverride(userId: string): Promise<GuideProgram[] | null>;
+  // Not persisted yet (no owning table): activity timeline, portal-share metadata, per-reminder channel matrix.
+  logActivity(userId: string, e: Omit<ActivityEntry, "id" | "at"> & { at?: string }): Promise<void>;
+  listActivity(userId: string): Promise<ActivityEntry[]>;
+  recordShare(userId: string, s: PortalShare): Promise<void>;
+  recordRevoke(userId: string): Promise<void>;
+  currentShare(userId: string, now?: Date | string): Promise<PortalShare | undefined>;
+  shareHistory(userId: string): Promise<ShareHistoryItem[]>;
+  getMatrix(userId: string): Promise<Record<string, Record<string, boolean>> | undefined>;
+  setMatrix(userId: string, m: Record<string, Record<string, boolean>>): Promise<void>;
 }
 
-const all = globalSingleton("student.state", () => new Map<string, UserState>());
-const counter = globalSingleton("student.seq", () => ({ n: 0 }));
-const nextId = (p: string) => `${p}_${++counter.n}_${Date.now().toString(36)}`;
+/** Fake: wraps the in-memory state (kept behind globalSingleton). Also the base the Prisma port extends. */
+export const memoryPort: StudentPort = {
+  async logPortalClick(u, e) { mem.logPortalClick(u, e); },
+  async clickedEditions(u) { return mem.clickedEditions(u); },
+  async confirmedEditions(u) { return mem.confirmedEditions(u); },
+  async setConfirmed(u, id, added) { if (added) mem.confirmAdded(u, id); else mem.unconfirmAdded(u, id); },
+  async saveEvent(u, _g, e) { mem.saveEvent(u, e); },
+  async listEvents(u) { return mem.listEvents(u); },
+  async toggleSaved(u, id) { return mem.toggleSaved(u, id); },
+  async savedEditions(u) { return mem.savedEditions(u); },
+  async postStudentMessage(u, b) { mem.postStudentMessage(u, b); },
+  async listThread(u) { return mem.listThread(u); },
+  async unreadAdvisorCount(u) { return mem.unreadAdvisorCount(u); },
+  async markThreadRead(u) { mem.markThreadRead(u); },
+  async setPrograms(u, _g, p) { mem.setPrograms(u, p); },
+  async programsOverride(u) { return mem.programsOverride(u) ?? null; },
+  async logActivity(u, e) { mem.logActivity(u, e); },
+  async listActivity(u) { return mem.listActivity(u); },
+  async recordShare(u, s) { mem.recordShare(u, s); },
+  async recordRevoke(u) { mem.recordRevoke(u); },
+  async currentShare(u, now) { return mem.currentShare(u, now); },
+  async shareHistory(u) { return mem.shareHistory(u); },
+  async getMatrix(u) { return mem.getMatrix(u); },
+  async setMatrix(u, m) { mem.setMatrix(u, m); },
+};
 
-export function userState(userId: string): UserState {
-  let s = all.get(userId);
-  if (!s) {
-    s = { clicks: [], confirmed: new Set(), events: new Map(), activity: [], thread: [], shareHistory: [], saved: new Set() };
-    all.set(userId, s);
-  }
-  return s;
-}
-export function resetStudentState() { all.clear(); }
+let current: StudentPort = memoryPort;
+export const studentPort = (): StudentPort => current;
+export function setStudentPort(p: StudentPort) { current = p; }
+export function resetStudentPort() { current = memoryPort; mem.resetStudentState(); }
+export const resetStudentState = resetStudentPort;
 
-export function logActivity(userId: string, e: Omit<ActivityEntry, "id" | "at"> & { at?: string }) {
-  const s = userState(userId);
-  s.activity.unshift({ id: nextId("act"), at: e.at ?? new Date().toISOString(), actor: e.actor, actorName: e.actorName, action: e.action, detail: e.detail });
-}
-export const listActivity = (userId: string) => userState(userId).activity;
-
-export function logPortalClick(userId: string, entry: ClickLogEntry) {
-  userState(userId).clicks.push(entry);
-  logActivity(userId, { actor: "student", action: "Opened the portal to add a programme", detail: entry.editionId, at: entry.at });
-}
-export const clickedEditions = (userId: string) => new Set(userState(userId).clicks.map((c) => c.editionId));
-export const confirmedEditions = (userId: string) => userState(userId).confirmed;
-export function confirmAdded(userId: string, editionId: string) {
-  userState(userId).confirmed.add(editionId);
-  logActivity(userId, { actor: "student", action: "Confirmed a programme was added on the portal", detail: editionId });
-}
-export function unconfirmAdded(userId: string, editionId: string) { userState(userId).confirmed.delete(editionId); }
-
-export function saveEvent(userId: string, e: StudentEvent) {
-  userState(userId).events.set(e.eventKey, e);
-  logActivity(userId, { actor: "student", action: `Saved ${e.title ?? e.eventKey}`, detail: e.startsAt ?? e.date });
-}
-export const listEvents = (userId: string) => [...userState(userId).events.values()];
-
-export function toggleSaved(userId: string, editionId: string): boolean {
-  const s = userState(userId).saved;
-  if (s.delete(editionId)) return false;
-  s.add(editionId);
-  return true;
-}
-export const savedEditions = (userId: string) => [...userState(userId).saved];
-
-// ---- advisor thread (Premium) ----
-export function postStudentMessage(userId: string, body: string): ThreadMessage {
-  const m: ThreadMessage = { id: nextId("msg"), at: new Date().toISOString(), from: "student", body, readByStudent: true };
-  userState(userId).thread.push(m);
-  return m;
-}
-export function receiveAdvisorMessage(userId: string, body: string, at = new Date().toISOString()): ThreadMessage {
-  const m: ThreadMessage = { id: nextId("msg"), at, from: "advisor", body, readByStudent: false };
-  userState(userId).thread.push(m);
-  return m;
-}
-export const listThread = (userId: string) => userState(userId).thread;
-export const unreadAdvisorCount = (userId: string) => userState(userId).thread.filter((m) => m.from === "advisor" && !m.readByStudent).length;
-export function markThreadRead(userId: string) { userState(userId).thread.forEach((m) => { if (m.from === "advisor") m.readByStudent = true; }); }
-
-// ---- portal access sharing (metadata only; the secret never touches this file) ----
-export function recordShare(userId: string, share: PortalShare) {
-  const s = userState(userId);
-  s.share = share;
-  s.shareHistory.unshift({ at: share.sharedAt, action: "shared", by: "student" });
-  logActivity(userId, { actor: "student", action: "Shared portal access with your advisor", detail: `until ${share.expiresAt.slice(0, 10)}` });
-}
-export function recordRevoke(userId: string) {
-  const s = userState(userId);
-  if (!s.share) return;
-  const at = new Date().toISOString();
-  s.share = { ...s.share, revokedAt: at };
-  s.shareHistory.unshift({ at, action: "revoked", by: "student" });
-  logActivity(userId, { actor: "student", action: "Revoked portal access (stored value deleted)" });
-}
-export function currentShare(userId: string, now: Date | string = new Date()): PortalShare | undefined {
-  const sh = userState(userId).share;
-  if (!sh || sh.revokedAt) return undefined;
-  return new Date(sh.expiresAt) > new Date(now) ? sh : undefined;
-}
-export const shareHistory = (userId: string) => userState(userId).shareHistory;
-
-export function setPrograms(userId: string, programs: GuideProgram[]) { userState(userId).programs = programs; }
-export const programsOverride = (userId: string) => userState(userId).programs;
-
-/** Per-reminder-type channel choices (the contract only has global channel flags; see Asks). */
-export const getMatrix = (userId: string) => userState(userId).matrix;
-export function setMatrix(userId: string, m: Record<string, Record<string, boolean>>) { userState(userId).matrix = m; }
+// Facade with the names the pages and actions already use.
+export const logPortalClick = (...a: Parameters<StudentPort["logPortalClick"]>) => current.logPortalClick(...a);
+export const clickedEditions = (u: string) => current.clickedEditions(u);
+export const confirmedEditions = (u: string) => current.confirmedEditions(u);
+export const setConfirmed = (u: string, id: string, added: boolean) => current.setConfirmed(u, id, added);
+export const saveEvent = (...a: Parameters<StudentPort["saveEvent"]>) => current.saveEvent(...a);
+export const listEvents = (u: string) => current.listEvents(u);
+export const toggleSaved = (u: string, id: string) => current.toggleSaved(u, id);
+export const savedEditions = (u: string) => current.savedEditions(u);
+export const postStudentMessage = (u: string, b: string) => current.postStudentMessage(u, b);
+export const listThread = (u: string) => current.listThread(u);
+export const unreadAdvisorCount = (u: string) => current.unreadAdvisorCount(u);
+export const markThreadRead = (u: string) => current.markThreadRead(u);
+export const setPrograms = (u: string, g: string, p: GuideProgram[]) => current.setPrograms(u, g, p);
+export const programsOverride = (u: string) => current.programsOverride(u);
+export const logActivity = (...a: Parameters<StudentPort["logActivity"]>) => current.logActivity(...a);
+export const listActivity = (u: string) => current.listActivity(u);
+export const recordShare = (u: string, s: PortalShare) => current.recordShare(u, s);
+export const recordRevoke = (u: string) => current.recordRevoke(u);
+export const currentShare = (u: string, now?: Date | string) => current.currentShare(u, now);
+export const shareHistory = (u: string) => current.shareHistory(u);
+export const getMatrix = (u: string) => current.getMatrix(u);
+export const setMatrix = (u: string, m: Record<string, Record<string, boolean>>) => current.setMatrix(u, m);

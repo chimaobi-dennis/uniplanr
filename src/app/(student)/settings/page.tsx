@@ -1,4 +1,4 @@
-import { getNotifications } from "@/modules/notifications";
+import { apis } from "@/app/(student)/_lib/apis";
 import { SettingsForm } from "../_components/settings-form";
 import { UsageMeters } from "../_components/bits";
 import { loadStudent } from "../_lib/context";
@@ -10,9 +10,9 @@ export const metadata = { title: "Settings · Uniplanr" };
 
 export default async function SettingsPage() {
   const { userId, entitlements, timeZone } = await loadStudent("/settings");
-  const prefs = await getNotifications().getPreferences(userId);
+  const prefs = await (await apis()).notifications.getPreferences(userId);
   const sms = smsState(entitlements, prefs);
-  const saved = getMatrix(userId);
+  const saved = await getMatrix(userId);
   const matrix = defaultMatrix();
   if (saved) for (const r of REMINDER_TYPES) matrix[r.key] = { ...matrix[r.key], ...saved[r.key] };
   else for (const r of REMINDER_TYPES) matrix[r.key] = { email: prefs.email, in_app: prefs.inApp, sms: sms.available && prefs.sms.optedIn };
