@@ -35,7 +35,7 @@ async function main() {
       const roles = await db.role.findMany({ where: { key: { in: ["student", "owner"] } }, select: { id: true, key: true } });
       if (roles.length < 2) throw new Error("The student and owner roles are missing: run the seed first");
       const made = await db.user.create({
-        data: { email: e, passwordHash, status: "active", emailVerifiedAt: new Date(), roles: { create: roles.map((r) => ({ roleId: r.id })) } },
+        data: { email: e, passwordHash, status: "active", emailVerifiedAt: new Date(), userRoles: { create: roles.map((r) => ({ roleId: r.id })) } },
         select: { id: true },
       });
       console.log(`created owner ${e} (${made.id})`);
