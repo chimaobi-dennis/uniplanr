@@ -8,7 +8,7 @@ export function ProgramCard({ v }: { v: ProgramEditionView }) {
   const dl = e.deadlines.application;
   const dur = formatDuration(p.durationMonths);
   return (
-    <li className="flex flex-col rounded-3xl border border-ink/10 bg-white p-6">
+    <li className="relative flex flex-col rounded-3xl border border-ink/10 bg-white p-6">
       <p className="text-sm font-medium text-muted">{u.name}</p>
       <h3 className="mt-2 font-display text-lg font-semibold leading-snug">
         <Link href={`/programs/${p.slug}`} className="after:absolute after:inset-0 hover:underline focus-visible:outline-2">{p.name}</Link>
