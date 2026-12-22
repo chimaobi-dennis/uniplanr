@@ -16,7 +16,7 @@ async function main() {
   if (!email) throw new Error("OWNER_EMAIL is required");
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required");
-  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, { schema: "uniplanr" }) });
   try {
     const key = process.env.CRYPTO_MASTER_KEY;
     const store = createPrismaStore(db, { secretBox: key ? createAesSecretBox(key) : noSecretBox });
