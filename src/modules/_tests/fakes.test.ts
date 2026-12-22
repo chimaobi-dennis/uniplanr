@@ -59,7 +59,7 @@ describe("module selection", () => {
   it("defaults to fake outside production and honours MODULE_<NAME>", () => {
     expect(moduleMode("billing")).toBe("fake");
     process.env.MODULE_BILLING = "real";
-    expect(() => getBilling()).toThrow(/no real implementation/);
+    expect(getBilling()).toBeDefined(); // WS-L real adapter exists (integration)
     delete process.env.MODULE_BILLING;
     process.env.MODULE_ALL = "real";
     expect(moduleMode("billing")).toBe("real");
