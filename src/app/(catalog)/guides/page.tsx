@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProgramListSkeleton } from "@/components/skeletons";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -33,7 +34,7 @@ export default function GuidesPage() {
     <section className="mx-auto max-w-6xl px-6 pb-16 pt-12">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Guides" }]} />
       <h1 className="mt-6 font-display text-4xl font-bold tracking-tight">Guides</h1>
-      <Suspense fallback={<p className="mt-8 text-muted">Loading…</p>}><Posts /></Suspense>
+      <Suspense fallback={<ProgramListSkeleton count={3} />}><Posts /></Suspense>
     </section>
   );
 }

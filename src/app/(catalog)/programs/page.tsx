@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProgramListSkeleton } from "@/components/skeletons";
 import { absUrl } from "../_lib/site";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -25,7 +26,7 @@ export default function ProgramsPage({ searchParams }: PageProps<"/programs">) {
       <p className="mt-4 max-w-2xl text-lg text-muted">
         Verified requirements, deadlines with time zones, and tuition for each admission round. Ask Uniplanr whether you are eligible.
       </p>
-      <Suspense fallback={<p className="mt-10 text-muted" role="status">Loading programmes…</p>}>
+      <Suspense fallback={<ProgramListSkeleton />}>
         <Results searchParams={searchParams} />
       </Suspense>
     </section>

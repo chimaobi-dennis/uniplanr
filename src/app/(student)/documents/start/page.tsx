@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { DocumentsSkeleton } from "@/components/skeletons";
 import { notFound } from "next/navigation";
 import { getAccounts } from "@/modules/accounts";
 import { getDocuments, parseTargetParam } from "@/modules/documents";
@@ -38,5 +39,5 @@ async function StartContent({ searchParams }: { searchParams: Promise<Record<str
 }
 
 export default function Page(props: { searchParams: Promise<Record<string, string | undefined>> }) {
-  return <Suspense fallback={<main id="main" className="mx-auto max-w-4xl px-4 py-10"><p role="status" className="text-sm text-ink/70">Loading…</p></main>}><StartContent {...props} /></Suspense>;
+  return <Suspense fallback={<main id="main" className="mx-auto max-w-4xl px-4 py-10"><DocumentsSkeleton /></main>}><StartContent {...props} /></Suspense>;
 }

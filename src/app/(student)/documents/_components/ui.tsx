@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import type { ComponentProps } from "react";
+import { InlineLoading } from "@/components/ui/skeleton";
 
 /**
  * Local stand-in with the same props as WS-C's `Button` (`@/components/ui/button`, branch claude/design-system-c50c62).
@@ -18,7 +19,7 @@ export function Button({ variant = "primary", size = "md", loading, className = 
   return (
     <button {...rest} type={type} disabled={disabled || loading || !hydrated} aria-busy={loading || undefined}
       className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${V[variant]} ${size === "sm" ? "min-h-9 px-4 py-1.5 text-sm" : "min-h-11 px-6 py-3 text-sm"} ${className}`}>
-      {loading && <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />}
+      {loading && <InlineLoading />}
       {children}
     </button>
   );

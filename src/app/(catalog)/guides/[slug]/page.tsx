@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProgramDetailSkeleton } from "@/components/skeletons";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -25,5 +26,5 @@ async function Post({ params }: { params: Promise<{ slug: string }> }) {
 }
 
 export default function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
-  return <Suspense fallback={<p className="p-6 text-muted">Loading…</p>}><Post params={params} /></Suspense>;
+  return <Suspense fallback={<ProgramDetailSkeleton />}><Post params={params} /></Suspense>;
 }

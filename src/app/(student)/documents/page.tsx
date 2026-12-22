@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { DocumentsSkeleton } from "@/components/skeletons";
 import Link from "next/link";
 import { getAccounts } from "@/modules/accounts";
 import { getDocuments, documentHref } from "@/modules/documents";
@@ -45,5 +46,5 @@ async function DocumentsContent({ searchParams }: { searchParams: Promise<{ fold
 }
 
 export default function Page(props: { searchParams: Promise<{ folder?: string }> }) {
-  return <Suspense fallback={<main id="main" className="mx-auto max-w-4xl px-4 py-10"><p role="status" className="text-sm text-ink/70">Loading…</p></main>}><DocumentsContent {...props} /></Suspense>;
+  return <Suspense fallback={<main id="main" className="mx-auto max-w-4xl px-4 py-10"><DocumentsSkeleton /></main>}><DocumentsContent {...props} /></Suspense>;
 }

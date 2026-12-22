@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChatSkeleton } from "@/components/skeletons";
 import { Suspense } from "react";
 import { ChatClient } from "../_components/chat-client";
 
@@ -21,5 +22,5 @@ async function Start({ searchParams }: { searchParams: Promise<Record<string, st
 }
 
 export default function StartPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  return <Suspense fallback={<p className="p-6 text-muted">Loading…</p>}><Start {...props} /></Suspense>;
+  return <Suspense fallback={<ChatSkeleton />}><Start {...props} /></Suspense>;
 }

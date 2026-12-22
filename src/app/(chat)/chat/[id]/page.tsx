@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ChatSkeleton } from "@/components/skeletons";
 import { notFound } from "next/navigation";
 import { peekChatActor } from "@/app/api/chat/_actor";
 import { getChat } from "@/modules/chat";
@@ -23,5 +24,5 @@ async function Loaded({ params }: { params: Promise<{ id: string }> }) {
 }
 
 export default function ChatPage(props: { params: Promise<{ id: string }> }) {
-  return <Suspense fallback={<p className="p-6 text-muted">Loading your chat…</p>}><Loaded {...props} /></Suspense>;
+  return <Suspense fallback={<ChatSkeleton />}><Loaded {...props} /></Suspense>;
 }

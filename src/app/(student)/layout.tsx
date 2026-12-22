@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { StudentDashboardSkeleton } from "@/components/skeletons";
 import { ToastProvider } from "@/components/ui/toast";
 import { StudentNav } from "./_components/nav";
 import { loadStudent } from "./_lib/context";
@@ -16,7 +17,7 @@ async function Chrome({ children }: { children: React.ReactNode }) {
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
-      <Suspense fallback={<p className="p-6 text-sm text-muted" role="status">Loading your workspace…</p>}>
+      <Suspense fallback={<StudentDashboardSkeleton />}>
         <Chrome>{children}</Chrome>
       </Suspense>
     </ToastProvider>

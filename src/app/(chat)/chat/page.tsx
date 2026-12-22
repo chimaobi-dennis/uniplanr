@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ChatSkeleton } from "@/components/skeletons";
 import { peekChatActor } from "@/app/api/chat/_actor";
 import { getChat } from "@/modules/chat";
 
@@ -26,5 +27,5 @@ async function History() {
 }
 
 export default function HistoryPage() {
-  return <Suspense fallback={<p className="p-6 text-muted">Loading…</p>}><History /></Suspense>;
+  return <Suspense fallback={<ChatSkeleton />}><History /></Suspense>;
 }

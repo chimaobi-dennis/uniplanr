@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { DocumentsSkeleton } from "@/components/skeletons";
 import { notFound } from "next/navigation";
 import { AppError } from "@/contracts";
 import { getAccounts } from "@/modules/accounts";
@@ -39,5 +40,5 @@ async function load(userId: string, id: string) {
 }
 
 export default function Page(props: { params: Promise<{ id: string }> }) {
-  return <Suspense fallback={<main id="main" className="mx-auto max-w-4xl px-4 py-10"><p role="status" className="text-sm text-ink/70">Loading…</p></main>}><WritingContent {...props} /></Suspense>;
+  return <Suspense fallback={<main id="main" className="mx-auto max-w-4xl px-4 py-10"><DocumentsSkeleton /></main>}><WritingContent {...props} /></Suspense>;
 }
