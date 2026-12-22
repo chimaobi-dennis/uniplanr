@@ -9,7 +9,7 @@ export default async function PortalChecklistPage({ params }: PageProps<"/plan/[
   const { id } = await params;
   const { guide, editions, userId } = await loadPlan(id, `/plan/${id}/portal`);
   const ordered = [...guide.programs].sort((a, b) => a.rank - b.rank).map((p) => editions.get(p.programEditionId)).filter((v) => !!v);
-  const items = checklistItems(ordered, clickedEditions(userId), confirmedEditions(userId));
+  const items = checklistItems(ordered, await clickedEditions(userId), await confirmedEditions(userId));
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="font-display text-2xl font-semibold">Add your programmes on the portal</h1>

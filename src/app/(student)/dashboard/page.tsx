@@ -1,8 +1,8 @@
+import { apis } from "@/app/(student)/_lib/apis";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
-import { getMatching } from "@/modules/matching";
 import { loadEditions, loadStudent } from "../_lib/context";
 import { nextActions, progressByTrack, progressForProgram, upcomingDeadlines } from "../_lib/plan";
 import { upgradePrompts, usageMeters } from "../_lib/usage";
@@ -18,7 +18,7 @@ export default async function DashboardPage() {
   }
   const now = new Date().toISOString();
   const editions = await loadEditions(guide);
-  const scholarships = profile ? await getMatching().matchScholarships(profile, ent) : { count: 0, full: null };
+  const scholarships = profile ? await (await apis()).matching.matchScholarships(profile, ent) : { count: 0, full: null };
   const actions = nextActions(guide, ent, now, 4);
   const deadlines = upcomingDeadlines(guide, now, 6);
   const stuck = guide.steps.filter((s) => s.status === "overdue").length;

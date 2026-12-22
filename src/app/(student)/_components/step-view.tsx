@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { completeStepAction, submitFormAction } from "../_actions";
 import { resolveAction, safeExternalHref, type ResolvedAction } from "../_lib/actions";
 
-export interface DocRow { documentType: string; label: string; required: boolean; wordLimit?: number; pageLimit?: number; note?: string; writeWithUniplanr: boolean; aiNote?: string; href?: string }
+export interface DocRow { documentType: string; label: string; required: boolean; wordLimit?: number; pageLimit?: number; note?: string; writeWithUniplanr: boolean; aiNote?: string; href?: string; status?: "missing" | "drafting" | "ready" | "uploaded" }
 export interface StepViewProps {
   guideId: string;
   step: Step;
@@ -94,11 +94,11 @@ function Block({ block, run, onDone, pending, ctx }: { block: ContentBlock; run:
           {rows.map((r) => (
             <li key={r.documentType} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <p className="text-sm font-semibold capitalize">{r.label} <span className="text-xs font-normal text-muted">{r.required ? "Required" : "Optional"}</span></p>
+                <p className="text-sm font-semibold capitalize">{r.label} <span className="text-xs font-normal text-muted">{r.required ? "Required" : "Optional"}</span>{r.status && r.status !== "missing" && <span className="ml-2 rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">{r.status === "drafting" ? "In progress" : r.status === "ready" ? "Ready" : "Uploaded"}</span>}</p>
                 <p className="text-xs text-muted">{[r.wordLimit && `${r.wordLimit} words max`, r.pageLimit && `${r.pageLimit} pages max`, r.note].filter(Boolean).join(" · ")}</p>
                 {r.aiNote && <p className="mt-1 text-xs text-warning">{r.aiNote}</p>}
               </div>
-              {r.writeWithUniplanr && r.href && <ButtonLink href={r.href} variant="primary" size="sm">Write with Uniplanr</ButtonLink>}
+              {r.writeWithUniplanr && r.href && <ButtonLink href={r.href} variant="primary" size="sm">{r.status === "drafting" || r.status === "ready" ? "Open draft" : "Write with Uniplanr"}</ButtonLink>}
             </li>
           ))}
         </ul>

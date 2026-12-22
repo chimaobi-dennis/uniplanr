@@ -15,8 +15,8 @@ export const discardingVault: PortalAccessPort = { async store() {}, async delet
 export interface ShareStatus { active: PortalShare | undefined; history: ShareHistoryItem[] }
 export const APPLICATION_ID = "universityadmissions";
 
-export function shareStatus(userId: string, now: Date | string = new Date()): ShareStatus {
-  return { active: currentShare(userId, now), history: shareHistory(userId) };
+export async function shareStatus(userId: string, now: Date | string = new Date()): Promise<ShareStatus> {
+  return { active: await currentShare(userId, now), history: await shareHistory(userId) };
 }
 
 export async function shareAccess(userId: string, input: ShareInput, vault: PortalAccessPort = discardingVault, now: Date = new Date()): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -24,11 +24,11 @@ export async function shareAccess(userId: string, input: ShareInput, vault: Port
   if (err) return { ok: false, error: err };
   const expiresAt = expiryFor(input.days, now)!;
   await vault.store(userId, APPLICATION_ID, { username: input.username.trim(), password: input.password }, { expiresAt, consentVersion: PORTAL_SHARING_CONSENT_VERSION });
-  recordShare(userId, { applicationId: APPLICATION_ID, sharedAt: now.toISOString(), expiresAt, consentVersion: PORTAL_SHARING_CONSENT_VERSION });
+  await recordShare(userId, { applicationId: APPLICATION_ID, sharedAt: now.toISOString(), expiresAt, consentVersion: PORTAL_SHARING_CONSENT_VERSION });
   return { ok: true };
 }
 
 export async function revokeAccess(userId: string, vault: PortalAccessPort = discardingVault) {
   await vault.delete(userId, APPLICATION_ID); // delete first: revoke must remove the stored value immediately
-  recordRevoke(userId);
+  await recordRevoke(userId);
 }

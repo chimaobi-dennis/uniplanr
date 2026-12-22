@@ -7,7 +7,7 @@ export const metadata = { title: "Portal access sharing · Uniplanr" };
 
 export default async function PortalAccessPage() {
   const { userId, entitlements } = await loadStudent("/settings/portal-access");
-  const { active, history } = shareStatus(userId);
+  const { active, history } = await shareStatus(userId);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="font-display text-2xl font-semibold">Portal access sharing</h1>

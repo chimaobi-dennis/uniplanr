@@ -1,9 +1,9 @@
+import { apis } from "@/app/(student)/_lib/apis";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AppError } from "@/contracts";
-import { getAccounts } from "@/modules/accounts";
 import { resolveHandoff } from "../../_lib/resolve";
 
 export const metadata = { title: "Add to your application · Uniplanr", robots: { index: false } };
@@ -16,7 +16,7 @@ async function Handoff({ params, searchParams }: PageProps<"/go/portal/[editionI
   await connection();
   const { editionId } = await params;
   const sp = await searchParams;
-  try { await getAccounts().requireUser(); } catch (e) {
+  try { await (await apis()).accounts.requireUser(); } catch (e) {
     if (e instanceof AppError && e.code === "unauthenticated") redirect(`/login?next=${encodeURIComponent(`/go/portal/${editionId}`)}`);
     throw e;
   }
