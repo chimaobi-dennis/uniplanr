@@ -16,7 +16,10 @@
     "check": "npm run typecheck && npm run lint && npm test && SKIP_ENV_VALIDATION=1 MODULE_ALL=fake npm run build",
     "prisma:generate:legacy": "prisma generate --schema prisma/legacy/schema.prisma",
     "db:seed": "tsx prisma/seed.ts",
-    "etl": "tsx scripts/etl/cli.ts"
+    "etl": "tsx scripts/etl/cli.ts",
+    "eval": "tsx evals/_harness/cli.ts",
+    "eval:example": "tsx evals/_harness/cli.ts _example",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -31,6 +34,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
