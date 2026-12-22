@@ -35,15 +35,15 @@ describe("configureAdmin", () => {
     forceLogout: async (id: string, reason: string) => { calls.push(`logout:${id}:${reason}`); },
   });
 
-  it("without a db it stays in memory and says what is missing", () => {
-    const r = configureAdmin({ db: null, apis: {} });
+  it("without a db it stays in memory and says what is missing", async () => {
+    const r = await configureAdmin({ db: null, apis: {} });
     expect(r.audit).toBe("memory");
     expect(r.missing.join()).toContain("db");
   });
 
   it("persists audit rows to SQL, uses the accounts session, and real AdminApi.can/audit work", async () => {
     const db = prismaLike(pg);
-    const r = configureAdmin({ db, apis: { accounts: accounts() } });
+    const r = await configureAdmin({ db, apis: { accounts: accounts() } });
     expect(r).toMatchObject({ audit: "sql", facts: "sql", session: "accounts" });
     const api = createAdminReal();
     expect(await api.can({ userId: "own_1", anonymousId: null, roles: ["owner"] }, "users.read")).toBe(true);
@@ -57,7 +57,7 @@ describe("configureAdmin", () => {
   it("assignment and role facts come from SQL", async () => {
     const A = "11111111-1111-4111-8111-111111111111", S = "22222222-2222-4222-8222-222222222222";
     await pg.query("INSERT INTO advisor_assignment (advisor_id, student_id, status) VALUES ($1,$2,'active')", [A, S]);
-    configureAdmin({ db: prismaLike(pg), apis: { accounts: accounts() } });
+    await configureAdmin({ db: prismaLike(pg), apis: { accounts: accounts() } });
     const api = createAdminReal();
     const advisor = { userId: A, anonymousId: null, roles: ["advisor"] } as never;
     expect(await api.can(advisor, "advisor.read_assigned", { type: "student", id: S })).toBe(true);
@@ -65,7 +65,7 @@ describe("configureAdmin", () => {
   });
 
   it("services call the real accounts port when present", async () => {
-    configureAdmin({ db: prismaLike(pg), apis: { accounts: accounts() } });
+    await configureAdmin({ db: prismaLike(pg), apis: { accounts: accounts() } });
     const rt = (await import("../runtime")).getAdminRuntime();
     const ctx = await authorize("users.force_logout" as never, undefined, { reason: "suspected takeover" });
     await rt.users.forceLogout(ctx, { userId: "usr_1", reason: "suspected takeover" });
@@ -83,7 +83,7 @@ describe("configureAdmin", () => {
       health: async () => ({ models: [{ modelId: "m1", calls: 4, errorRate: 0.02, p95LatencyMs: 300 }] }),
       promoteRoute: async (actor: string, t: string, v: number) => { calls.push(`promote:${actor}:${t}:${v}`); },
     };
-    configureAdmin({ db: null, apis: { ai: { admin: ai }, accounts: accounts() } });
+    await configureAdmin({ db: null, apis: { ai: { admin: ai }, accounts: accounts() } });
     const c = aiConsole(rt);
     expect(c.source).toBe("real");
     expect((await c.models())[0]).toMatchObject({ id: "m1", tools: true });

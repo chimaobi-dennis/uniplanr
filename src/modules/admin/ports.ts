@@ -7,6 +7,7 @@
  */
 import type { PlanKey, PaymentProviderKey, Role } from "@/contracts";
 import type * as T from "./types";
+import type { AiConfigRepo, ProviderConfigRepo } from "./config-repos";
 
 /** Subset of AccountsApi the admin console calls. */
 export interface AccountsPort {
@@ -66,6 +67,8 @@ export interface ChatReadPort {
 }
 
 export interface ExternalPorts {
+  /** Admin-owned persistence for AI registry/routes and payment provider settings (set when a database is configured). */
+  repos?: { ai: AiConfigRepo; providers: ProviderConfigRepo };
   accounts?: AccountsPort;
   billing?: BillingAdminPort;
   ai?: AiAdminPort;

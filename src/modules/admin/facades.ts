@@ -32,6 +32,8 @@ export interface AiConsole {
   promoteRoute(ctx: AdminContext, routeId: string): Promise<void>;
   rollback(ctx: AdminContext, task: string): Promise<void>;
   setKillSwitch(ctx: AdminContext, i: { scope: "global" | "model"; modelId?: string; on: boolean; reason: string }): Promise<void>;
+  /** Register a model (database-backed registries only). */
+  addModel?(ctx: AdminContext, i: { providerKey: string; providerModelId: string; displayName: string; inMicro: number; outMicro: number; tools?: boolean; structuredOutput?: boolean; vision?: boolean }): Promise<void>;
 }
 
 /** A route id on the real path is `<task>@<version>`. */
@@ -58,6 +60,7 @@ function mapRoute(v: unknown, active: boolean): T.AiRouteRow {
 
 export function aiConsole(rt: AdminRuntime): AiConsole {
   const a = rt.ext.ai; const local = rt.ai;
+  if (!a?.listModels && rt.ext.repos) return aiFromRepo(rt, rt.ext.repos.ai);
   if (!a?.listModels) {
     return {
       source: "demo",
@@ -99,6 +102,36 @@ export function aiConsole(rt: AdminRuntime): AiConsole {
   };
 }
 
+
+function aiFromRepo(rt: AdminRuntime, repo: NonNullable<AdminRuntime["ext"]["repos"]>["ai"]): AiConsole {
+  const actor = (c: AdminContext) => c.actor.userId;
+  const target = (type: string, id: string) => ({ type, id });
+  const row = (v: import("./config-repos").AiRouteVersionRec): T.AiRouteRow => ({ id: routeId(v.task, v.version), task: v.task as TaskKey, version: v.version, primaryModelId: v.primaryModelId, fallbackModelIds: v.fallbackModelIds, planOverrides: v.planOverrides as T.AiRouteRow["planOverrides"], canaryPercent: v.canaryPercent, updatedAt: v.createdAt, updatedBy: v.createdBy ?? "", active: v.active });
+  const parse = (id: string) => { const [t, v] = id.split("@"); return { task: t!, version: Number(v) }; };
+  return {
+    source: "real",
+    async providers() { return (await repo.providers()).map((p) => ({ id: p.id, key: p.key as "anthropic", name: p.name, keyStatus: p.keySource === "stored" ? "set" : p.keySource, lastTestAt: p.lastTestAt, lastTestOk: p.lastTestOk })); },
+    async models() { return (await repo.models()).map((m) => ({ id: m.id, provider: m.providerKey as "anthropic", providerModelId: m.providerModelId, displayName: m.displayName, inPerMTokMicroUsd: m.inMicro, outPerMTokMicroUsd: m.outMicro, status: m.enabled ? "active" as const : "disabled" as const, tools: m.tools, structuredOutput: m.structuredOutput, vision: m.vision, tested: {} })); },
+    async routes() { return (await repo.routeVersions()).filter((v) => v.active).map(row); },
+    async drafts() { return (await repo.routeVersions()).filter((v) => v.status === "draft").map(row); },
+    async settings() { const s = await repo.settings(); return { globalKillSwitch: s.globalKillSwitch, budgetAlertPct: 80, monthlyBudgetMicroUsd: (s.dailyCostCeilingMicros ?? 0) * 30 }; },
+    health: async () => (await repo.health()).map((h) => ({ ...h, breaker: "closed" as const })),
+    spend: (g) => repo.spend(g),
+    async totalSpend() { return (await repo.spend("task")).reduce((x, r) => x + r.costMicroUsd, 0); },
+    async testProvider(ctx, id) { const ok = (await repo.providers()).some((p) => p.id === id && p.keySource !== "missing"); await repo.recordProviderTest(id, ok); await ctx.write("ai.provider.test", target("ai_provider", id), { after: { ok } }); return { ok }; },
+    async testModel(ctx, i) { await ctx.write("ai.model.test", target("ai_model", i.modelId), { after: { task: i.task, note: "golden run is executed by the ai module" } }); return { passRate: 0 }; },
+    async setModelStatus(ctx, i) { await repo.setModelEnabled(i.modelId, i.status === "active"); await ctx.write("ai.model.status", target("ai_model", i.modelId), { after: { status: i.status } }); },
+    async draftRoute(ctx, i) { const version = await repo.draftRoute(actor(ctx), i); await ctx.write("ai.route.draft", target("ai_route", `${i.task}@${version}`), { after: { primary: i.primaryModelId, fallbacks: i.fallbackModelIds, canaryPercent: i.canaryPercent ?? 0 } }); return { id: routeId(i.task, version) }; },
+    async promoteRoute(ctx, id) { const p = parse(id); await repo.promote(p.task, p.version); await ctx.write("ai.route.promote", target("ai_route", id), { after: { active: true } }); },
+    async rollback(ctx, task) { const v = await repo.rollback(task); await ctx.write("ai.route.rollback", target("ai_route", task), { after: { version: v } }); },
+    async setKillSwitch(ctx, i) {
+      if (i.scope === "global") await repo.setGlobalKillSwitch(i.on, actor(ctx)); else await repo.setModelEnabled(i.modelId ?? "", !i.on);
+      await ctx.write("ai.killswitch", target(i.scope === "global" ? "ai" : "ai_model", i.modelId ?? "global"), { after: { on: i.on } }, i.reason);
+    },
+    async addModel(ctx, i) { const id = await repo.addModel(i); await ctx.write("ai.model.add", target("ai_model", id), { after: { provider: i.providerKey, model: i.providerModelId } }); },
+  };
+}
+
 // ───────── Billing reads ─────────
 export interface BillingReads {
   source: Source;
@@ -108,6 +141,20 @@ export interface BillingReads {
 }
 export function billingReads(rt: AdminRuntime): BillingReads {
   const b = rt.ext.billing; const local = rt.billing;
+  const repo = rt.ext.repos?.providers;
+  if (!b?.providerStatus && repo) {
+    return {
+      source: "real", plans: async () => local.plans(), payments: async (f) => local.payments(f),
+      async providers() {
+        const rows = await repo.list();
+        return local.providers().map((p) => {
+          const r = rows.filter((x) => x.provider === p.key).sort((x, y) => Number(y.enabled) - Number(x.enabled))[0];
+          if (!r) return { ...p, enabled: false, mode: "test" as const, lastTestAt: undefined, lastTestOk: undefined, keys: p.keys.map((k) => ({ name: k.name, set: false })) };
+          return { ...p, enabled: r.enabled, mode: r.mode, priority: r.priority, lastTestAt: r.lastTestAt, lastTestOk: r.lastTestOk, keys: p.keys.map((k) => { const f = r.keys.find((x) => x.name === k.name); return { name: k.name, set: !!f?.set, last4: f?.last4, updatedAt: r.credentialsUpdatedAt }; }) };
+        });
+      },
+    };
+  }
   if (!b?.providerStatus) return { source: "demo", plans: async () => local.plans(), payments: async (f) => local.payments(f), providers: async () => local.providers() };
   return {
     source: "real",
