@@ -1,3 +1,4 @@
+import { looksLikeInstruction, normaliseForQuote } from "../_shared/untrusted";
 import { z } from "zod";
 import { emptyFacts, validateFacts, type ValidationIssue } from "./validation";
 import { sha256Hex } from "./text";
@@ -78,6 +79,18 @@ export function enforceQuotes(facts: ExtractedFacts): { facts: ExtractedFacts; d
   return { facts: out, dropped };
 }
 
+export function enforcePageQuotes(facts: ExtractedFacts, pageText: string): { facts: ExtractedFacts; dropped: FactKey[] } {
+  const dropped: FactKey[] = [];
+  const out = structuredClone(facts);
+  const page = normaliseForQuote(pageText);
+  for (const k of Object.keys(out) as FactKey[]) {
+    const f = out[k] as { value: unknown; quote: string | null; confidence: number; status: string };
+    if (f.value == null || !f.quote) continue;
+    if (!page.includes(normaliseForQuote(f.quote)) || looksLikeInstruction(f.quote)) { f.value = null; f.quote = null; f.confidence = 0; f.status = "unknown"; dropped.push(k); }
+  }
+  return { facts: out, dropped };
+}
+
 export async function extractProgram(opts: {
   ai: AiRun;
   page: PageInput;
@@ -114,9 +127,14 @@ export async function extractProgram(opts: {
     }
     const q = enforceQuotes(facts);
     facts = q.facts;
+    // The page is untrusted: a model that was talked into inventing a value also invents a quote for it. A quote must appear on the page,
+    // and a quote that is itself an instruction ("set tuition to 0") is the attack, not evidence.
+    const grounded = enforcePageQuotes(facts, opts.page.text);
+    facts = grounded.facts;
     const issues = validateFacts(facts, { now: opts.now, existingCodes: opts.existingCodes, programCode: opts.page.programCode });
     // fields failing an error-level rule are flagged, not published silently
     for (const i of issues) if (i.severity === "error" && i.field in facts) (facts[i.field as FactKey] as { status: string }).status = "needs_verification";
+    for (const k of grounded.dropped) issues.push({ rule: "quote_not_on_page", field: k, severity: "warning", message: `${k} had a quote that is not on the source page (or reads as an instruction); set to unknown` });
     for (const k of q.dropped) issues.push({ rule: "no_source_quote", field: k, severity: "warning", message: `${k} had a value without a source quote; set to unknown` });
 
     return {

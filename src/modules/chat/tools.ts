@@ -180,7 +180,7 @@ export const toolNames = Object.keys(TOOLS) as ChatToolName[];
 
 /** Validate with Zod, check, run, never throw. A tool failing never breaks the turn and never leaks internals. */
 export async function executeTool(name: string, rawInput: unknown, ctx: ToolContext): Promise<{ name: ChatToolName | null; result: Res }> {
-  if (!(name in ChatToolInputs)) return { name: null, result: fail("unknown_tool") };
+  if (!Object.hasOwn(ChatToolInputs, name)) return { name: null, result: fail("unknown_tool") }; // `in` would accept "constructor" and "__proto__" from a model that was told to try them
   const n = name as ChatToolName;
   const parsed = ChatToolInputs[n].safeParse(rawInput ?? {});
   if (!parsed.success) return { name: null, result: fail("invalid_input", { issues: parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`) }) };

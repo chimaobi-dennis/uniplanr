@@ -77,7 +77,7 @@ describe("handlers", () => {
 });
 
 describe("service with store, ai and catalog ports", () => {
-  const page = { url: "https://www.ltu.se/x", text: "text", programCode: "LTU-9001", admissionPeriod: "ht27" };
+  const page = { url: "https://www.ltu.se/x", text: "text q CV", programCode: "LTU-9001", admissionPeriod: "ht27" };
   const out = { facts: { credits: f(120), durationMonths: f(24), tuitionCurrency: f("SEK"), tuitionTotal: f(280000), deadlines: f([{ round: "main", at: "2099-01-15T23:59:00Z", timeZone: "Europe/Stockholm" }]) }, scholarshipsFound: [], applicationSteps: [], notes: [], editorial: null };
   const catalog = () => {
     const calls: string[] = [];
@@ -162,7 +162,7 @@ describe("configureIngestion", () => {
       apis: { catalog: { getEdition: async () => null, upsertEdition: async (e: unknown) => e, publishEdition: async () => { calls.push("p"); } } } as never,
     } as never);
     expect(svc.aiConfigured()).toBe(true);
-    const r = await svc.extractPage({ page: { url: "https://x.test", text: "t", programCode: "A-1", admissionPeriod: "ht27" } });
+    const r = await svc.extractPage({ page: { url: "https://x.test", text: "t q CV", programCode: "A-1", admissionPeriod: "ht27" } });
     expect(r.status).toBe("ai_not_configured");
   });
 });

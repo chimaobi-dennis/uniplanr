@@ -7,7 +7,7 @@ import { cloneToDraft } from "../rollforward";
 import { edition, f, facts, program } from "./helpers";
 
 const now = new Date("2026-12-22T00:00:00Z");
-const page = { url: "https://www.ltu.se/x", text: "page text", programCode: "LTU-1", admissionPeriod: "ht27" };
+const page = { url: "https://www.ltu.se/x", text: "page text. The fixture quote is q. q2. CV", programCode: "LTU-1", admissionPeriod: "ht27" };
 const goodOut = () => ({
   facts: {
     credits: f(120), durationMonths: f(24), tuitionCurrency: f("SEK"), tuitionTotal: f(280000),
