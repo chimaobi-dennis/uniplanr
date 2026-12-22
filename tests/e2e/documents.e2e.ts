@@ -18,7 +18,6 @@ test.describe("document writing slot", () => {
   });
 
   test("a malformed target is a 404, not a crash", async ({ page }) => {
-    knownIssue("WS-M", "malformed target: the notFound() inside Suspense is not rendered in the page (check after the fix above)");
     await page.goto("/documents/start?target=nonsense&type=sop");
     await expect(page.getByText(/could not be found/i)).toBeVisible(); // status stays 200 because the page streams inside Suspense (noindex)
   });
