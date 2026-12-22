@@ -50,7 +50,7 @@ Re-merged later commits of every branch at the end (see "Final state"). `claude/
 2. **No live database was used** (no connection string). `docs/supabase.md` smoke test still pending.
 3. **Payments** all disabled (D6); billing checkout throws a clear message.
 4. **AI** needs `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` or a key pasted in admin (AI console) plus an active route; without one, AI actions say so.
-5. **Next.js 16.4.2 security advisory**: the CLI refuses the first `next build/dev` in agent sessions ("retry the same command") and prints an upgrade recommendation. Not acted on (D3: upgrade in a separate commit after M0).
+5. **(Resolved) Next.js 16.4.2 security advisory**: the CLI refuses the first `next build/dev` in agent sessions ("retry the same command") and prints an upgrade recommendation. Not acted on (D3: upgrade in a separate commit after M0).
 6. e2e test isolation (WS-S): `tests/e2e/student.e2e.ts` lines 9, 16, 21 ("empty dashboard", "/plan without a profile", "profile page offers the chat") expect a student with no profile. All specs sign in as the same `e2e_student`, the dev server keeps fake stores in memory, and `fullyParallel` is on, so the journey specs create a profile first and these three fail on both projects (they passed in earlier runs only by timing). Fix belongs to WS-S: a profile-less e2e role/user, or run these specs before any profile exists. Two more specs (`documents.e2e.ts:33`, `journey-plan.e2e.ts:32`, desktop) timed out once under `next dev` compile load and pass on rerun.
 
 ## Final state
@@ -69,3 +69,9 @@ Mechanical, behaviour-preserving only. `npm run check` stays green (1690 tests, 
 - Already fine, left alone: student context and documents pages use `Promise.all`; catalogue reads are `"use cache"` (per-request dedup between `generateMetadata` and the page); the admin step builder is already lazy-loaded (`builder-loader.tsx`); `lucide-react` is imported per icon (Next optimises it); no barrel imports of `@/components`; no editor or chart libraries, and the largest client file is about 12 KB, so more `next/dynamic` would add risk for no gain.
 - UI kit: only `DataTable` has boolean props (`sortable`, `selectable`), which are plain config, so no compound-component refactor.
 - Not done (needs behaviour or design decisions): `PlanBoard` receives the whole `guide` object; trimming it to the fields it renders would reduce RSC payload but touches WS-I's component contract.
+
+## Final after persistence round
+- Merged on top: feat/catalog-persistence, chat, admin-core, accounts (owner seed), design-system (skeletons, no-spinner guard). Next.js upgraded 16.4.2 to 16.5.3 in its own commit (3019847).
+- `npm run check`: typecheck, lint (0 errors), 74 test files / 1713 tests, build all green on 16.5.3.
+- e2e (fakes + real accounts, `E2E_PORT=3217`): 140 passed, 60 skipped, 8 failed: the 3 student "no profile" specs (shared `e2e_student`, see item 6) x2 projects, plus `documents.e2e.ts:33` and `journey-plan.e2e.ts:32` (desktop, dev-compile timeouts, pass on rerun).
+- New migration to apply to Supabase: `20261222000800_document_type_limits` (additive).
