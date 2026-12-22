@@ -150,6 +150,8 @@ export const ProgramSchema = z.object({
   durationMonths: z.number().int().positive().optional(),
   studyPace: z.enum(["full_time", "part_time"]).optional(),
   keywords: z.array(z.string()).default([]),
+  /** Named courses/modules a document may cite; used to verify programme facts in drafts. */
+  courses: z.array(z.string()).optional(),
   /** Editorial copy is AI-drafted + human-approved and NEVER used for eligibility (LEGACY_PARITY M5). */
   editorial: z.object({
     about: z.string().optional(), campus: z.string().optional(),

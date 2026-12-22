@@ -42,6 +42,10 @@ export const DocumentProjectSchema = z.object({
   userId: IdSchema,
   target: DocumentTargetSchema,
   docType: DocumentTypeKeySchema,
+  /** Which scholarship essay prompt (ScholarshipRequirements.essayPrompts[].id), when the target is a scholarship. */
+  promptId: z.string().optional(),
+  /** Scholarship targets: the programme edition the student applies to (context for the essay). */
+  appliedProgramEditionId: IdSchema.optional(),
   status: DocumentProjectStatusSchema,
   revisionsUsed: z.number().int().nonnegative(),
   currentVersionId: IdSchema.nullable(),

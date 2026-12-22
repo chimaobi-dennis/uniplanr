@@ -23,6 +23,9 @@ export interface CatalogApi {
   /** URLs are generated from templates + edition.portal, never typed. */
   buildPortalUrls(editionId: string): Promise<PortalUrls | null>;
   /** Published scholarship editions and their programme links (consumed by matching). */
+  getScholarshipEdition(id: string): Promise<{ scholarship: Scholarship; edition: ScholarshipEdition } | null>;
+  /** Scholarship schemes (display names, funders) for the editions above. */
+  listScholarships(): Promise<Scholarship[]>;
   listScholarshipEditions(): Promise<ScholarshipEdition[]>;
   listScholarshipLinks(filter?: { programEditionId?: string; scholarshipEditionId?: string }): Promise<ScholarshipProgramLink[]>;
   // ---- admin writes (ingestion publishes through these) ----
