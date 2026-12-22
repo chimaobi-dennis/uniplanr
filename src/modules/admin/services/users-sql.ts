@@ -158,6 +158,7 @@ export function createSqlUserOverrides(db: SqlTx, ext: () => ExternalPorts = () 
     },
     async resendVerification(ctx: AdminContext, input: { userId: string }) { await ctx.write("users.resend_verification", { type: "user", id: (await find(input.userId)).id }); },
     async changeRoles(ctx: AdminContext, input: { userId: string; roles: Role[]; reason: string }) {
+      if (!canRole(ctx.actor.roles, "roles.assign")) throw new AppError("forbidden", "Only an owner can change roles");
       const u = await find(input.userId);
       if (input.userId === ctx.actor.userId) throw new AppError("forbidden", "You cannot change your own roles");
       if (!ext().accounts?.setUserRoles) throw new AppError("conflict", "Accounts is not connected, so roles cannot be changed");
@@ -170,11 +171,13 @@ export function createSqlUserOverrides(db: SqlTx, ext: () => ExternalPorts = () 
       return { id: "", userId: u.id, authorId: ctx.actor.userId, body: input.body, at: ctx.at, internal: true };
     },
     async merge(): Promise<void> { throw new AppError("conflict", "Merging accounts is not available yet on the live database. Ask engineering to run it as a reviewed migration."); },
-    async invite(ctx: AdminContext, input: { email: string; name: string }) {
+    async invite(ctx: AdminContext, input: { email: string; name: string; roles?: Role[] }) {
+      const roles = input.roles?.length ? input.roles : (["student"] as Role[]);
+      if (roles.some((r) => r !== "student") && !canRole(ctx.actor.roles, "roles.assign")) throw new AppError("forbidden", "Only an owner can invite staff");
       const acc = ext().accounts;
       if (!acc?.createInvite) throw new AppError("conflict", "Accounts is not connected, so invitations cannot be created");
-      const { inviteUrl } = await acc.createInvite({ email: input.email.toLowerCase(), roles: ["student"], name: input.name });
-      await ctx.write("users.invite", { type: "user", id: input.email.toLowerCase() }, { after: { email: input.email } });
+      const { inviteUrl } = await acc.createInvite({ email: input.email.toLowerCase(), roles, name: input.name });
+      await ctx.write("users.invite", { type: "user", id: input.email.toLowerCase() }, { after: { email: input.email, roles } });
       return { userId: "", link: inviteUrl };
     },
     async sendOne(ctx: AdminContext, input: { userId: string; subject: string; body: string }) {

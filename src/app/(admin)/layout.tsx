@@ -10,6 +10,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 const NAV: { href: string; label: string; perm: AdminPermission; group: string }[] = [
   { href: "/admin/dashboard", label: "Dashboard", perm: "dashboard.read", group: "Overview" },
   { href: "/admin/users", label: "Users", perm: "users.read", group: "People" },
+  { href: "/admin/staff", label: "Staff & roles", perm: "roles.assign", group: "People" },
   { href: "/admin/advisors", label: "Advisors", perm: "advisor.read_assigned", group: "People" },
   { href: "/admin/catalog", label: "Catalogue", perm: "catalog.read", group: "Catalogue & content" },
   { href: "/admin/countries", label: "Countries", perm: "countries.edit", group: "Catalogue & content" },

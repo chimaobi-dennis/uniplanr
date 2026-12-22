@@ -91,18 +91,20 @@ export function createUserService(s: AdminState, ext: () => ExternalPorts = () =
       await ctx.write("users.resend_verification", { type: "user", id: get(input.userId).id });
     },
     /** "Create account for student" becomes an invite link the student sets their own password from. */
-    async invite(ctx: AdminContext, input: { email: string; name: string }) {
+    async invite(ctx: AdminContext, input: { email: string; name: string; roles?: Role[] }) {
+      const roles = input.roles?.length ? input.roles : (["student"] as Role[]);
+      if (roles.some((r) => r !== "student") && !canRole(ctx.actor.roles, "roles.assign")) throw new AppError("forbidden", "Only an owner can invite staff");
       const acc = ext().accounts;
       if (acc?.createInvite) {
-        const { inviteUrl } = await acc.createInvite({ email: input.email.toLowerCase(), roles: ["student"], name: input.name });
-        await ctx.write("users.invite", { type: "user", id: input.email.toLowerCase() }, { after: { email: input.email } });
+        const { inviteUrl } = await acc.createInvite({ email: input.email.toLowerCase(), roles, name: input.name });
+        await ctx.write("users.invite", { type: "user", id: input.email.toLowerCase() }, { after: { email: input.email, roles } });
         return { userId: "", link: inviteUrl };
       }
       if ([...s.users.values()].some((u) => u.email === input.email.toLowerCase())) throw new AppError("conflict", "An account with this email already exists");
       const id = `usr_inv_${s.users.size + 1}`;
       const token = Buffer.from(`${id}:${ctx.at}`).toString("base64url");
-      s.users.set(id, { id, email: input.email.toLowerCase(), name: input.name, roles: ["student"], status: "pending_invite", plan: "free", country: "", nationality: "", intake: "", profileCompleteness: 0, lastActiveAt: ctx.at, createdAt: ctx.at, advisorId: null, emailVerified: false, phoneVerified: false, grants: [] });
-      await ctx.write("users.invite", { type: "user", id }, { after: { email: input.email } });
+      s.users.set(id, { id, email: input.email.toLowerCase(), name: input.name, roles: [...new Set<Role>(["student", ...roles])], status: "pending_invite", plan: "free", country: "", nationality: "", intake: "", profileCompleteness: 0, lastActiveAt: ctx.at, createdAt: ctx.at, advisorId: null, emailVerified: false, phoneVerified: false, grants: [] });
+      await ctx.write("users.invite", { type: "user", id }, { after: { email: input.email, roles } });
       return { userId: id, link: `/invite/${token}` };
     },
     async merge(ctx: AdminContext, input: { keepId: string; mergeId: string; reason: string }) {
@@ -122,6 +124,7 @@ export function createUserService(s: AdminState, ext: () => ExternalPorts = () =
       return n;
     },
     async changeRoles(ctx: AdminContext, input: { userId: string; roles: Role[]; reason: string }) {
+      if (!canRole(ctx.actor.roles, "roles.assign")) throw new AppError("forbidden", "Only an owner can change roles");
       const u = get(input.userId);
       if (input.userId === ctx.actor.userId) throw new AppError("forbidden", "You cannot change your own roles");
       await ext().accounts?.setUserRoles?.(u.id, input.roles, input.reason);

@@ -153,3 +153,13 @@ Verified in code: `BillingAdmin` existed in the billing module and the runtime b
 - Test connection now calls the adapter probe: an unconfigured provider fails.
 - `billingReads(...).source` is `real` only when plans, orders and provider settings all come from the database; otherwise `demo`.
 - Test: `src/server/__tests__/admin-billing.pglite.test.ts`.
+
+## Staff and roles console (round 14)
+
+Verified in code: `changeRoles` existed in `users-sql.ts` and the accounts service, but no action or page called it, and the invite form could only create students.
+
+- New page `/admin/staff` (owner only, permission `roles.assign`, in the nav under People): staff list, invite with a role picker, per-row role change. `owner` is not offered in the picker (a second owner is a database change). Choosing "student" removes staff access.
+- The user detail page gets "Change staff role" (same action) for owners.
+- `users.invite` takes `roles`; both the in-memory and SQL services refuse staff roles and role changes unless the actor holds `roles.assign`, on top of the action guard. The accounts service re-checks (`assertGrantable`, 2FA, no self-change) and signs the target out so the new roles apply on next sign-in.
+- Audit: invite entries now record the roles; `roles.assign` entries carry before, after and the reason (reason is mandatory).
+- Tests: `src/modules/admin/__tests__/staff.test.ts` (only the owner passes the guard; reason required; service-level refusal for admin; invite and change audited; no self-change).

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Hidden, PageHeader, ReasonField, Select, Notice, Table, Td, TextArea, money, statusTone, when, one, type SP } from "../../../_ui";
+import { changeStaffRole } from "../../staff/actions";
+import { ASSIGNABLE_ROLES } from "../../staff/roles";
 import { addNote, changePlan, forceLogout, grant, impersonate, mergeUsers, revokeGrant, sendOne, setStatus } from "../actions";
 
 const TABS = ["profile", "billing", "notifications", "notes", "audit", "actions"] as const;
@@ -62,6 +64,7 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
           {can("users.grants.create") && <ActionForm title="Grant plan time or document slots" action={grant}><Hidden name="userId" value={u.id} /><Select label="Kind" name="kind" options={[{ value: "plan_time", label: "Plan time (days)" }, { value: "document_slots", label: "Document slots" }, { value: "ai_budget", label: "AI budget (micro-USD)" }]} /><Field label="Amount" name="amount" type="number" min={1} required /><ReasonField /></ActionForm>}
           {can("users.message") && <ActionForm title="Send 1:1 email" action={sendOne}><Hidden name="userId" value={u.id} /><Field label="Subject" name="subject" required /><TextArea label="Message" name="body" required /></ActionForm>}
           {can("users.suspend") && <ActionForm title={u.status === "suspended" ? "Reactivate" : "Suspend"} danger action={setStatus}><Hidden name="userId" value={u.id} /><Hidden name="status" value={u.status === "suspended" ? "active" : "suspended"} /><ReasonField /></ActionForm>}
+          {can("roles.assign") && u.id !== ctx.actor.userId && !u.roles.includes("owner") && <ActionForm title="Change staff role" action={changeStaffRole}><Hidden name="userId" value={u.id} /><Hidden name="back" value="user" /><Select label="Role" name="role" options={ASSIGNABLE_ROLES} defaultValue={u.roles.find((r) => r !== "student") ?? "student"} /><ReasonField /></ActionForm>}
           {can("users.force_logout") && <ActionForm title="Force logout" action={forceLogout}><Hidden name="userId" value={u.id} /></ActionForm>}
           {can("users.merge") && <ActionForm title="Merge a duplicate into this account" danger action={mergeUsers}><Hidden name="userId" value={u.id} /><Field label="Duplicate account id (will be closed)" name="mergeId" required /><ReasonField /></ActionForm>}
           {can("users.impersonate") && !u.roles.includes("owner") && <ActionForm title="Impersonate (time-boxed, logged)" danger action={impersonate}><Hidden name="userId" value={u.id} /><Field label="Minutes (max 30)" name="minutes" type="number" defaultValue={15} min={1} max={30} /><ReasonField /><p className="text-xs text-muted">Payment actions are blocked while impersonating. The student sees this in their activity view.</p></ActionForm>}
