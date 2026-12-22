@@ -33,3 +33,5 @@ export type { AiConsole, BillingReads } from "./facades";
 export * from "./ports";
 export { createSqlUserOverrides } from "./services/users-sql";
 export { createSqlBillingOverrides } from "./services/billing-sql";
+export { STALE_EDITION_DAYS } from "./services/dashboard-sql";
+export { createSqlDashboardOverrides } from "./services/dashboard-sql";

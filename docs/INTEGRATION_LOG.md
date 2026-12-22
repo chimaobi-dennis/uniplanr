@@ -163,3 +163,12 @@ Verified in code: `changeRoles` existed in `users-sql.ts` and the accounts servi
 - `users.invite` takes `roles`; both the in-memory and SQL services refuse staff roles and role changes unless the actor holds `roles.assign`, on top of the action guard. The accounts service re-checks (`assertGrantable`, 2FA, no self-change) and signs the target out so the new roles apply on next sign-in.
 - Audit: invite entries now record the roles; `roles.assign` entries carry before, after and the reason (reason is mandatory).
 - Tests: `src/modules/admin/__tests__/staff.test.ts` (only the owner passes the guard; reason required; service-level refusal for admin; invite and change audited; no self-change).
+
+## Real dashboard (round 15)
+
+Verified in code: `services/dashboard.ts` computed everything from the in-memory demo state, with hard-coded ingestion (14 queued, 9 stale, 2 failures), support backlog 6, and "link clicks" as `users * 3.1`.
+
+- `services/dashboard-sql.ts` (assigned onto `rt.dashboard` when a database is configured): students registered, students who started a chat, profiles 60%+ complete, users on a live paid plan (funnel); MRR from live paid monthly subscriptions at the plan's default monthly price (season passes and admin grants excluded); AI cost this calendar month by plan and per active user (`ai_usage`); ingestion review queue, failed jobs in 7 days, and stale editions (published, open or expected, not verified in 90 days: `STALE_EDITION_DAYS`); reminder deliveries over 30 days with an SMS split; 14-day signups and paid plan sales.
+- Removed what has no source: "link clicks" and the support backlog. The Operations card shows active advisor assignments and messages stuck in the queue over an hour.
+- `DashboardMetrics.source` is `real` or `demo`; the demo path now shows a "demo data" badge and says so.
+- Tests: `src/server/__tests__/admin-dashboard.pglite.test.ts` (empty database is all zeros; seeded rows move exactly their tile).

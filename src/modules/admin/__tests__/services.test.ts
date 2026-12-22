@@ -240,13 +240,14 @@ describe("billing, providers and AI console", () => {
 });
 
 describe("dashboard", () => {
-  it("every tile is computed, none hard-coded", () => {
+  it("every tile is computed, none hard-coded", async () => {
     const rt = createAdminRuntime({ users: 100 });
-    const m = rt.dashboard.metrics();
+    const m = await rt.dashboard.metrics();
+    expect(m.source).toBe("demo");
     expect(m.mrrMinor).toBeGreaterThan(0);
     const before = m.mrrMinor;
     for (const u of rt.state.users.values()) u.plan = "premium";
-    expect(rt.dashboard.metrics().mrrMinor).toBeGreaterThan(before);
+    expect((await rt.dashboard.metrics()).mrrMinor).toBeGreaterThan(before);
   });
 });
 

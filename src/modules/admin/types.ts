@@ -69,12 +69,14 @@ export interface SiteSettings { siteName: string; maintenanceMode: boolean; supp
 export interface JobRow { id: string; name: string; status: "running" | "ok" | "failed" | "queued"; lastRunAt: string; durationMs: number; error?: string; retries: number }
 
 export interface DashboardMetrics {
+  /** "real" = counts over the database; "demo" = generated fixtures (fake mode only). */
+  source: "real" | "demo";
   asOf: string;
   funnel: { stage: string; count: number }[];
   mrrMinor: number; currency: string; conversionPct: number;
   aiCost: { perPlan: Record<string, number>; perActiveUserMicroUsd: number; totalMicroUsd: number };
   ingestion: { queueSize: number; staleEditions: number; failures: number };
   reminders: { sent: number; failed: number; sms: { sent: number; failed: number } };
-  backlog: { support: number; advisor: number };
+  backlog: { activeAdvisorAssignments: number; stuckDeliveries: number };
   series: { day: string; signups: number; plans: number }[];
 }
