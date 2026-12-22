@@ -261,6 +261,7 @@ enum NotificationPriority {
   low
   normal
   high
+  urgent
 
   @@map("notification_priority")
 }
@@ -289,6 +290,7 @@ enum ReminderStatus {
   pending
   sent
   cancelled
+  skipped
 
   @@map("reminder_status")
 }
@@ -514,6 +516,7 @@ model Session {
   userId            String    @map("user_id") @db.Uuid
   tokenHash         String    @unique @map("token_hash")
   expiresAt         DateTime  @map("expires_at") @db.Timestamptz
+  authenticatedAt   DateTime  @default(now()) @map("authenticated_at") @db.Timestamptz /// last password/2FA proof; drives admin "recent login"
   ipHash            String?   @map("ip_hash")
   userAgent         String?   @map("user_agent")
   impersonatorId    String?   @map("impersonator_id") @db.Uuid
@@ -611,6 +614,8 @@ model GuestSession {
   tokenHash       String         @unique @map("token_hash")
   claimedByUserId String?        @map("claimed_by_user_id") @db.Uuid
   claimedAt       DateTime?      @map("claimed_at") @db.Timestamptz
+  profile         Json? /// anonymous visitor profile body (contracts StudentProfile); copied to student_profile on claim
+  profileVersion  Int            @default(0) @map("profile_version")
   expiresAt       DateTime       @map("expires_at") @db.Timestamptz
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
   claimedBy       User?          @relation(fields: [claimedByUserId], references: [id], onDelete: SetNull)
@@ -1464,6 +1469,7 @@ model DocumentProject {
   folder               DocumentFolder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
   documentVersions     DocumentVersion[]
   shareGrants          ShareGrant[]
+  documentFiles        DocumentFile[]
 
   @@index([userId, status])
   @@index([userId, deletedAt])
@@ -1495,6 +1501,9 @@ model DocumentFile {
   userId         String              @map("user_id") @db.Uuid
   documentTypeId String?             @map("document_type_id") @db.Uuid
   folderId       String?             @map("folder_id") @db.Uuid
+  projectId      String?             @map("project_id") @db.Uuid /// the writing project this file belongs to (e.g. exported draft)
+  isAiGenerated  Boolean             @default(false) @map("is_ai_generated")
+  project        DocumentProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
   targetType     DocumentTargetType? @map("target_type")
   targetId       String?             @map("target_id") @db.Uuid
   filename       String
@@ -1518,6 +1527,7 @@ model DocumentFile {
   folder         DocumentFolder?     @relation(fields: [folderId], references: [id], onDelete: SetNull)
   shareGrants    ShareGrant[]
 
+  @@index([projectId])
   @@index([userId, deletedAt])
   @@index([storageKey])
   @@map("document_file")
@@ -1625,10 +1635,12 @@ model Notification {
   relatedId   String?                @map("related_id")
   readAt      DateTime?              @map("read_at") @db.Timestamptz
   deletedAt   DateTime?              @map("deleted_at") @db.Timestamptz
+  dedupeKey   String?                @map("dedupe_key") /// idempotent in-app notifications
   createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz
   user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries  NotificationDelivery[]
 
+  @@unique([userId, dedupeKey]) // NULL keys never collide in Postgres
   @@index([userId, readAt, createdAt])
   @@index([createdAt])
   @@map("notification")
@@ -1661,6 +1673,11 @@ model NotificationDelivery {
   notificationId    String?                @map("notification_id") @db.Uuid
   reminderId        String?                @map("reminder_id") @db.Uuid
   templateKey       String?                @map("template_key")
+  notificationKey   String?                @map("notification_key")
+  recipient         String? /// e-mail address or E.164 number at send time
+  subject           String?
+  body              String?
+  nextAttemptAt     DateTime?              @map("next_attempt_at") @db.Timestamptz /// retry schedule (3 attempts, 30 min apart)
   channel           Channel
   provider          String?
   providerMessageId String?                @map("provider_message_id")
@@ -1683,6 +1700,7 @@ model NotificationDelivery {
   fallbackOf        NotificationDelivery?  @relation("DeliveryFallback", fields: [fallbackOfId], references: [id], onDelete: SetNull)
   fallbacks         NotificationDelivery[] @relation("DeliveryFallback")
 
+  @@index([status, nextAttemptAt])
   @@index([userId, queuedAt])
   @@index([status, channel])
   @@index([providerMessageId])
