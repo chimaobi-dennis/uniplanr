@@ -706,7 +706,7 @@ model University {
   id                String           @id @default(uuid(7)) @db.Uuid
   slug              String           @unique
   name              String
-  universityCode    String?          @map("university_code") /// prefix of portal programme codes
+  universityCode    String?          @unique @map("university_code") /// prefix of portal programme codes
   countryCode       String           @map("country_code")
   cityId            String?          @map("city_id") @db.Uuid
   timezone          String           @default("Europe/Stockholm") /// IANA; default for its deadlines
@@ -729,7 +729,6 @@ model University {
   scholarships      Scholarship[]
 
   @@index([countryCode])
-  @@index([universityCode])
   @@index([partnership])
   @@map("university")
 }
@@ -959,6 +958,7 @@ model Scholarship {
   slug                String               @unique
   name                String
   funder              String?
+  funderMission       String?              @map("funder_mission")
   scope               ScholarshipScope     @default(list)
   universityId        String?              @map("university_id") @db.Uuid /// when scope = university
   websiteUrl          String?              @map("website_url")
