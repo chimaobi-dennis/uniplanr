@@ -1,4 +1,23 @@
-import { notImplemented } from "../_shared/select";
 import type { AccountsApi } from "./api";
-// TODO(WS-B): replace with the real implementation.
-export function createAccountsReal(): AccountsApi { return notImplemented("accounts"); }
+import { createNextContext } from "./next-context";
+import { createMemoryStore } from "./memory-store";
+import { allowAllBotCheck, createFakeMailer, createFakeSms, createTurnstileBotCheck } from "./ports";
+import { createMemoryRateLimiter } from "./rate-limit";
+import { createAccountsService, createRegistry } from "./service";
+import type { AccountsStore } from "./store";
+import type { Mailer, SmsSender } from "./types";
+
+// TODO(WS-A merge): replace with createPrismaStore() against app_user/session/verification_token/guest_session/consent_log/phone_number/user_role.
+// TODO(WS-K merge): replace the mailer/sms with notifications adapters (templates: verify_email, password_reset, invite, magic_link, email_change, account_exists, account_deleted).
+let store: AccountsStore | undefined;
+export const realStore = (): AccountsStore => (store ??= createMemoryStore());
+const limiter = createMemoryRateLimiter();
+const registry = createRegistry(); // survives across per-request service instances
+export const mailers: { mailer: Mailer; sms: SmsSender } = { mailer: createFakeMailer(), sms: createFakeSms() };
+
+export function createAccountsReal(): AccountsApi {
+  store ??= createMemoryStore();
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  // Per-request: cookies come from the current Next request.
+  return createAccountsService({ store, ctx: createNextContext(), ...mailers, bot: secret ? createTurnstileBotCheck(secret) : allowAllBotCheck, limiter, registry });
+}
