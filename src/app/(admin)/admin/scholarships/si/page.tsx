@@ -1,12 +1,12 @@
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
-import { getStore } from "../../catalog/_lib/store";
+import { listScholarships } from "../../catalog/_lib/repo";
 import { runSi } from "../actions";
 import { Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function SiWizard({ searchParams }: { searchParams: SP }) {
   const [, q] = await Promise.all([guardPage(P.scholarshipsPublish), searchParams]);
-  const eds = [...getStore().scholarshipEditions.values()];
+  const eds = (await listScholarships()).flatMap((l) => l.editions);
   return (
     <main className="mx-auto max-w-4xl p-4">
       <PageHeader title="SI scholarship cycle" sub="PDF rows → match to editions → diff vs last year → publish links. Unmatched rows are queued, never dropped." />

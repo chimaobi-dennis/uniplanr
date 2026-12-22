@@ -3,7 +3,7 @@ import { selectModule } from "../_shared/select";
 import type { CatalogService } from "./api";
 import { fromEventBus } from "./events";
 import { createCatalogFake } from "./fake";
-import { createCatalogMemory, sharedMemoryState } from "./memory";
+import { createCatalogMemory, seedState, sharedMemoryState } from "./memory";
 import { createCatalogPrisma } from "./prisma";
 import { createCatalogReal, setCatalogImpl } from "./real";
 
@@ -36,3 +36,9 @@ export function configureCatalog(deps: ModuleDeps): void {
 
 /** Test seam: install any implementation (e.g. Prisma on PGlite) as the real catalogue. */
 export { setCatalogImpl };
+
+/** Test seam: re-seed the shared in-memory catalogue from the fixtures, in place (existing handles see the reset). */
+export function resetCatalogMemory(): void { Object.assign(sharedMemoryState(), seedState()); }
+
+/** Test seam: direct access to the shared in-memory state (to arrange fixtures the public API refuses to create, e.g. a published edition reopened). */
+export { sharedMemoryState as catalogMemoryState };

@@ -128,7 +128,7 @@ describe.each([0, 1])("catalogue service %#", (i) => {
     const back = await cat.sendBackEdition(e.id, CHECKER, "Fix the deadline");
     expect(back.reviewStatus).toBe("draft");
     expect((await cat.listCodeHistory(p.id)).map((h) => h.code).sort()).toEqual(["NEW-1", "OLD-1"]);
-    expect((await cat.setEditionStatus(e.id, "closed")).status).toBe("closed");
+    expect((await cat.setEditionStatus(e.id, "closed", ACTOR)).status).toBe("closed");
     await cat.setLinkHealth(e.id, "broken");
     expect((await cat.getEditionAdmin(e.id))?.view.edition.portal.linkHealth).toBe("broken");
     await cat.publishEdition(e.id, CHECKER);

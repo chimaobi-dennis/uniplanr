@@ -34,6 +34,8 @@ export interface CatalogAdminApi {
   saveAdmissionPeriod(p: AdmissionPeriod, actorId: string): Promise<AdmissionPeriod>;
   getPortalTemplates(): Promise<PortalTemplates>;
   savePortalTemplates(t: Omit<PortalTemplates, "version">, actorId: string): Promise<PortalTemplates>;
+  /** SI list publish/removal flips this flag on already-published editions (it is not a content change). */
+  setSiEligible(editionIds: string[], eligible: boolean): Promise<number>;
   setLinkHealth(editionId: string, health: "ok" | "broken" | "unchecked"): Promise<void>;
   // scholarships
   listAllScholarships(): Promise<{ scholarship: Scholarship; editions: ScholarshipEdition[] }[]>;

@@ -7,7 +7,7 @@ import { PageHeader, Table } from "../_components/ui";
 
 export default async function StalenessPage() {
   await guardPage(P.catalogRead);
-  const views = listEditionViews();
+  const views = await listEditionViews();
   const rows = stalenessBoard(views.map((v) => v.edition), new Date());
   return (
     <main className="mx-auto max-w-5xl p-4">

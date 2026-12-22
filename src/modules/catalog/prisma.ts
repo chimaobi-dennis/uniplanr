@@ -347,6 +347,10 @@ export function createCatalogPrisma(db: Db, opts: { events?: CatalogEvents; now?
       });
       return { ...t, version };
     },
+    async setSiEligible(ids, eligible) {
+      const valid = ids.filter(isUuid);
+      return valid.length ? (await db.programEdition.updateMany({ where: { id: { in: valid } }, data: { siEligible: eligible } })).count : 0;
+    },
     async setLinkHealth(editionId, health) {
       if (!isUuid(editionId)) throw new AppError("not_found", "Edition not found");
       try { await db.programEdition.update({ where: { id: editionId }, data: { linkHealth: health, linkCheckedAt: now() } }); } catch (err) { mapErr(err, "conflict"); }

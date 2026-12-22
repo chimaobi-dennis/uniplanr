@@ -141,6 +141,11 @@ export function createCatalogMemory(opts: { state?: MemoryState; events?: Catalo
     },
     async getPortalTemplates() { return { ...s.templates }; },
     async savePortalTemplates(t) { s.templates = { ...t, version: s.templates.version + 1 }; return { ...s.templates }; },
+    async setSiEligible(ids, eligible) {
+      let n = 0;
+      for (const id of ids) { const e = s.editions.get(id); if (e) { s.editions.set(id, { ...e, siEligible: eligible }); n++; } }
+      return n;
+    },
     async setLinkHealth(editionId, health) {
       const e = must(s.editions.get(editionId), "Edition");
       s.editions.set(editionId, { ...e, portal: { ...e.portal, linkHealth: health, linkCheckedAt: now() } });
