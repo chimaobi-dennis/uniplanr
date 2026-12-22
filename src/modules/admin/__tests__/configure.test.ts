@@ -65,7 +65,7 @@ describe("configureAdmin", () => {
   });
 
   it("services call the real accounts port when present", async () => {
-    await configureAdmin({ db: prismaLike(pg), apis: { accounts: accounts() } });
+    await configureAdmin({ db: null, apis: { accounts: accounts() } }); // memory users: this checks the port, the SQL users are covered in server/__tests__/admin-writes
     const rt = (await import("../runtime")).getAdminRuntime();
     const ctx = await authorize("users.force_logout" as never, undefined, { reason: "suspected takeover" });
     await rt.users.forceLogout(ctx, { userId: "usr_1", reason: "suspected takeover" });

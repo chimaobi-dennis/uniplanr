@@ -1,4 +1,5 @@
 "use server";
+import { failure, type FormState } from "@/components/ui/form-state";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ScholarshipRequirementsSchema, type ScholarshipEdition } from "@/contracts";
@@ -36,7 +37,7 @@ const saveAct = adminAction(P.scholarshipsEdit, { schema: Save, resource: (i) =>
   await ctx.write(prev ? "scholarship.update" : "scholarship.create", { type: "scholarship_edition", id: i.id }, { before: prev?.requirements, after: saved.requirements }, i.reason);
   return saved;
 });
-export async function saveScholarship(fd: FormData) { await runForm(saveAct, fd, `/admin/scholarships/${fd.get("id")}`); }
+export async function saveScholarship(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveAct, fd, `/admin/scholarships/${fd.get("id")}`); }
 
 const Pub = z.object({ id: z.string(), reason });
 const pubAct = adminAction(P.scholarshipsPublish, { schema: Pub, resource: (i) => ({ type: "scholarship_edition", id: i.id }) }, async (ctx, i) => {
@@ -44,7 +45,7 @@ const pubAct = adminAction(P.scholarshipsPublish, { schema: Pub, resource: (i) =
   await ctx.write("scholarship.publish", { type: "scholarship_edition", id: i.id }, { after: { reviewStatus: e.reviewStatus } }, i.reason);
   return e;
 });
-export async function publishScholarship(fd: FormData) { await runForm(pubAct, fd, `/admin/scholarships/${fd.get("id")}`); }
+export async function publishScholarship(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(pubAct, fd, `/admin/scholarships/${fd.get("id")}`); }
 
 // ───── SI cycle: upload -> parsed rows -> match/queue -> diff -> publish links ─────
 const Si = z.object({ scholarshipEditionId: z.string(), pdfUrl: z.string().url(), rows: z.string().min(1), publish: z.string().optional(), reason });
@@ -70,9 +71,9 @@ const siAct = adminAction(P.scholarshipsPublish, { schema: Si, resource: (i) => 
   await ctx.write(i.publish ? "scholarship.si_publish" : "scholarship.si_dry_run", { type: "scholarship_edition", id: i.scholarshipEditionId }, { after: { matched: matched.length, queued: queue, added: diff.added.length, removed: diff.removed.length } }, i.reason);
   return { total: rows.length, matched: matched.length, queued: queue, added: diff.added.length, removed: diff.removed.length };
 });
-export async function runSi(fd: FormData) {
+export async function runSi(_prev: FormState, fd: FormData): Promise<FormState> {
   const r = await siAct(fd);
-  if (!r.ok) redirect(`/admin/scholarships/si?error=${encodeURIComponent(r.error.message)}`);
+  if (!r.ok) return failure(fd, { formError: r.error.message, fieldErrors: (r.error.details as { fieldErrors?: Record<string, string> } | undefined)?.fieldErrors });
   redirect(`/admin/scholarships/si?total=${r.data.total}&matched=${r.data.matched}&queued=${r.data.queued}&added=${r.data.added}&removed=${r.data.removed}${fd.get("publish") ? "&ok=1" : ""}`);
 }
 
@@ -86,4 +87,4 @@ const bulkAct = adminAction(P.scholarshipsEdit, { schema: Bulk, resource: (i) =>
   await ctx.write("scholarship.bulk_link", { type: "scholarship_edition", id: i.scholarshipEditionId }, { after: { linked: n } }, i.reason);
   return n;
 });
-export async function bulkLink(fd: FormData) { await runForm(bulkAct, fd, `/admin/scholarships/${fd.get("scholarshipEditionId")}`); }
+export async function bulkLink(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(bulkAct, fd, `/admin/scholarships/${fd.get("scholarshipEditionId")}`); }

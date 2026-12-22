@@ -1,4 +1,5 @@
 "use server";
+import type { FormState } from "@/components/ui/form-state";
 import { z } from "zod";
 import { AppError, KnowledgeEntrySchema } from "@/contracts";
 import { adminAction } from "@/modules/admin";
@@ -25,7 +26,7 @@ const saveAct = adminAction(P.knowledgeEdit, { schema: Save, resource: (i) => ({
   await ctx.write(prev ? "knowledge.update" : "knowledge.create", { type: "knowledge_entry", id: i.id }, { before: prev, after: saved }, i.reason);
   return saved;
 });
-export async function saveKnowledge(fd: FormData) { await runForm(saveAct, fd, `/admin/knowledge/${fd.get("id")}`); }
+export async function saveKnowledge(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveAct, fd, `/admin/knowledge/${fd.get("id")}`); }
 
 const Pub = z.object({ id: z.string(), reason });
 const pubAct = adminAction(P.knowledgePublish, { schema: Pub, resource: (i) => ({ type: "knowledge_entry", id: i.id }) }, async (ctx, i) => {
@@ -37,7 +38,7 @@ const pubAct = adminAction(P.knowledgePublish, { schema: Pub, resource: (i) => (
   await ctx.write("knowledge.publish", { type: "knowledge_entry", id: i.id }, { after: { version: p.version } }, i.reason);
   return p;
 });
-export async function publishKnowledge(fd: FormData) { await runForm(pubAct, fd, `/admin/knowledge/${fd.get("id")}`); }
+export async function publishKnowledge(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(pubAct, fd, `/admin/knowledge/${fd.get("id")}`); }
 
 const Roll = z.object({ id: z.string(), version: z.coerce.number().int(), reason: z.string().min(5, "Reason required") });
 const rollAct = adminAction(P.knowledgeEdit, { schema: Roll, resource: (i) => ({ type: "knowledge_entry", id: i.id }) }, async (ctx, i) => {
@@ -45,4 +46,4 @@ const rollAct = adminAction(P.knowledgeEdit, { schema: Roll, resource: (i) => ({
   await ctx.write("knowledge.rollback", { type: "knowledge_entry", id: i.id }, { after: { restoredFrom: i.version } }, i.reason);
   return e;
 });
-export async function rollbackKnowledge(fd: FormData) { await runForm(rollAct, fd, `/admin/knowledge/${fd.get("id")}`); }
+export async function rollbackKnowledge(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(rollAct, fd, `/admin/knowledge/${fd.get("id")}`); }

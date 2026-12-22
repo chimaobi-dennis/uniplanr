@@ -114,4 +114,24 @@ describe("owner-entered keys", () => {
     expect(await rt.audit.verify()).toBe(true);
     await c.dispose();
   }, 90_000);
+
+  it("AI: register a model by provider key (select value), then list it", async () => {
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    resetSingletons();
+    await pg.pg.exec("SET search_path = public"); // pooler-like
+    const pooled = withSearchPath(pg.client as never, "uniplanr") as unknown as typeof pg.client;
+    await createContainer({ env, db: { ...dbOf(), client: async () => pooled }, skipGuard: true });
+    const console_ = aiConsole(getAdminRuntime());
+    expect(console_.addModel).toBeTypeOf("function");
+    const providers = await console_.providers();
+    expect(providers.map((p) => p.key)).toContain("openrouter");
+    await console_.addModel!(ctx, { providerKey: "openrouter", providerModelId: "openai/gpt-6-luna", displayName: "OpenAI: GPT-6 Luna", inMicro: 100_000, outMicro: 500_000 });
+    const m = (await console_.models()).find((x) => x.providerModelId === "openai/gpt-6-luna");
+    expect(m).toMatchObject({ displayName: "OpenAI: GPT-6 Luna", inPerMTokMicroUsd: 100_000, outPerMTokMicroUsd: 500_000 });
+    // By provider id as well, and registering the same model again updates it instead of failing.
+    const openrouter = providers.find((p) => p.key === "openrouter")!;
+    await console_.addModel!(ctx, { providerKey: openrouter.id, providerModelId: "openai/gpt-6-luna", displayName: "OpenAI: GPT-6 Luna v2", inMicro: 150_000, outMicro: 600_000 });
+    expect((await console_.models()).filter((x) => x.providerModelId === "openai/gpt-6-luna")).toHaveLength(1);
+    await expect(console_.addModel!(ctx, { providerKey: "no-such-provider", providerModelId: "x", displayName: "x", inMicro: 1, outMicro: 1 })).rejects.toThrow(/Unknown provider/);
+  });
 });

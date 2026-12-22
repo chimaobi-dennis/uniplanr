@@ -31,7 +31,7 @@ function paint(form: HTMLFormElement, state: FormState) {
     p.id = id; p.setAttribute("data-field-error", ""); p.setAttribute("role", "alert");
     p.className = "mt-1 text-xs font-medium text-red-700";
     p.textContent = message;
-    el.insertAdjacentElement("afterend", p);
+    (el.closest("label") ?? el).insertAdjacentElement("afterend", p); // after the label, so the field's accessible name stays unchanged
     el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", id);
   }
 }

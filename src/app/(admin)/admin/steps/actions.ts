@@ -1,4 +1,5 @@
 "use server";
+import type { FormState } from "@/components/ui/form-state";
 import { z } from "zod";
 import { AppError, CountryCodeSchema, ResolveContextSchema, StepTemplateSchema, StepTypeSchema, TrackKeySchema, TrackSchema, type StepTemplate, type Track } from "@/contracts";
 import { adminAction } from "@/modules/admin";
@@ -49,7 +50,7 @@ const createTrackAct = adminAction(P.stepsEdit, { schema: CreateTrack }, async (
   await ctx.write("track.create", { type: "track", id: saved.id }, { after: saved }, i.reason);
   return saved;
 });
-export async function createTrack(fd: FormData) { await runForm(createTrackAct, fd, "/admin/steps"); }
+export async function createTrack(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(createTrackAct, fd, "/admin/steps"); }
 
 /** Where a form came from, so errors and success land back on the same journey map (never an open redirect). */
 const backOf = (fd: FormData, fallback = "/admin/steps") => { const b = String(fd.get("back") ?? ""); return b.startsWith("/admin/steps") && !b.startsWith("//") ? b.split("&ok=")[0]!.split("&error=")[0]! : fallback; };
@@ -90,7 +91,7 @@ const createStepAct = adminAction(P.stepsEdit, { schema: CreateStep }, async (ct
   await ctx.write("step_template.create", { type: "step_template", id: saved.id }, { after: { key: saved.key, trackKey: saved.trackKey, scope: saved.scope } }, i.reason);
   return saved;
 });
-export async function createStep(fd: FormData) { await runForm(createStepAct, fd, backOf(fd), (t) => `/admin/steps/${t.id}`); }
+export async function createStep(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(createStepAct, fd, backOf(fd), (t) => `/admin/steps/${t.id}`); }
 
 // ───── override / hide a step at the scope being viewed (always a DRAFT; a manager publishes) ─────
 const Derive = z.object({ id: z.string(), mode: z.enum(["override", "hide"]), ...ScopeInput, reason });
@@ -110,7 +111,7 @@ const deriveAct = adminAction(P.stepsEdit, { schema: Derive, resource: (i) => ({
   await ctx.write(i.mode === "hide" ? "step_template.hide_here" : "step_template.override_here", { type: "step_template", id: saved.id }, { after: { key: saved.key, scope: saved.scope, basedOn: src.id } }, i.reason);
   return { template: saved, created: true };
 });
-export async function overrideStep(fd: FormData) { await runForm(deriveAct, fd, backOf(fd), (d) => (String(fd.get("mode")) === "override" ? `/admin/steps/${d.template.id}` : backOf(fd))); }
+export async function overrideStep(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(deriveAct, fd, backOf(fd), (d) => (String(fd.get("mode")) === "override" ? `/admin/steps/${d.template.id}` : backOf(fd))); }
 
 // ───── country tools: copy from another country, draft with AI ─────
 const Copy = z.object({ from: z.string(), to: z.string(), trackKey: z.string().optional(), reason });
@@ -132,7 +133,7 @@ const copyAct = adminAction(P.stepsEdit, { schema: Copy }, async (ctx, i) => {
   await ctx.write("step_template.copy_country", { type: "country", id: to.data }, { after: { from: from.data, to: to.data, copied, track: i.trackKey ?? "all" } }, i.reason);
   return { copied, to: to.data };
 });
-export async function copyCountrySteps(fd: FormData) { await runForm(copyAct, fd, backOf(fd, "/admin/steps?view=countries"), (d) => `/admin/steps?view=countries&copied=${d.copied}&to=${d.to}`); }
+export async function copyCountrySteps(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(copyAct, fd, backOf(fd, "/admin/steps?view=countries"), (d) => `/admin/steps?view=countries&copied=${d.copied}&to=${d.to}`); }
 
 const CountryAi = z.object({ country: z.string(), trackKey: z.string(), reason });
 const countryAiAct = adminAction(P.stepsEdit, { schema: CountryAi }, async (ctx, i) => {
@@ -151,7 +152,7 @@ const countryAiAct = adminAction(P.stepsEdit, { schema: CountryAi }, async (ctx,
   await ctx.write("step_template.ai_country", { type: "country", id: c.data }, { after: { drafts: drafts.length, track: i.trackKey, model: run.meta.modelId } });
   return { drafts: drafts.length, country: c.data };
 });
-export async function draftCountryWithAi(fd: FormData) { await runForm(countryAiAct, fd, backOf(fd, "/admin/steps?view=countries"), (d) => `/admin/steps?view=countries&generated=${d.drafts}&to=${d.country}`); }
+export async function draftCountryWithAi(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(countryAiAct, fd, backOf(fd, "/admin/steps?view=countries"), (d) => `/admin/steps?view=countries&generated=${d.drafts}&to=${d.country}`); }
 
 const Id = z.object({ id: z.string() });
 const impactAct = adminAction(P.stepsEdit, { schema: Id, resource: (i) => ({ type: "step_template", id: i.id }) }, async (_ctx, i) => getGuides().impact(i.id));
@@ -165,7 +166,7 @@ const publishAct = adminAction(P.stepsPublish, { schema: Publish, resource: (i) 
   await ctx.write("step_template.publish", { type: "step_template", id: i.id }, { after: { version: t.version, impact, addToExisting: i.addToExisting === "on" } }, i.reason);
   return t;
 });
-export async function publishTemplate(fd: FormData) { await runForm(publishAct, fd, `/admin/steps/${fd.get("id")}`); }
+export async function publishTemplate(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(publishAct, fd, `/admin/steps/${fd.get("id")}`); }
 
 const Sim = z.object({ trackKey: z.string(), nationality: z.string().optional(), tier: z.enum(["free", "pro", "premium"]).default("free"), editionId: z.string().optional(), now: z.string().optional() });
 const simAct = adminAction(P.stepsEdit, { schema: Sim }, async (_ctx, i) => {
@@ -186,7 +187,7 @@ const legacyAct = adminAction(P.stepsEdit, { schema: Legacy }, async (ctx, i) =>
   await ctx.write("step_template.legacy_import", { type: "track", id: i.trackKey }, { after: { imported: out.length, droppedFields: dropped.length } }, i.reason);
   return { imported: out.length, dropped: dropped.length };
 });
-export async function importLegacy(fd: FormData) { await runForm(legacyAct, fd, "/admin/steps", (d) => `/admin/steps?imported=${d.imported}&dropped=${d.dropped}`); }
+export async function importLegacy(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(legacyAct, fd, "/admin/steps", (d) => `/admin/steps?imported=${d.imported}&dropped=${d.dropped}`); }
 
 /** Gateway failures (no model configured, budget, provider down) become a readable admin error instead of a crash. */
 async function aiRun<O>(task: "steps.generate" | "steps.improve", input: unknown, userId: string) {
@@ -213,7 +214,7 @@ const genAct = adminAction(P.stepsEdit, { schema: Gen }, async (ctx, i) => {
   await ctx.write("step_template.ai_generate", { type: "track", id: i.trackKey }, { after: { drafts: drafts.length, model: run.meta.modelId, promptVersion: run.meta.promptVersion, costMicroUsd: run.meta.costMicroUsd } });
   return { drafts: drafts.length, costMicroUsd: run.meta.costMicroUsd };
 });
-export async function generateSteps(fd: FormData) { await runForm(genAct, fd, "/admin/steps", (d) => `/admin/steps?generated=${d.drafts}`); }
+export async function generateSteps(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(genAct, fd, "/admin/steps", (d) => `/admin/steps?generated=${d.drafts}`); }
 
 const Improve = z.object({ id: z.string() });
 const improveAct = adminAction(P.stepsEdit, { schema: Improve, resource: (i) => ({ type: "step_template", id: i.id }) }, async (ctx, i) => {

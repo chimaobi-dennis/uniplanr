@@ -273,7 +273,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       if (e) { const u = await store.users.byId(e.subject.userId); return { userId: e.subject.userId, email: u?.email ?? `${e.session.roles.at(-1)}@example.test`, name: u?.name ?? null, roles: e.session.roles, twoFactorVerified: true, twoFactorEnabled: true }; }
       const c = await current();
       if (!c) return null;
-      return { userId: c.user.id, email: c.user.email, name: c.user.name ?? null, roles: c.user.roles, twoFactorVerified: c.rec.twoFactorVerified, twoFactorEnabled: !!c.user.twoFactorEnabledAt };
+      return { userId: c.user.id, email: c.user.email, name: c.user.name ?? null, roles: c.user.roles, twoFactorVerified: c.rec.twoFactorVerified, twoFactorEnabled: !!c.user.twoFactorEnabledAt, ...(c.rec.impersonatorId ? { impersonation: { by: c.rec.impersonatorId, expiresAt: c.rec.expiresAt } } : {}) };
     },
     async startAnonymousSession() {
       const existing = await currentGuest();

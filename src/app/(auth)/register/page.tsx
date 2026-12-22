@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import Link from "next/link";
 import { registerAction } from "../actions";
 import { AuthCard, BotWidget, ErrorNote, Field, btnCls, one } from "../ui";
@@ -10,7 +11,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
   return (
     <AuthCard title="Create your account" intro="Anything you already told Uniplanr as a guest is kept.">
       <ErrorNote message={one(q.error)} />
-      <form action={registerAction} className="space-y-4">
+      <Form action={registerAction} className="space-y-4">
         <input type="hidden" name="next" value={one(q.next) ?? "/"} />
         <Field label="Name" name="name" autoComplete="name" required={false} />
         <Field label="Email" name="email" type="email" autoComplete="email" />
@@ -21,7 +22,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
         </label>
         <BotWidget />
         <SubmitButton className={btnCls}>Create account</SubmitButton>
-      </form>
+      </Form>
       <p className="text-sm">Already registered? <Link className="underline" href="/login">Log in</Link></p>
     </AuthCard>
   );

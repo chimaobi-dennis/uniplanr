@@ -1,4 +1,5 @@
 "use server";
+import type { FormState } from "@/components/ui/form-state";
 import { z } from "zod";
 import { AppError } from "@/contracts";
 import { adminAction } from "@/modules/admin";
@@ -19,7 +20,7 @@ const saveAct = adminAction(P.contentEdit, { schema: Save, resource: (i) => ({ t
   await ctx.write(prev ? "post.update" : "post.create", { type: "post", id: i.id }, { before: prev, after: post }, i.reason);
   return post;
 });
-export async function savePost(fd: FormData) { await runForm(saveAct, fd, `/admin/content?post=${fd.get("id")}`); }
+export async function savePost(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveAct, fd, `/admin/content?post=${fd.get("id")}`); }
 
 const Pub = z.object({ id: z.string(), reason });
 const pubAct = adminAction(P.contentPublish, { schema: Pub, resource: (i) => ({ type: "post", id: i.id }) }, async (ctx, i) => {
@@ -32,7 +33,7 @@ const pubAct = adminAction(P.contentPublish, { schema: Pub, resource: (i) => ({ 
   await ctx.write("post.publish", { type: "post", id: i.id }, { after: { status: next.status } }, i.reason);
   return next;
 });
-export async function publishPost(fd: FormData) { await runForm(pubAct, fd, "/admin/content"); }
+export async function publishPost(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(pubAct, fd, "/admin/content"); }
 
 const Doc = z.object({ key: z.string().regex(/^[a-z][a-z0-9_]*$/), label: z.string().min(1), wordLimit: z.coerce.number().int().optional(), pageLimit: z.coerce.number().int().optional(), aiAssistance: z.enum(["allowed", "forbidden", "unspecified"]), template: z.string().optional(), reason });
 const docAct = adminAction(P.contentEdit, { schema: Doc, resource: (i) => ({ type: "document_type", id: i.key }) }, async (ctx, i) => {
@@ -42,7 +43,7 @@ const docAct = adminAction(P.contentEdit, { schema: Doc, resource: (i) => ({ typ
   await ctx.write("document_type.save", { type: "document_type", id: i.key }, { before: prev, after: row }, i.reason);
   return row;
 });
-export async function saveDocumentType(fd: FormData) { await runForm(docAct, fd, "/admin/content/document-types"); }
+export async function saveDocumentType(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(docAct, fd, "/admin/content/document-types"); }
 
 const Tpl = z.object({ key: z.string().regex(/^[a-z][a-z0-9_]*$/), title: z.string().min(1), documentType: z.string(), body: z.string().min(1), reason });
 const tplAct = adminAction(P.contentEdit, { schema: Tpl, resource: (i) => ({ type: "writing_template", id: i.key }) }, async (ctx, i) => {
@@ -52,4 +53,4 @@ const tplAct = adminAction(P.contentEdit, { schema: Tpl, resource: (i) => ({ typ
   await ctx.write("writing_template.save", { type: "writing_template", id: i.key }, { before: prev, after: row }, i.reason);
   return row;
 });
-export async function saveWritingTemplate(fd: FormData) { await runForm(tplAct, fd, "/admin/content/document-types"); }
+export async function saveWritingTemplate(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(tplAct, fd, "/admin/content/document-types"); }

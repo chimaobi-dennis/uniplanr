@@ -14,10 +14,14 @@ beforeEach(() => {
   resetAdminRuntime(createAdminRuntime({ users: 5, getSession: async () => (role ? { id: "s", userId: user, anonymousId: null, roles: [role], twoFactorVerified: true, expiresAt: new Date(Date.now() + 3_600_000).toISOString() } : null) }));
 });
 
-async function call(fn: (fd: FormData) => Promise<unknown>, body: Record<string, string>): Promise<string> {
+async function call(fn: (prev: { ok: boolean }, fd: FormData) => Promise<unknown>, body: Record<string, string>): Promise<string> {
   const fd = new FormData();
   for (const [k, v] of Object.entries(body)) fd.set(k, v);
-  try { await fn(fd); } catch (e) {
+  try {
+    const r = (await fn({ ok: true }, fd)) as { ok?: boolean; formError?: string } | undefined;
+    // An error is returned (the form keeps its values); show it as the old ?error= string so assertions read the same.
+    if (r && r.ok === false) return `error=${r.formError ?? ""}`;
+  } catch (e) {
     const d = (e as { digest?: string }).digest;
     if (d?.startsWith("NEXT_REDIRECT")) return decodeURIComponent(d.split(";")[2]);
     throw e;

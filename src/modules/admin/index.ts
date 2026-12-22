@@ -31,3 +31,5 @@ export { createSqlAuditStore, SQL_DDL_EXTRA } from "./sql-audit";
 export { aiConsole, billingReads } from "./facades";
 export type { AiConsole, BillingReads } from "./facades";
 export * from "./ports";
+export { createSqlUserOverrides } from "./services/users-sql";
+export { createSqlBillingOverrides } from "./services/billing-sql";

@@ -136,9 +136,9 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
       {canPublish && e.reviewStatus === "in_review" && (
         <Card title="Review">
           <p className="mb-2 text-sm">Submitted by {submission.submittedBy ?? "unknown"}. A different person must approve. Publishing is always a manual action.</p>
-          <form className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input name="reason" className={`${input} max-w-xs`} placeholder="Note" aria-label="Note" />
-            <SubmitButton formAction={publishEdition} className={btnPrimary}>Approve and publish</SubmitButton>
-            <SubmitButton formAction={sendBackEdition} className={btn}>Send back</SubmitButton></form>
+          <div className="flex flex-wrap gap-2">
+            <Form action={publishEdition} className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input name="reason" className={`${input} max-w-xs`} placeholder="Note" aria-label="Note" /><SubmitButton className={btnPrimary}>Approve and publish</SubmitButton></Form>
+            <Form action={sendBackEdition} className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input name="reason" className={`${input} max-w-xs`} placeholder="Reason to send back" aria-label="Reason to send back" /><SubmitButton className={btn}>Send back</SubmitButton></Form></div>
         </Card>
       )}
     </main>

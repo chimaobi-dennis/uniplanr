@@ -16,7 +16,7 @@ export function createBillingAdminService(s: AdminState, ext: () => ExternalPort
       const before = { ...p }; Object.assign(p, input.patch);
       await ctx.write("plans.update", { type: "plan", id: p.key }, { before, after: p }, input.reason);
     },
-    coupons: () => s.coupons,
+    coupons: (): T.CouponRow[] | Promise<T.CouponRow[]> => s.coupons,
     async saveCoupon(ctx: AdminContext, c: Omit<T.CouponRow, "redeemed">) {
       if (c.percentOff < 1 || c.percentOff > 100) throw new AppError("validation_failed", "Percent must be 1-100", { details: { field: "percentOff" } });
       const code = c.code.trim().toUpperCase(); const ex = s.coupons.find((x) => x.code === code);

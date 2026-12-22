@@ -1,4 +1,5 @@
 "use server";
+import { failure, type FormState } from "@/components/ui/form-state";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { AppError, ProgramEditionSchema, ProgramSchema, UniversitySchema, AdmissionPeriodSchema } from "@/contracts";
@@ -35,7 +36,7 @@ const saveEditionAct = adminAction(P.catalogSubmit, { schema: SaveEdition, resou
   await ctx.write(input.mode === "submit" ? "edition.submit" : "edition.save_draft", { type: "edition", id: saved.id }, { before: prev, after: saved }, input.reason);
   return saved;
 });
-export async function saveEdition(fd: FormData) { await runForm(saveEditionAct, fd, `/admin/catalog/editions/${fd.get("id")}`); }
+export async function saveEdition(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveEditionAct, fd, `/admin/catalog/editions/${fd.get("id")}`); }
 
 const IdOnly = z.object({ id: z.string(), reason });
 const publishAct = adminAction(P.catalogPublish, { schema: IdOnly, resource: (i) => ({ type: "edition", id: i.id }) }, async (ctx, i) => {
@@ -44,14 +45,14 @@ const publishAct = adminAction(P.catalogPublish, { schema: IdOnly, resource: (i)
   await ctx.write("edition.publish", { type: "edition", id: i.id }, { before, after: e }, i.reason);
   return e;
 });
-export async function publishEdition(fd: FormData) { await runForm(publishAct, fd, `/admin/catalog/editions/${fd.get("id")}`); }
+export async function publishEdition(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(publishAct, fd, `/admin/catalog/editions/${fd.get("id")}`); }
 
 const sendBackAct = adminAction(P.catalogPublish, { schema: IdOnly, resource: (i) => ({ type: "edition", id: i.id }) }, async (ctx, i) => {
   const e = await repo.sendBack(i.id, ctx.actor, i.reason);
   await ctx.write("edition.send_back", { type: "edition", id: i.id }, { after: e }, i.reason);
   return e;
 });
-export async function sendBackEdition(fd: FormData) { await runForm(sendBackAct, fd, `/admin/catalog/editions/${fd.get("id")}`); }
+export async function sendBackEdition(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(sendBackAct, fd, `/admin/catalog/editions/${fd.get("id")}`); }
 
 const Bulk = z.object({ ids: z.string(), status: z.enum(["open", "closed", "archived"]), reason: z.string().min(1, "Reason required") });
 const bulkStatusAct = adminAction(P.catalogEdit, { schema: Bulk }, async (ctx, i) => {
@@ -60,7 +61,7 @@ const bulkStatusAct = adminAction(P.catalogEdit, { schema: Bulk }, async (ctx, i
   await ctx.write("edition.bulk_status", { type: "edition_batch", id: ids.join(",").slice(0, 200) }, { after: { status: i.status, count: ids.length } }, i.reason);
   return ids.length;
 });
-export async function bulkStatus(fd: FormData) { await runForm(bulkStatusAct, fd, "/admin/catalog"); }
+export async function bulkStatus(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(bulkStatusAct, fd, "/admin/catalog"); }
 
 // ───── new edition: a blank DRAFT for a programme in an admission period (never published here) ─────
 const CreateEdition = z.object({
@@ -84,7 +85,7 @@ const createEditionAct = adminAction(P.catalogSubmit, { schema: CreateEdition, r
   await ctx.write("edition.create", { type: "edition", id: saved.id }, { after: saved }, i.reason);
   return saved;
 });
-export async function createEdition(fd: FormData) { await runForm(createEditionAct, fd, "/admin/catalog/editions/new", (e) => `/admin/catalog/editions/${e.id}`); }
+export async function createEdition(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(createEditionAct, fd, "/admin/catalog/editions/new", (e) => `/admin/catalog/editions/${e.id}`); }
 
 // ───── import (always dry-run first; apply writes DRAFTS only) ─────
 const ImportIn = z.object({ format: z.enum(["csv", "json"]), text: z.string().min(1), apply: z.string().optional(), reason });
@@ -98,9 +99,9 @@ const importAct = adminAction(P.catalogEdit, { schema: ImportIn }, async (ctx, i
   }
   return report;
 });
-export async function runImport(fd: FormData) {
+export async function runImport(_prev: FormState, fd: FormData): Promise<FormState> {
   const r = await importAct(fd);
-  if (!r.ok) redirect(`/admin/catalog/import?error=${encodeURIComponent(r.error.message)}`);
+  if (!r.ok) return failure(fd, { formError: r.error.message, fieldErrors: (r.error.details as { fieldErrors?: Record<string, string> } | undefined)?.fieldErrors });
   redirect(`/admin/catalog/import?valid=${r.data.valid}&invalid=${r.data.invalid}&errors=${encodeURIComponent(r.data.rows.filter((x) => !x.ok).map((x) => `row ${x.row}: ${x.errors.join("; ")}`).join(" | ").slice(0, 1500))}${fd.get("apply") ? "&ok=1" : ""}`);
 }
 
@@ -112,7 +113,7 @@ const saveProgramAct = adminAction(P.catalogEdit, { schema: SaveProgram, resourc
   await ctx.write(prev ? "program.update" : "program.create", { type: "program", id: p.id }, { before: prev, after: p }, i.reason);
   return p;
 });
-export async function saveProgram(fd: FormData) { await runForm(saveProgramAct, fd, "/admin/catalog/programmes"); }
+export async function saveProgram(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveProgramAct, fd, "/admin/catalog/programmes"); }
 
 const MergeIn = z.object({ keepId: z.string(), dropId: z.string(), reason: z.string().min(5, "Reason required") });
 const mergeProgAct = adminAction(P.catalogEdit, { schema: MergeIn, resource: (i) => ({ type: "program", id: i.keepId }) }, async (ctx, i) => {
@@ -120,7 +121,7 @@ const mergeProgAct = adminAction(P.catalogEdit, { schema: MergeIn, resource: (i)
   await ctx.write("program.merge", { type: "program", id: i.keepId }, { before: { dropped: i.dropId }, after: r }, i.reason);
   return r;
 });
-export async function mergePrograms(fd: FormData) { await runForm(mergeProgAct, fd, "/admin/catalog/programmes"); }
+export async function mergePrograms(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(mergeProgAct, fd, "/admin/catalog/programmes"); }
 
 // ───── universities ─────
 const SaveUni = z.object({
@@ -133,7 +134,7 @@ const saveUniAct = adminAction(P.universitiesEdit, { schema: SaveUni, resource: 
   await ctx.write(prev ? "university.update" : "university.create", { type: "university", id: u.id }, { before: prev, after: u }, i.reason);
   return u;
 });
-export async function saveUniversity(fd: FormData) { await runForm(saveUniAct, fd, "/admin/universities"); }
+export async function saveUniversity(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveUniAct, fd, "/admin/universities"); }
 
 const MergeUni = z.object({ keepId: z.string(), dropId: z.string(), reason: z.string().min(5, "Reason required") });
 const mergeUniAct = adminAction(P.universitiesEdit, { schema: MergeUni, resource: (i) => ({ type: "university", id: i.keepId }) }, async (ctx, i) => {
@@ -141,7 +142,7 @@ const mergeUniAct = adminAction(P.universitiesEdit, { schema: MergeUni, resource
   await ctx.write("university.merge", { type: "university", id: i.keepId }, { before: { dropped: i.dropId }, after: r }, i.reason);
   return r;
 });
-export async function mergeUniversities(fd: FormData) { await runForm(mergeUniAct, fd, "/admin/universities"); }
+export async function mergeUniversities(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(mergeUniAct, fd, "/admin/universities"); }
 
 const FileIn = z.object({ universityId: z.string(), name: z.string().min(1), kind: z.enum(["logo", "cover", "document"]), url: z.string().url(), reason });
 const fileAct = adminAction(P.universitiesEdit, { schema: FileIn, resource: (i) => ({ type: "university", id: i.universityId }) }, async (ctx, i) => {
@@ -150,7 +151,7 @@ const fileAct = adminAction(P.universitiesEdit, { schema: FileIn, resource: (i) 
   await ctx.write("university.file_add", { type: "university", id: i.universityId }, { after: f });
   return f;
 });
-export async function addUniversityFile(fd: FormData) { await runForm(fileAct, fd, `/admin/universities/${fd.get("universityId")}`); }
+export async function addUniversityFile(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(fileAct, fd, `/admin/universities/${fd.get("universityId")}`); }
 
 // ───── admission periods and portal link templates ─────
 const PeriodIn = AdmissionPeriodSchema.omit({ year: true }).extend({ year: z.coerce.number().int(), opensAt: z.string().optional(), closesAt: z.string().optional(), reason });
@@ -161,7 +162,7 @@ const periodAct = adminAction(P.catalogEdit, { schema: PeriodIn, resource: (i) =
   await ctx.write("admission_period.save", { type: "admission_period", id: saved.id }, { before: prev, after: saved }, i.reason);
   return saved;
 });
-export async function savePeriod(fd: FormData) { await runForm(periodAct, fd, "/admin/catalog/periods"); }
+export async function savePeriod(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(periodAct, fd, "/admin/catalog/periods"); }
 
 const hasProgramCode = (v: string) => /\{(program_code|programCode)\}/.test(v);
 const hasPeriodId = (v: string) => /\{(period_id|periodId)\}/.test(v);
@@ -172,7 +173,7 @@ const tplAct = adminAction(P.catalogEdit, { schema: TplIn }, async (ctx, i) => {
   await ctx.write("portal_templates.update", { type: "portal_templates", id: String(after.version) }, { before, after }, i.reason);
   return after;
 });
-export async function saveTemplates(fd: FormData) { await runForm(tplAct, fd, "/admin/catalog/periods"); }
+export async function saveTemplates(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(tplAct, fd, "/admin/catalog/periods"); }
 
 const LinkCheck = z.object({ reason });
 const linkCheckAct = adminAction(P.ingestionRun, { schema: LinkCheck }, async (ctx) => {
@@ -188,7 +189,7 @@ const linkCheckAct = adminAction(P.ingestionRun, { schema: LinkCheck }, async (c
   await ctx.write("portal_links.check", { type: "portal_templates", id: "all" }, { after: { checked: results.length, broken: results.filter((r) => !r.ok).length } });
   return results;
 });
-export async function runLinkCheck(fd: FormData) { await runForm(linkCheckAct, fd, "/admin/catalog/periods"); }
+export async function runLinkCheck(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(linkCheckAct, fd, "/admin/catalog/periods"); }
 
 // ───── roll-forward ─────
 const RollIn = z.object({ admissionPeriodId: z.string(), universityId: z.string().optional(), capUsd: z.coerce.number().positive().default(25), reason: z.string().min(5, "Reason required") });
@@ -197,4 +198,4 @@ const rollAct = adminAction(P.rollforward, { schema: RollIn }, async (ctx, i) =>
   await ctx.write("rollforward.prepare", { type: "admission_period", id: i.admissionPeriodId }, { after: { drafts: clones.length, capMicroUsd: Math.round(i.capUsd * 1e6) } }, i.reason);
   return clones;
 });
-export async function prepareRollForward(fd: FormData) { await runForm(rollAct, fd, "/admin/catalog/roll-forward", (d) => `/admin/catalog/roll-forward?created=${d.length}`); }
+export async function prepareRollForward(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(rollAct, fd, "/admin/catalog/roll-forward", (d) => `/admin/catalog/roll-forward?created=${d.length}`); }

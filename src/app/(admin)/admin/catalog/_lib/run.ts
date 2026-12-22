@@ -1,12 +1,19 @@
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/modules/admin";
+import { failure, type FormState } from "@/components/ui/form-state";
 
-/** Runs a guarded action from a <form>, then redirects back with ?ok= or ?error= (no client JS needed). */
-export async function runForm<R>(act: (raw: unknown) => Promise<ActionResult<R>>, fd: FormData, back: string, okTo?: (data: R) => string): Promise<never> {
+/**
+ * Runs a guarded action from a <Form>. Success redirects with ?ok=1 (the next page starts clean). An error is returned, not thrown or
+ * redirected, with what was typed, so the form keeps its values and shows the error next to the field (see components/ui/form).
+ */
+export async function runForm<R>(act: (raw: unknown) => Promise<ActionResult<R>>, fd: FormData, back: string, okTo?: (data: R) => string): Promise<FormState> {
   const r = await act(fd);
-  const target = r.ok && okTo ? okTo(r.data) : back;
-  const sep = target.includes("?") ? "&" : "?";
-  redirect(r.ok ? `${target}${sep}ok=1` : `${target}${sep}error=${encodeURIComponent(r.error.message)}`);
+  if (!r.ok) {
+    const details = r.error.details as { fieldErrors?: Record<string, string> } | undefined;
+    return failure(fd, { formError: r.error.message, fieldErrors: details?.fieldErrors ?? (r.error.field ? { [r.error.field]: r.error.message } : undefined) });
+  }
+  const target = okTo ? okTo(r.data) : back;
+  redirect(`${target}${target.includes("?") ? "&" : "?"}ok=1`);
 }
 
 export const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : undefined);

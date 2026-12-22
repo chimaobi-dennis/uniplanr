@@ -5,10 +5,12 @@ import { getAccounts } from "@/modules/accounts";
 import { safeNext } from "./safe-next";
 import { landingPath } from "./home-for";
 import type { LoginResult } from "@/modules/accounts";
+import { failure, type FormState } from "@/components/ui/form-state";
 
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
 const bot = (f: FormData) => str(f, "cf-turnstile-response") || undefined;
-const back = (path: string, msg: string, extra = ""): never => redirect(`${path}?error=${encodeURIComponent(msg)}${extra}`);
+/** An expected error is returned with what was typed (never the password), so the form keeps its values and shows the message. */
+const back = (f: FormData, msg: string, fieldErrors?: Record<string, string>): FormState => failure(f, { formError: msg, fieldErrors });
 /** Duck-typed: in dev the AppError class can be loaded twice across Next layers, so `instanceof` is unreliable. */
 const isAppError = (e: unknown): e is { name: "AppError"; code: string; message: string } =>
   typeof e === "object" && e !== null && (e as { name?: unknown }).name === "AppError" && typeof (e as { code?: unknown }).code === "string";
@@ -28,29 +30,35 @@ function dest(r: LoginResult, next: string): string {
   return landingPath(next, r.session.roles);
 }
 
-export async function loginAction(f: FormData) {
+export async function loginAction(_prev: FormState, f: FormData): Promise<FormState> {
   const next = safeNext(f.get("next"));
   let to: string;
   try {
     to = dest(await getAccounts().login({ email: str(f, "email"), password: str(f, "password"), botToken: bot(f) }), next);
   } catch (e) {
-    return back("/login", msgOf(e), `&next=${encodeURIComponent(next)}`);
+    return back(f, msgOf(e));
   }
   redirect(to);
 }
 
-export async function registerAction(f: FormData) {
+export async function registerAction(_prev: FormState, f: FormData): Promise<FormState> {
   const next = safeNext(f.get("next"));
-  if (f.get("terms") !== "on") return back("/register", "Please accept the terms and privacy policy.");
+  if (f.get("terms") !== "on") return back(f, "Please accept the terms and privacy policy.", { terms: "Please accept the terms and privacy policy." });
   try {
     await getAccounts().register({
       email: str(f, "email"), password: str(f, "password"), name: str(f, "name") || undefined, botToken: bot(f),
       consents: { terms: "2026-12", privacy: "2026-12" },
     });
   } catch (e) {
-    return back("/register", msgOf(e));
+    return back(f, msgOf(e));
   }
   redirect(`/verify?sent=1&next=${encodeURIComponent(next)}`);
+}
+
+/** Ends "view as": the person's session is revoked and the staff member's own session is restored. */
+export async function endImpersonationAction() {
+  await getAccounts().endImpersonation();
+  redirect("/admin/users");
 }
 
 export async function logoutAction() {
@@ -58,33 +66,33 @@ export async function logoutAction() {
   redirect("/");
 }
 
-export async function forgotPasswordAction(f: FormData) {
+export async function forgotPasswordAction(_prev: FormState, f: FormData): Promise<FormState> {
   try { await getAccounts().requestPasswordReset(str(f, "email"), bot(f)); } catch (e) {
     if (isAppError(e) && e.code !== "validation_failed" && e.code !== "rate_limited") throw e;
-    if (isAppError(e)) return back("/forgot-password", msgOf(e));
+    if (isAppError(e)) return back(f, msgOf(e));
   }
   redirect("/forgot-password?sent=1"); // same response whether or not the address exists
 }
 
-export async function resetPasswordAction(f: FormData) {
+export async function resetPasswordAction(_prev: FormState, f: FormData): Promise<FormState> {
   const token = str(f, "token");
   try { await getAccounts().resetPassword(token, str(f, "password")); } catch (e) {
-    return back("/reset-password", msgOf(e), `&token=${encodeURIComponent(token)}`);
+    return back(f, msgOf(e));
   }
   redirect("/login?reset=1");
 }
 
-export async function verifyEmailAction(f: FormData) {
-  try { await getAccounts().verifyEmail(str(f, "token")); } catch (e) { return back("/verify", msgOf(e)); }
+export async function verifyEmailAction(_prev: FormState, f: FormData): Promise<FormState> {
+  try { await getAccounts().verifyEmail(str(f, "token")); } catch (e) { return back(f, msgOf(e)); }
   redirect("/verify?done=1");
 }
 
-export async function resendVerificationAction(f: FormData) {
+export async function resendVerificationAction(_prev: FormState, f: FormData): Promise<FormState> {
   try { await getAccounts().resendVerification(str(f, "email")); } catch { /* same response */ }
   redirect("/verify?sent=1");
 }
 
-export async function twoFactorAction(f: FormData) {
+export async function twoFactorAction(_prev: FormState, f: FormData): Promise<FormState> {
   const next = safeNext(f.get("next"));
   const acc = getAccounts();
   let to: string;
@@ -93,30 +101,30 @@ export async function twoFactorAction(f: FormData) {
     else await acc.verifyTwoFactor(str(f, "code"));
     to = landingPath(next, (await acc.whoAmI())?.roles ?? []);
   } catch (e) {
-    return back("/2fa", msgOf(e), `${f.get("setup") === "1" ? "&setup=1" : ""}&next=${encodeURIComponent(next)}`);
+    return back(f, msgOf(e));
   }
   redirect(to);
 }
 
-export async function magicLinkRequestAction(f: FormData) {
+export async function magicLinkRequestAction(_prev: FormState, f: FormData): Promise<FormState> {
   try { await getAccounts().requestMagicLink(str(f, "email"), bot(f)); } catch (e) {
-    if (isAppError(e)) return back("/login", msgOf(e));
+    if (isAppError(e)) return back(f, msgOf(e));
     throw e;
   }
   redirect("/login?magic=1");
 }
 
-export async function magicLinkConsumeAction(f: FormData) {
+export async function magicLinkConsumeAction(_prev: FormState, f: FormData): Promise<FormState> {
   let to: string;
-  try { to = dest(await getAccounts().consumeMagicLink(str(f, "token")), "/"); } catch (e) { return back("/login", msgOf(e)); }
+  try { to = dest(await getAccounts().consumeMagicLink(str(f, "token")), "/"); } catch (e) { return back(f, msgOf(e)); }
   redirect(to);
 }
 
-export async function acceptInviteAction(f: FormData) {
+export async function acceptInviteAction(_prev: FormState, f: FormData): Promise<FormState> {
   const token = str(f, "token");
   let to: string;
   try {
     to = dest(await getAccounts().acceptInvite(token, { password: str(f, "password"), name: str(f, "name") || undefined }), "/");
-  } catch (e) { return back("/invite", msgOf(e), `&token=${encodeURIComponent(token)}`); }
+  } catch (e) { return back(f, msgOf(e)); }
   redirect(to);
 }

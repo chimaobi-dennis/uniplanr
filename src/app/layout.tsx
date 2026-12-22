@@ -1,3 +1,4 @@
+import { ImpersonationBanner } from "@/components/account/impersonation-banner";
 import type { Metadata } from "next";
 import { DM_Sans, Outfit } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold">
           Skip to content
         </a>
+        <ImpersonationBanner />
         <ToastProvider>
           <ConsentBanner privacyHref={links.privacy} />
           {children}

@@ -11,6 +11,8 @@ import { createAiConfigRepo, createProviderConfigRepo, createSecretBox } from ".
 import type { ResourceFacts } from "./can";
 import { pickPort, type AccountsPort, type AiAdminPort, type BillingAdminPort, type ChatReadPort, type DocumentsAdvisorPort, type ExternalPorts } from "./ports";
 import { getAdminRuntime } from "./runtime";
+import { createSqlBillingOverrides } from "./services/billing-sql";
+import { createSqlUserOverrides } from "./services/users-sql";
 import { createSqlAuditStore, type SqlTx } from "./sql-audit";
 import type { AdminSession } from "./guard";
 
@@ -42,6 +44,9 @@ export async function configureAdmin(deps: AdminDeps): Promise<ConfigureResult> 
     // facts are read by guardDeps.facts (same object): replace its methods in place
     Object.assign(rt.facts, sqlFacts(deps.db));
     out.audit = "sql"; out.facts = "sql";
+    // The Users console reads and writes the real tables (uuid ids), not the demo fixtures.
+    Object.assign(rt.users, createSqlUserOverrides(deps.db, () => rt.ext));
+    Object.assign(rt.billing, createSqlBillingOverrides(deps.db));
     const box = createSecretBox(deps.secretKey ?? process.env.CRYPTO_MASTER_KEY);
     const repos = { ai: createAiConfigRepo(deps.db), providers: createProviderConfigRepo(deps.db, box) };
     rt.use({ ext: { repos } });

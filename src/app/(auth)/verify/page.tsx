@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import Link from "next/link";
 import { resendVerificationAction, verifyEmailAction } from "../actions";
 import { AuthCard, ErrorNote, Field, InfoNote, btnCls, one } from "../ui";
@@ -15,15 +16,15 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
       {one(q.done) ? <InfoNote>Your email is verified. <Link className="underline" href="/">Continue</Link></InfoNote> : null}
       {one(q.sent) ? <InfoNote>Check your inbox for the verification link.</InfoNote> : null}
       {token ? (
-        <form action={verifyEmailAction}>
+        <Form action={verifyEmailAction}>
           <input type="hidden" name="token" value={token} />
           <SubmitButton className={btnCls}>Confirm my email</SubmitButton>
-        </form>
+        </Form>
       ) : (
-        <form action={resendVerificationAction} className="space-y-4">
+        <Form action={resendVerificationAction} className="space-y-4">
           <Field label="Send the link again to" name="email" type="email" autoComplete="email" />
           <SubmitButton className={btnCls}>Resend</SubmitButton>
-        </form>
+        </Form>
       )}
     </AuthCard>
   );

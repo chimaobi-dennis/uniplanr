@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage } from "@/modules/admin";
@@ -100,14 +101,14 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
 
           {selReady && (
             <Card title={`Add a step here (${LEVEL_LABEL[level]}${level === "destination" && country ? `: ${countryName(country)}` : ""})`}>
-              <form action={createStep} className="grid grid-cols-4 gap-2">
+              <Form action={createStep} className="grid grid-cols-4 gap-2">
                 <input type="hidden" name="trackKey" value={trackKey} />
                 <ScopeFields sel={sel} back={back} />
                 <Field label="Title"><input name="title" required minLength={2} className={input} /></Field>
                 <Field label="Type"><select name="stepType" className={input} defaultValue="information">{STEP_TYPES.map((x) => <option key={x}>{x}</option>)}</select></Field>
                 <Field label="Summary (optional)"><input name="summary" className={input} /></Field>
                 <div className="flex items-end"><SubmitButton className={btnPrimary}>Create draft step</SubmitButton></div>
-              </form>
+              </Form>
               {isCountryScopedTrack(trackKey) && level !== "destination" && <p className="mt-2 text-xs text-amber-800">{track?.name} steps belong to a destination country. Choose Scope = Country above, or use the form under “New step” which defaults to Country.</p>}
             </Card>
           )}
@@ -152,8 +153,8 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
                       <Badge tone={cell.status === "published" ? "good" : cell.status === "draft" ? "warn" : "bad"}>{cell.status}</Badge>{cell.drafts > 0 && cell.status === "published" && <span className="ml-1 text-xs text-neutral-500">+{cell.drafts} draft</span>}</td>); })}
                   <td className="px-2 py-2">
                     {aiReady ? (
-                      <form action={draftCountryWithAi} className="flex gap-1"><input type="hidden" name="country" value={c} /><input type="hidden" name="back" value="/admin/steps?view=countries" />
-                        <select name="trackKey" defaultValue={tracks.find((t) => isCountryScopedTrack(t.key))?.key} className={`${input} max-w-28`} aria-label={`Track for ${countryName(c)}`}>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select><SubmitButton className={btn}>Draft</SubmitButton></form>
+                      <Form action={draftCountryWithAi} className="flex gap-1"><input type="hidden" name="country" value={c} /><input type="hidden" name="back" value="/admin/steps?view=countries" />
+                        <select name="trackKey" defaultValue={tracks.find((t) => isCountryScopedTrack(t.key))?.key} className={`${input} max-w-28`} aria-label={`Track for ${countryName(c)}`}>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select><SubmitButton className={btn}>Draft</SubmitButton></Form>
                     ) : <span className="text-xs text-neutral-600">AI not configured</span>}
                   </td>
                 </tr>
@@ -161,13 +162,13 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
             </Table>
           )}
           <Card title="Copy steps from another country">
-            <form action={copyCountrySteps} className="flex flex-wrap items-end gap-3">
+            <Form action={copyCountrySteps} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="back" value="/admin/steps?view=countries" />
               <Field label="From"><select name="from" required className={selectCls}><option value="">Choose…</option>{countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select></Field>
               <Field label="To" hint="Any ISO country code"><input name="to" required maxLength={2} pattern="[A-Za-z]{2}" placeholder="NL" className={`${input} max-w-24 uppercase`} /></Field>
               <Field label="Track (optional)"><select name="trackKey" className={selectCls}><option value="">All tracks</option>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select></Field>
               <SubmitButton className={btnPrimary}>Copy as drafts</SubmitButton>
-            </form>
+            </Form>
             <p className="mt-2 text-xs text-neutral-600">Copies the country-specific steps as drafts (sources cleared: re-verify each against the new country&apos;s official page). Steps the target already has are skipped. {HELP.publish}</p>
           </Card>
         </>
@@ -177,7 +178,7 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
         <>
           <div className="mb-4 grid grid-cols-2 gap-4">
             <Card title="New step">
-              <form action={createStep} className="space-y-2">
+              <Form action={createStep} className="space-y-2">
                 <select name="trackKey" required className={input} aria-label="Track" defaultValue={trackKey}>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
                 <Field label="Title"><input name="title" required minLength={2} className={input} /></Field>
                 <Field label="Type"><select name="stepType" className={input} defaultValue="information">{STEP_TYPES.map((x) => <option key={x}>{x}</option>)}</select></Field>
@@ -191,36 +192,36 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
                 <input type="hidden" name="back" value="/admin/steps?view=tools" />
                 <SubmitButton className={btnPrimary}>Create draft step</SubmitButton>
                 <p className="text-xs text-neutral-600">Opens the builder. {HELP.publish}</p>
-              </form>
+              </Form>
             </Card>
             <div id="new-track"><Card title="New track">
-              <form action={createTrack} className="space-y-2">
+              <Form action={createTrack} className="space-y-2">
                 <Field label="Name"><input name="name" required minLength={2} className={input} placeholder="Residence permit" /></Field>
                 <Field label="Key (optional)" hint="lower-case letters, digits, - or _"><input name="key" className={input} /></Field>
                 <Field label="Needs entitlement (optional)"><input name="entitlement" className={input} placeholder="scholarshipMatching" /></Field>
                 <label className="block text-sm"><input type="checkbox" name="requiresAcceptedOffer" /> Unlocks once an offer is accepted</label>
                 <SubmitButton className={btnPrimary}>Create track</SubmitButton>
-              </form>
+              </Form>
             </Card></div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Card title="Generate with AI (draft only)">
               {!aiReady && <p className="mb-2 text-xs text-amber-800">AI not configured: generation will fail until a provider key and model are set.</p>}
-              <form action={generateSteps} className="space-y-2">
+              <Form action={generateSteps} className="space-y-2">
                 <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
                 <Field label="Prompt"><textarea name="prompt" rows={3} required minLength={5} className={input} placeholder="Create the residence-permit track for non-EU students" /></Field>
                 <Field label="Source URL (optional)"><input name="sourceUrl" type="url" className={input} /></Field>
                 <Field label="Or paste source text"><textarea name="sourceText" rows={3} className={input} /></Field>
                 <SubmitButton className={btnPrimary}>Generate drafts</SubmitButton>
-              </form>
+              </Form>
             </Card>
             <Card title="Import legacy step JSON">
-              <form action={importLegacy} className="space-y-2">
+              <Form action={importLegacy} className="space-y-2">
                 <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
                 <textarea name="json" rows={6} required className={`${input} font-mono`} aria-label="Legacy JSON" />
                 <p className="text-xs text-neutral-600">Livewire handlers are dropped. Portal-login (externalAccount) blocks and credential fields are never imported.</p>
                 <SubmitButton className={btn}>Import as drafts</SubmitButton>
-              </form>
+              </Form>
             </Card>
           </div>
         </>

@@ -63,10 +63,10 @@ export function createAiConfigRepo(db: SqlTx) {
       return rows.map((r) => { const c = (r.capabilities as Record<string, unknown> | null) ?? {}; return { id: String(r.id), providerKey: String(r.provider_key), providerModelId: String(r.model_id), displayName: String(r.display_name), enabled: r.status === "enabled", inMicro: n(r.input_price_micros), outMicro: n(r.output_price_micros), tools: !!c.tools, structuredOutput: !!c.structuredOutput, vision: !!c.vision }; });
     },
     async addModel(i: { providerKey: string; providerModelId: string; displayName: string; inMicro: number; outMicro: number; tools?: boolean; structuredOutput?: boolean; vision?: boolean }) {
-      const p = await q<{ id: string }>("SELECT id FROM ai_provider WHERE key = $1", i.providerKey);
+      const p = await q<{ id: string }>("SELECT id::text AS id FROM ai_provider WHERE key = $1 OR id::text = $1 ORDER BY (key = $1) DESC LIMIT 1", i.providerKey); // the select sends the key; an id works too (compared as text, never cast)
       if (!p[0]) throw new AppError("not_found", "Unknown provider");
-      const rows = await q<{ id: string }>(`INSERT INTO ai_model (id, provider_id, model_id, display_name, status, input_price_micros, output_price_micros, capabilities)
-        VALUES (gen_random_uuid(), $1::uuid, $2, $3, 'disabled', $4, $5, $6::jsonb) ON CONFLICT (provider_id, model_id) DO UPDATE SET display_name = EXCLUDED.display_name, input_price_micros = EXCLUDED.input_price_micros, output_price_micros = EXCLUDED.output_price_micros, capabilities = EXCLUDED.capabilities, updated_at = now() RETURNING id`,
+      const rows = await q<{ id: string }>(`INSERT INTO ai_model (id, provider_id, model_id, display_name, status, input_price_micros, output_price_micros, capabilities, updated_at)
+        VALUES (gen_random_uuid(), $1::uuid, $2, $3, 'disabled', $4, $5, $6::jsonb, now()) ON CONFLICT (provider_id, model_id) DO UPDATE SET display_name = EXCLUDED.display_name, input_price_micros = EXCLUDED.input_price_micros, output_price_micros = EXCLUDED.output_price_micros, capabilities = EXCLUDED.capabilities, updated_at = now() RETURNING id`,
         p[0].id, i.providerModelId, i.displayName, i.inMicro, i.outMicro, JSON.stringify({ tools: !!i.tools, structuredOutput: !!i.structuredOutput, vision: !!i.vision }));
       return rows[0]!.id;
     },

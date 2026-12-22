@@ -18,13 +18,21 @@ export interface AdminRuntime {
   ext: ExternalPorts;
   /** Swap in the persistent audit writer / real session source / ports. Re-wires the guard. */
   use(patch: { audit?: AuditWriter; getSession?: () => Promise<AdminSession | null>; ext?: ExternalPorts }): void;
-  users: ReturnType<typeof createUserService>;
+  users: AsyncService<ReturnType<typeof createUserService>>;
   advisors: ReturnType<typeof createAdvisorService>;
   billing: ReturnType<typeof createBillingAdminService>;
   comms: ReturnType<typeof createCommsService>;
   system: ReturnType<typeof createSystemService>;
   ai: ReturnType<typeof createAiConsoleService>;
   dashboard: ReturnType<typeof createDashboardService>;
+}
+
+/** The users service is async: in memory it answers at once, on the database every call is a query. */
+type AsyncService<S> = { [K in keyof S]: S[K] extends (...a: infer A) => infer R ? (...a: A) => Promise<Awaited<R>> : S[K] };
+function asAsync<S extends object>(s: S): AsyncService<S> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(s)) out[k] = typeof v === "function" ? async (...a: unknown[]) => (v as (...x: unknown[]) => unknown).apply(s, a) : v;
+  return out as AsyncService<S>;
 }
 
 async function requestInfo() {
@@ -62,7 +70,7 @@ export function createAdminRuntime(opts: { users?: number; getSession?: () => Pr
       if (patch.ext) Object.assign(ext, patch.ext);
       configureGuard(guardDeps);
     },
-    users: createUserService(state, () => ext), advisors: createAdvisorService(state), billing: createBillingAdminService(state, () => ext),
+    users: asAsync(createUserService(state, () => ext)), advisors: createAdvisorService(state), billing: createBillingAdminService(state, () => ext),
     comms: createCommsService(state), system: createSystemService(state), ai: createAiConsoleService(state), dashboard: createDashboardService(state),
   };
   return rt;

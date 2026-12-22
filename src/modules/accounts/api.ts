@@ -11,6 +11,8 @@ export interface Identity {
   twoFactorVerified: boolean;
   /** Whether the authenticator app has been set up (false: staff still need to finish setup). */
   twoFactorEnabled: boolean;
+  /** Set while a staff member is viewing as this person: who, and when the session ends. Drives the always-visible banner. */
+  impersonation?: { by: string; expiresAt: string };
 }
 
 /** What `can()` (WS-J1) needs about the caller. Always derived from the session, never from request input. */

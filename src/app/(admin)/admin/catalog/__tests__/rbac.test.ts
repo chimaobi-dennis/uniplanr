@@ -12,7 +12,7 @@ import * as kb from "../../knowledge/actions";
 import * as content from "../../content/actions";
 
 const ROLES: Role[] = ["student", "advisor", "support", "content_editor", "catalog_contributor", "catalog_manager", "admin", "owner"];
-type Case = [name: string, perm: AdminPermission, fn: (fd: FormData) => Promise<unknown>, body: Record<string, string>];
+type Case = [name: string, perm: AdminPermission, fn: (prev: { ok: boolean }, fd: FormData) => Promise<unknown>, body: Record<string, string>];
 const CASES: Case[] = [
   ["saveEdition", P.catalogSubmit, catalog.saveEdition, { id: "ed_ds_ht2027", mode: "draft" }],
   ["createEdition", P.catalogSubmit, catalog.createEdition, { programId: "prog_ds", admissionPeriodId: "ap_ht2027", programCode: "NT-DS-NEW" }],
@@ -51,10 +51,14 @@ const CASES: Case[] = [
 ];
 
 /** Runs a form action and returns the redirect target (server actions end in redirect()). */
-async function call(fn: (fd: FormData) => Promise<unknown>, body: Record<string, string>): Promise<string> {
+async function call(fn: (prev: { ok: boolean }, fd: FormData) => Promise<unknown>, body: Record<string, string>): Promise<string> {
   const fd = new FormData();
   for (const [k, v] of Object.entries(body)) fd.set(k, v);
-  try { await fn(fd); } catch (e) {
+  try {
+    const r = (await fn({ ok: true }, fd)) as { ok?: boolean; formError?: string } | undefined;
+    // An error is returned (the form keeps its values); show it as the old ?error= string so assertions read the same.
+    if (r && r.ok === false) return `error=${r.formError ?? ""}`;
+  } catch (e) {
     const d = (e as { digest?: string }).digest;
     if (d?.startsWith("NEXT_REDIRECT")) return decodeURIComponent(d.split(";")[2]);
     throw e;

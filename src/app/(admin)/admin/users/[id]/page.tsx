@@ -14,7 +14,7 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const ctx = await guardPage("users.read", { type: "user", id });
   const rt = getAdminRuntime();
-  let d; try { d = rt.users.detail(id); } catch { notFound(); }
+  let d; try { d = await rt.users.detail(id); } catch { notFound(); }
   const tab = (TABS as readonly string[]).includes(one(sp.tab) ?? "") ? one(sp.tab)! : "profile";
   const can = (p: Parameters<typeof canRole>[1]) => canRole(ctx.actor.roles, p);
   const u = d.user;

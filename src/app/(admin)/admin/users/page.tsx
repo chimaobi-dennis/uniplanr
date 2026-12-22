@@ -13,7 +13,7 @@ export default async function UsersPage({ searchParams }: { searchParams: SP }) 
     country: one(sp.country) || undefined, intake: one(sp.intake) || undefined, advisorId: one(sp.advisor) || undefined,
     minCompleteness: one(sp.min) ? Number(one(sp.min)) : undefined,
   };
-  const page = getAdminRuntime().users.list(f, one(sp.cursor));
+  const page = await getAdminRuntime().users.list(f, one(sp.cursor));
   const qs = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k !== "cursor" && one(v) ? [[k, one(v)!]] : [])));
   const pii = canRole(ctx.actor.roles, "users.read_pii");
   return (

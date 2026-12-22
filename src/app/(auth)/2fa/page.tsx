@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { twoFactorAction } from "../actions";
 import { getAccounts } from "@/modules/accounts";
 import { AuthCard, ErrorNote, Field, btnCls, one } from "../ui";
@@ -41,12 +42,12 @@ export default async function TwoFactorPage({ searchParams }: PageProps<"/2fa">)
         </div>
       ) : null}
       {setup && !info ? null : (
-        <form action={twoFactorAction} className="space-y-4">
+        <Form action={twoFactorAction} className="space-y-4">
           <input type="hidden" name="next" value={one(q.next) ?? "/"} />
           {setup ? <input type="hidden" name="setup" value="1" /> : null}
           <Field label="Code" name="code" autoComplete="one-time-code" />
           <SubmitButton className={btnCls}>{setup ? "Turn on" : "Verify"}</SubmitButton>
-        </form>
+        </Form>
       )}
     </AuthCard>
   );

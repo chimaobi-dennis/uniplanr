@@ -6,7 +6,7 @@ import { gdprAdvance } from "../actions";
 export default async function GdprPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("users.gdpr.read");
-  const rows = getAdminRuntime().users.gdprQueue();
+  const rows = await getAdminRuntime().users.gdprQueue();
   return (
     <>
       <PageHeader title="Data requests" desc="Exports and deletions. Deletions need two different people to confirm." />

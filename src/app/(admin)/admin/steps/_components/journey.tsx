@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import Link from "next/link";
 import type { StepTemplate } from "@/contracts";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -52,8 +53,8 @@ export function JourneyRows({ rows, sel, back, names, canEdit }: { rows: MapRow[
             {r.pending && <Badge tone="warn">draft: students do not see it yet</Badge>}
             {canEdit && readOnly && (
               <>
-                <form action={overrideStep}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="mode" value="override" /><ScopeFields sel={sel} back={back} /><SubmitButton className={btn}>Override</SubmitButton></form>
-                <form action={overrideStep}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="mode" value="hide" /><ScopeFields sel={sel} back={back} /><SubmitButton className={btn}>Hide here</SubmitButton></form>
+                <Form action={overrideStep}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="mode" value="override" /><ScopeFields sel={sel} back={back} /><SubmitButton className={btn}>Override</SubmitButton></Form>
+                <Form action={overrideStep}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="mode" value="hide" /><ScopeFields sel={sel} back={back} /><SubmitButton className={btn}>Hide here</SubmitButton></Form>
               </>
             )}
             {canEdit && r.origin === "hidden" && r.from === sel.level && <Link className={btn} href={`/admin/steps/${t.id}`}>Edit hide rule</Link>}

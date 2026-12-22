@@ -23,7 +23,7 @@ export default async function PlansPage({ searchParams }: { searchParams: SP }) 
           </Card>
         ))}
         <Card title="Coupons"><Table head={["Code", "Off", "Used", "Cap", "Expires", "Plans", "Status"]}>
-          {rt.billing.coupons().map((c) => <tr key={c.code}><Td>{c.code}</Td><Td>{c.percentOff}%</Td><Td>{c.redeemed}</Td><Td>{c.maxRedemptions ?? "∞"}</Td><Td>{when(c.expiresAt ?? undefined)}</Td><Td>{c.plans.join(", ")}</Td><Td><Badge tone={c.active ? "green" : "gray"}>{c.active ? "active" : "off"}</Badge></Td></tr>)}</Table>
+          {(await rt.billing.coupons()).map((c) => <tr key={c.code}><Td>{c.code}</Td><Td>{c.percentOff}%</Td><Td>{c.redeemed}</Td><Td>{c.maxRedemptions ?? "∞"}</Td><Td>{when(c.expiresAt ?? undefined)}</Td><Td>{c.plans.join(", ")}</Td><Td><Badge tone={c.active ? "green" : "gray"}>{c.active ? "active" : "off"}</Badge></Td></tr>)}</Table>
           {cedit && <div className="mt-3 max-w-xl"><ActionForm title="New or update coupon" action={saveCoupon}><div className="grid grid-cols-2 gap-3"><Field label="Code" name="code" required /><Field label="Percent off" name="percentOff" type="number" min={1} max={100} required /><Field label="Max redemptions (blank = none)" name="maxRedemptions" /><Field label="Expires" name="expiresAt" type="date" /><Field label="Plans (comma separated)" name="plans" defaultValue="pro,premium" /><label className="flex items-center gap-2 pt-6"><input type="checkbox" name="active" defaultChecked /> Active</label></div></ActionForm></div>}
         </Card>
       </div>

@@ -69,11 +69,11 @@ describe("guard", () => {
 });
 
 describe("users", () => {
-  it("server-paginated list over 100k users answers in under 500 ms", () => {
+  it("server-paginated list over 100k users answers in under 500 ms", async () => {
     const rt = createAdminRuntime({ users: 10 });
     for (const u of generateUsers(100_000, 3)) rt.state.users.set(`big_${u.id}`, { ...u, id: `big_${u.id}` });
     const t = performance.now();
-    const page = rt.users.list({ plan: "pro", country: "NG" }, undefined, 25);
+    const page = await rt.users.list({ plan: "pro", country: "NG" }, undefined, 25);
     expect(performance.now() - t).toBeLessThan(500);
     expect(page.items.length).toBe(25);
   });
