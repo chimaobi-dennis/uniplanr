@@ -1,11 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #0b0b10;
-  --ink-soft: #1c1c26;
-  --brand: #faff08;
-  --brand-strong: #e8ee00;
-  --lilac: #f1ecff;
+  /* Palette taken from the Uniplanr Instagram: navy, violet, gold, red-orange CTA. */
+  --ink: #0d1233;
+  --ink-soft: #1b2257;
+  --navy: #1f2a7a;
+  --violet: #5b3fd1;
+  --brand: #f5b82e;
+  --brand-strong: #e0a21b;
+  --cta: #e5483a;
+  --lilac: #eeeaff;
+  --blush: #fdeee9;
   --muted: #5b5b6b;
   --danger: #b42318;
   --success: #067647;
@@ -17,6 +22,10 @@
   --color-ink-soft: var(--ink-soft);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
+  --color-navy: var(--navy);
+  --color-violet: var(--violet);
+  --color-cta: var(--cta);
+  --color-blush: var(--blush);
   --color-lilac: var(--lilac);
   --color-muted: var(--muted);
   --color-danger: var(--danger);
@@ -43,7 +52,7 @@ body {
 }
 
 dialog::backdrop {
-  background: rgb(11 11 16 / 0.55);
+  background: rgb(13 18 51 / 0.55);
 }
 
 @keyframes up-fade-in {

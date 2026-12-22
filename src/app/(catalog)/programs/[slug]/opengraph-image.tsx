@@ -14,12 +14,12 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#0b0b10", color: "#fff", padding: 72 }}>
-        <div style={{ fontSize: 32, letterSpacing: 6, color: "#faff08" }}>UNIPLANR</div>
+        <div style={{ fontSize: 32, letterSpacing: 6, color: "#f5b82e" }}>UNIPLANR</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1 }}>{v?.program.name ?? "Programme"}</div>
           <div style={{ fontSize: 36, marginTop: 24, color: "#cfcfe0" }}>{v ? `${v.university.name}${v.university.city ? ` · ${v.university.city}` : ""}` : ""}</div>
         </div>
-        <div style={{ fontSize: 28, color: "#faff08" }}>{v ? `${LEVEL_LABEL[v.program.level] ?? ""} · ${TERM_LABEL[v.edition.intakeTerm]} ${v.edition.academicYear}` : ""}</div>
+        <div style={{ fontSize: 28, color: "#f5b82e" }}>{v ? `${LEVEL_LABEL[v.program.level] ?? ""} · ${TERM_LABEL[v.edition.intakeTerm]} ${v.edition.academicYear}` : ""}</div>
       </div>
     ),
     size,
