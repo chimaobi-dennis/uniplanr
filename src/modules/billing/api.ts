@@ -2,10 +2,13 @@ import type {
   BudgetCheck, CheckoutSession, ConsumeDocumentSlotInputSchema, DocumentSlotResult, Entitlements, Plan, PlanKey, UsageRecord,
 } from "@/contracts";
 import type { z } from "zod";
+import type { BillingAdmin } from "./admin";
 
 export type ConsumeDocumentSlotInput = z.infer<typeof ConsumeDocumentSlotInputSchema>;
 
 export interface BillingApi {
+  /** Staff console facade (real mode only): plans, orders, refunds, provider status. RBAC and audit are the admin module's job. */
+  readonly admin?: BillingAdmin;
   getEntitlements(userId: string): Promise<Entitlements>;
   checkBudget(userId: string, estimateMicroUsd: number): Promise<BudgetCheck>;
   recordUsage(record: Omit<UsageRecord, "id"> & { id?: string }): Promise<void>;

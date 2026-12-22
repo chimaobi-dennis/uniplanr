@@ -142,3 +142,14 @@ Cause: a run with a URL and no pasted content is created as `queued` for a fetch
 ## Matching read the fixture catalogue in production (round 12)
 
 `getMatching()` real mode called `createMatchingReal()` with no deps, which defaulted to `createCatalogFake()`: chat `matchPrograms`, scholarship matching and the dashboard ranked sample programmes. Now `configureMatching(deps)` (called by the composition root for MODULE_MATCHING=real) injects the catalogue port (editions, scholarship editions, links, schemes), and real mode uses `createMatchingConfigured()`, which throws at start-up if it was not configured, so it can never silently fall back to fixtures. `createMatchingReal()` keeps its fixture default for unit tests only. Test: `src/server/__tests__/matching-real.pglite.test.ts` (an edition in the PGlite database is ranked, no fixture edition is).
+
+## Admin billing on the real database (round 13)
+
+Verified in code: `BillingAdmin` existed in the billing module and the runtime built one, but `createBillingReal()` never exposed it, so `configureAdmin` never found a billing port and Plans and Payments read the demo lists in `admin/store.ts`, a refund only changed an in-memory row, "test connection" passed when keys looked set, and routing rules lived in memory, while the badge said "real".
+
+- `createBillingReal().admin` now exposes the facade. `BillingAdmin` gained `catalog()` and `setPlanPrices()` (default tier, `plan_price` rows).
+- `admin/services/billing-real.ts`: Plans list and edit (limits, budget, SMS cap, default-tier prices), Payments with the payer's email, failed-payment follow-up, refunds through the provider adapter (the provider webhook sets the final status; a provider that is not configured refuses instead of pretending), and payment routing rules persisted in the `setting` table (loaded at start-up). Every write is audited.
+- Provider keys and enable/disable stay on the admin config repo (same table and format): the billing port handed to the admin services has no key or settings writers, so a key is never written twice with two master keys.
+- Test connection now calls the adapter probe: an unconfigured provider fails.
+- `billingReads(...).source` is `real` only when plans, orders and provider settings all come from the database; otherwise `demo`.
+- Test: `src/server/__tests__/admin-billing.pglite.test.ts`.

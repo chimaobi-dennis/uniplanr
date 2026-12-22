@@ -24,7 +24,10 @@ export interface AccountsPort {
 
 /** Subset of WS-L's BillingAdmin. */
 export interface BillingAdminPort {
-  listPlans?(): Promise<unknown[]>;
+  listPlans?(): Promise<unknown>;
+  /** Plans plus price tiers as stored. */
+  catalog?(): Promise<{ plans: Record<string, { key: string; name: string; documents: { limit: number | null; revisionsPerDocument: number; lifetime?: boolean }; smsMonthlyCap: number; aiBudgetMicroUsd: number; features: Record<string, boolean> }>; tiers: { key: string; currency: string; countries: string[]; prices: Record<string, { monthly: number; season: number }> }[] }>;
+  setPlanPrices?(key: "pro" | "premium", prices: { monthly?: number; season?: number }): Promise<void>;
   updatePlan?(key: string, patch: Record<string, unknown>): Promise<unknown>;
   listOrders?(filter?: Record<string, unknown>): Promise<unknown[]>;
   refund?(orderId: string, amountMinor: number | null): Promise<unknown>;

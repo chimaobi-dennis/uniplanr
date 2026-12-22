@@ -20,6 +20,7 @@ const appUrl = () => process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "
 
 export function createBillingReal(): BillingApi {
   return {
+    get admin() { return getBillingRuntime().admin; },
     getEntitlements: (userId) => getBillingRuntime().billing.getEntitlements(userId),
     checkBudget: (userId, estimate) => getBillingRuntime().billing.checkBudget(userId, estimate),
     async recordUsage(r: Omit<UsageRecord, "id"> & { id?: string }) {

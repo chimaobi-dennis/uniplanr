@@ -27,6 +27,16 @@ export class BillingAdmin {
     return (await this.d.catalog.get()).plans;
   }
 
+  /** Plans and price tiers as stored (the admin Plans page shows the default tier). */
+  catalog() {
+    return this.d.catalog.get();
+  }
+  /** Default-tier prices in minor units. */
+  async setPlanPrices(key: Exclude<PlanKey, "free">, prices: { monthly?: number; season?: number }) {
+    for (const v of [prices.monthly, prices.season]) if (v !== undefined) z.number().int().nonnegative().parse(v);
+    await this.d.catalog.setDefaultPrices(key, prices);
+  }
+
   async updatePlan(key: PlanKey, patch: Partial<Omit<PlanConfig, "key">>) {
     const cat = await this.d.catalog.get();
     const next = PlanConfig.parse({ ...cat.plans[key], ...patch, key });

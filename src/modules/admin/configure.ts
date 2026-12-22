@@ -12,6 +12,7 @@ import type { ResourceFacts } from "./can";
 import { pickPort, type AccountsPort, type AiAdminPort, type BillingAdminPort, type ChatReadPort, type DocumentsAdvisorPort, type ExternalPorts } from "./ports";
 import { getAdminRuntime } from "./runtime";
 import { createSqlBillingOverrides } from "./services/billing-sql";
+import { createRealBillingOverrides } from "./services/billing-real";
 import { createSqlUserOverrides } from "./services/users-sql";
 import { createSqlAuditStore, type SqlTx } from "./sql-audit";
 import type { AdminSession } from "./guard";
@@ -75,7 +76,20 @@ export async function configureAdmin(deps: AdminDeps): Promise<ConfigureResult> 
     out.session = "accounts"; ext.accounts = accounts;
   } else out.missing.push("accounts.getSession");
 
-  const billing = pickPort<BillingAdminPort>(apis.billing, "providerStatus"); if (billing) ext.billing = billing; else out.missing.push("billing admin (expose `admin` with providerStatus/listPlans/...)");
+  const billing = pickPort<BillingAdminPort>(apis.billing, "providerStatus");
+  if (billing) {
+    // Provider keys and settings stay on the admin config repo (same table, same format): hand the services only plans, orders, refunds and the probe,
+    // so a key is never written twice with two different master keys.
+    const b = billing as unknown as Record<string, ((...a: unknown[]) => unknown) | undefined>;
+    const bound = Object.fromEntries(["listPlans", "catalog", "setPlanPrices", "updatePlan", "listOrders", "refund", "testConnection", "grantDocumentSlots", "grantPlanTime"]
+      .filter((k) => typeof b[k] === "function").map((k) => [k, b[k]!.bind(billing)])) as BillingAdminPort;
+    ext.billing = bound;
+    if (isSql(deps.db) && bound.catalog && bound.updatePlan && bound.setPlanPrices && bound.listOrders && bound.refund) {
+      const real = createRealBillingOverrides(bound as never, deps.db, rt.state);
+      Object.assign(rt.billing, real, { isReal: true });
+      await real.loadRouting().catch(() => undefined);
+    }
+  } else out.missing.push("billing admin (expose `admin` with providerStatus/listPlans/...)");
   const ai = pickPort<AiAdminPort>(apis.ai, "listModels"); if (ai) ext.ai = ai; else out.missing.push("ai admin (expose `admin` = createAiAdmin(...))");
   const documents = pickPort<DocumentsAdvisorPort>(apis.documents, "advisorList"); if (documents) ext.documents = documents; else out.missing.push("documents advisor API");
   const chat = pickPort<ChatReadPort>(apis.chat, "getTranscript"); if (chat) ext.chat = chat; else out.missing.push("chat transcript reader");

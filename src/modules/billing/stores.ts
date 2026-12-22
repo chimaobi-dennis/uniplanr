@@ -1,5 +1,5 @@
 import type { DocumentTarget as DocTarget } from "@/contracts";
-import type { PlanCatalog, PlanConfig, Subscription, UsageRecord } from "./types";
+import type { PlanCatalog, PlanConfig, PlanKey, Subscription, UsageRecord } from "./types";
 import { DEFAULT_PLAN_CATALOG } from "./plans";
 
 export interface PlanCatalogRepository {
@@ -7,6 +7,8 @@ export interface PlanCatalogRepository {
   /** Admin edit of one plan (validated by the caller). */
   update(config: PlanConfig): Promise<void>;
   setAiAccessMode(mode: "open" | "limited"): Promise<void>;
+  /** Admin edit of the default (global) price tier, in minor units. Omitted fields are left alone. */
+  setDefaultPrices(plan: Exclude<PlanKey, "free">, prices: { monthly?: number; season?: number }): Promise<void>;
 }
 
 export interface SubscriptionStore {
@@ -67,6 +69,13 @@ export class InMemoryPlanCatalog implements PlanCatalogRepository {
   }
   async update(config: PlanConfig) {
     this.catalog.plans[config.key] = config;
+  }
+  async setDefaultPrices(plan: Exclude<PlanKey, "free">, prices: { monthly?: number; season?: number }) {
+    const tier = this.catalog.tiers.find((t) => t.countries.length === 0) ?? this.catalog.tiers[0];
+    if (!tier) return;
+    const cur = (tier.prices[plan] ??= { monthly: 0, season: 0 });
+    if (prices.monthly !== undefined) cur.monthly = prices.monthly;
+    if (prices.season !== undefined) cur.season = prices.season;
   }
   async setAiAccessMode(mode: "open" | "limited") {
     this.catalog.aiAccessMode = mode;

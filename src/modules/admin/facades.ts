@@ -3,7 +3,7 @@
  * admin row types; otherwise it serves the local in-memory implementation. `source` tells the screen which one answered so the UI
  * can say "demo data" instead of pretending.
  */
-import { AppError, TaskKeys, type PaymentProviderKey, type PlanKey, type TaskKey } from "@/contracts";
+import { AppError, TaskKeys, type PaymentProviderKey, type TaskKey } from "@/contracts";
 import type { AdminContext } from "./guard";
 import type { AdminRuntime } from "./runtime";
 import type * as T from "./types";
@@ -175,48 +175,21 @@ export interface BillingReads {
   providers(): Promise<T.ProviderSettings[]>;
 }
 export function billingReads(rt: AdminRuntime): BillingReads {
-  const b = rt.ext.billing; const local = rt.billing;
+  const local = rt.billing as typeof rt.billing & { isReal?: boolean };
   const repo = rt.ext.repos?.providers;
-  if (!b?.providerStatus && repo) {
-    return {
-      source: "real", plans: async () => local.plans(), payments: async (f) => local.payments(f),
-      async providers() {
-        const rows = await repo.list();
-        return local.providers().map((p) => {
-          const r = rows.filter((x) => x.provider === p.key).sort((x, y) => Number(y.enabled) - Number(x.enabled))[0];
-          if (!r) return { ...p, enabled: false, mode: "test" as const, lastTestAt: undefined, lastTestOk: undefined, keys: p.keys.map((k) => ({ name: k.name, set: false })) };
-          return { ...p, enabled: r.enabled, mode: r.mode, priority: r.priority, lastTestAt: r.lastTestAt, lastTestOk: r.lastTestOk, keys: p.keys.map((k) => { const f = r.keys.find((x) => x.name === k.name); return { name: k.name, set: !!f?.set, last4: f?.last4, updatedAt: r.credentialsUpdatedAt }; }) };
-        });
-      },
-    };
-  }
-  if (!b?.providerStatus) return { source: "demo", plans: async () => local.plans(), payments: async (f) => local.payments(f), providers: async () => local.providers() };
+  // "real" only when plans, orders and provider settings all come from the database. Otherwise the page says demo.
+  const source: Source = local.isReal && repo ? "real" : "demo";
   return {
-    source: "real",
-    async plans() {
-      return ((await b.listPlans?.()) ?? []).map((p) => {
-        const r = rec(p); const lim = rec(r.limits); const prices = Array.isArray(r.prices) ? (r.prices as Rec[]) : [];
-        const price = (period: string) => rec(prices.find((x) => x.period === period)?.price);
-        const f = rec(r.features);
-        return { key: str(r.key) as PlanKey, name: str(r.name), monthlyMinor: numv(price("monthly").amountMinor), seasonMinor: numv(price("season_pass").amountMinor), currency: str(price("monthly").currency, "USD"),
-          documentsPerPeriod: lim.documentsPerPeriod == null ? null : numv(lim.documentsPerPeriod), aiBudgetMicroUsd: numv(lim.aiBudgetMicroUsd), smsMonthlyCap: numv(lim.smsMonthlyCap), features: Object.fromEntries(Object.entries(f).map(([k, x]) => [k, !!x])), providerPriceIds: {} };
-      });
-    },
-    async payments(f) {
-      return ((await b.listOrders?.({ status: f?.status, provider: f?.provider })) ?? []).map((o) => {
-        const r = rec(o); const amt = rec(r.amount);
-        return { id: str(r.id), userId: str(r.userId), userEmail: str(r.userEmail, str(r.userId)), plan: str(r.plan, "pro") as PlanKey, provider: str(r.provider) as PaymentProviderKey, status: str(r.status, "pending") as T.PaymentRow["status"],
-          amountMinor: numv(amt.amountMinor), currency: str(amt.currency, "USD"), refundedMinor: numv(r.refundedMinor), createdAt: str(r.createdAt), providerRef: str(r.providerRef) };
-      }).filter((p) => !f?.q || p.userEmail.includes(f.q) || p.id === f.q);
-    },
+    source,
+    plans: async () => local.plans(),
+    payments: async (f) => local.payments(f),
     async providers() {
-      // Masked status only (never keys). Shape: array or record keyed by provider; merge onto the local settings skeleton.
-      const raw = await b.providerStatus!(); const entries: [string, Rec][] = Array.isArray(raw) ? (raw as Rec[]).map((x) => [str(x.provider ?? x.key), x]) : Object.entries(rec(raw)).map(([k, v]) => [k, rec(v)]);
+      if (!repo) return local.providers();
+      const rows = await repo.list();
       return local.providers().map((p) => {
-        const st = entries.find(([k]) => k === p.key)?.[1]; if (!st) return p;
-        const hint = st.hint ?? st.last4; const set = st.source === "env" || st.source === "store" || st.configured === true;
-        return { ...p, enabled: st.enabled == null ? p.enabled : !!st.enabled, mode: (st.mode === "live" ? "live" : st.mode === "test" ? "test" : p.mode),
-          keys: p.keys.map((k) => ({ ...k, set, last4: typeof hint === "string" ? hint.slice(-4) : undefined })) };
+        const r = rows.filter((x) => x.provider === p.key).sort((x, y) => Number(y.enabled) - Number(x.enabled))[0];
+        if (!r) return { ...p, enabled: false, mode: "test" as const, lastTestAt: undefined, lastTestOk: undefined, keys: p.keys.map((k) => ({ name: k.name, set: false })) };
+        return { ...p, enabled: r.enabled, mode: r.mode, priority: r.priority, lastTestAt: r.lastTestAt, lastTestOk: r.lastTestOk, keys: p.keys.map((k) => { const f = r.keys.find((x) => x.name === k.name); return { name: k.name, set: !!f?.set, last4: f?.last4, updatedAt: r.credentialsUpdatedAt }; }) };
       });
     },
   };

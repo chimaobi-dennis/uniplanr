@@ -88,6 +88,18 @@ export class PrismaPlanCatalog implements PlanCatalogRepository {
     await this.db.plan.update({ where: { key: config.key }, data: { name: config.name, entitlements: planToJson(config) as never } });
   }
 
+  async setDefaultPrices(plan: Exclude<PlanKey, "free">, prices: { monthly?: number; season?: number }) {
+    const row = await this.db.plan.findUnique({ where: { key: plan }, select: { id: true } });
+    if (!row) throw new Error(`Unknown plan ${plan}`);
+    const existing = await this.db.planPrice.findFirst({ where: { planId: row.id, region: null, active: true }, select: { currency: true } });
+    const currency = existing?.currency ?? "USD";
+    for (const [interval, amountMinor] of [["monthly", prices.monthly], ["season_pass", prices.season]] as const) {
+      if (amountMinor === undefined) continue;
+      const n = await this.db.planPrice.updateMany({ where: { planId: row.id, interval, region: null, active: true }, data: { amountMinor } });
+      if (n.count === 0) await this.db.planPrice.create({ data: { planId: row.id, interval, currency, amountMinor, region: null, active: true } });
+    }
+  }
+
   async setAiAccessMode(mode: "open" | "limited") {
     await this.db.setting.upsert({ where: { key: AI_MODE_KEY }, create: { key: AI_MODE_KEY, value: mode }, update: { value: mode } });
   }

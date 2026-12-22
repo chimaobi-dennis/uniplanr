@@ -44,6 +44,6 @@ export { createBillingParticipant } from "./participant";
 export type { BillingDataParticipant } from "./participant";
 export { createBillingFake } from "./fake";
 export { configureBilling, handleWebhook, getDataParticipant, setBillingAuditSink } from "./configure";
-export { getBillingRuntime, setBillingRuntime } from "./real";
+export { createBillingReal, getBillingRuntime, setBillingRuntime } from "./real";
 export { createRuntime, createPrismaRuntime, memoryStores, prismaStores } from "./runtime";
 export type { BillingRuntime, RuntimeStores, AuditEntry } from "./runtime";
