@@ -34,7 +34,19 @@ Re-merged later commits of every branch at the end (see "Final state"). `claude/
 
 ## Known gaps (read before the owner demo)
 
-1. **Persistence.** WS-R's container refuses a production start while any module runs fake or in-memory. Modules that have `configure<Name>(deps)` with Prisma/SQL repos (ai, knowledge, guides, notifications, per their status files) persist when `DATABASE_URL` is set; the rest (catalog admin store, content posts, billing, chat, documents, accounts) are in-memory per server instance. A deployment must set `APP_ENV=staging` to run with in-memory modules, and data is lost on restart. Every module owner still owes Prisma repos for the admin writes (programmes/editions/steps/providers).
+1. **Persistence (updated).** With `DATABASE_URL` set and `MODULE_ALL=real` (or per module), every module persists through its
+   `configure<Name>(deps)` Prisma repositories: accounts and sessions, catalogue (universities, programmes, editions, periods,
+   scholarships), steps and tracks, AI providers/models/routes, payment provider settings, billing, chat, documents, guides,
+   knowledge, notifications, admin audit, blog posts, university files, and (new, migration 20261222000800) document types and
+   writing templates. Verified by booting the real container on PGlite with every migration applied and by running the e2e suite
+   against it (`scripts/dev-db.ts`, `E2E_MODULE_ALL=real E2E_DATABASE_URL=...`). Still in memory: knowledge rollback snapshots in
+   admin (the knowledge module stores title/body per version in `knowledge_entry_version`), and `matching` (stateless).
+   Operational notes: the default mode is still `fake` outside production, so a dev server needs `MODULE_ALL=real` plus
+   `DATABASE_URL`; `APP_ENV=staging` skips the production guard; use `DATABASE_POOL_MAX=1` against single-connection servers.
+   Apply migrations up to `20261222000800` to Supabase, then `prisma/seed.ts` (now targets schema `uniplanr`) and
+   `src/modules/accounts/cli/seed-owner.ts` for the owner.
+   Real-mode e2e (desktop, PGlite): 65 pass, 12 fail; the failures need fake fixtures (the `data-science-msc` programme, the
+   scripted chat reply) or share e2e state, not persistence.
 2. **No live database was used** (no connection string). `docs/supabase.md` smoke test still pending.
 3. **Payments** all disabled (D6); billing checkout throws a clear message.
 4. **AI** needs `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` or a key pasted in admin (AI console) plus an active route; without one, AI actions say so.
