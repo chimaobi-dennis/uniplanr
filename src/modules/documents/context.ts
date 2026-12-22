@@ -70,36 +70,36 @@ export async function buildContextBundle(deps: DocumentsDeps, rec: ProjectRecord
     const { edition, program, university, money } = await programmeFacts(target.id);
     requirement = reqFor(project.docType, edition.requirements.documents.find((d) => d.type === project.docType));
     selectionCriteria = edition.requirements.selectionCriteria;
-    focusAreas = [...new Set([program.field, ...program.keywords])];
+    focusAreas = [...new Set([program.field, ...program.keywords, ...(program.courses ?? [])])];
     const ed = program.editorial;
-    programmeCorpus = [program.name, university.name, program.field, ...program.keywords, ed?.about, ed?.career, ed?.campus, ed?.studentLife, ...selectionCriteria, requirement.instructions].filter(Boolean).join("\n");
+    programmeCorpus = [program.name, university.name, program.field, ...program.keywords, ...(program.courses ?? []), ed?.about, ed?.career, ed?.campus, ed?.studentLife, ...selectionCriteria, requirement.instructions].filter(Boolean).join("\n");
     facts = { programmeName: program.name, universityName: university.name, credits: program.credits, durationMonths: program.durationMonths, money };
     const quote = requirement.provenance?.source;
     targetFacts = {
-      name: program.name, university: university.name, description: ed?.about, courses: [], selectionCriteria,
+      name: program.name, university: university.name, description: ed?.about, courses: program.courses ?? [], selectionCriteria,
       guidanceQuotes: quote ? [quote] : [],
     };
   } else {
     const sv = await deps.scholarships.getScholarshipEdition(target.id, userId);
     if (!sv) throw new AppError("not_found", "Scholarship edition not found");
     const r = sv.edition.requirements;
-    const prompt = r.essayPrompts.find((p) => p.id === meta.promptId) ?? (project.docType === "scholarship_essay" ? r.essayPrompts[0] : undefined);
+    const prompt = r.essayPrompts.find((p) => p.id === (project.promptId ?? meta.promptId)) ?? (project.docType === "scholarship_essay" ? r.essayPrompts[0] : undefined);
     const docReq = r.documents.find((d) => d.type === project.docType);
     requirement = prompt
       ? { type: project.docType, required: true, wordLimit: prompt.wordLimit ?? docReq?.wordLimit, pageLimit: docReq?.pageLimit, format: docReq?.format, instructions: prompt.prompt, aiAssistance: docReq?.aiAssistance ?? "unspecified", aiAssistanceNote: docReq?.aiAssistanceNote, provenance: docReq?.provenance }
       : reqFor(project.docType, docReq);
     selectionCriteria = r.selectionCriteria.map((c) => c.criterion);
-    appliedProgramEditionId = sv.appliedProgramEditionId;
-    programmeCorpus = [sv.scholarship.name, sv.scholarship.funder, sv.funderMission, prompt?.prompt, prompt?.evaluationEmphasis, ...selectionCriteria].filter(Boolean).join("\n");
+    appliedProgramEditionId = project.appliedProgramEditionId ?? sv.appliedProgramEditionId;
+    programmeCorpus = [sv.scholarship.name, sv.scholarship.funder, (sv.funderMission ?? sv.scholarship.funderMission), prompt?.prompt, prompt?.evaluationEmphasis, ...selectionCriteria].filter(Boolean).join("\n");
     targetFacts = {
       name: sv.scholarship.name, university: sv.scholarship.funder, courses: [], selectionCriteria,
-      guidanceQuotes: prompt?.source ? [prompt.source] : [], essayPrompt: prompt?.prompt, funderMission: sv.funderMission,
+      guidanceQuotes: prompt?.source ? [prompt.source] : [], essayPrompt: prompt?.prompt, funderMission: (sv.funderMission ?? sv.scholarship.funderMission),
     };
     facts = { programmeName: sv.scholarship.name, universityName: sv.scholarship.funder, money: [] };
     if (appliedProgramEditionId) {
       const a = await programmeFacts(appliedProgramEditionId);
-      focusAreas = [...new Set([a.program.field, ...a.program.keywords])];
-      programmeCorpus += "\n" + [a.program.name, a.university.name, a.program.field, ...a.program.keywords, a.program.editorial?.about].filter(Boolean).join("\n");
+      focusAreas = [...new Set([a.program.field, ...a.program.keywords, ...(a.program.courses ?? [])])];
+      programmeCorpus += "\n" + [a.program.name, a.university.name, a.program.field, ...a.program.keywords, ...(a.program.courses ?? []), a.program.editorial?.about].filter(Boolean).join("\n");
       facts = { ...facts, credits: a.program.credits, durationMonths: a.program.durationMonths, money: a.money };
     }
   }

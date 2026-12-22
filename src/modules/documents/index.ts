@@ -26,3 +26,18 @@ export const getDocuments = selectModule("documents", { fake: () => createDocume
 // Test/eval support (synthetic neighbours + scripted offline writer). Not used by app code.
 export { createTestKit, synthEditions, synthScholarship } from "./testkit";
 export type { TestKit, ScriptedAiOptions } from "./testkit";
+
+/** Account export/delete participant (E6). Register at app bootstrap: getAccounts().registerParticipant(documentsParticipant). */
+export const documentsParticipant = {
+  name: "documents",
+  async export(userId: string) {
+    const d = getDocuments();
+    const [projects, files, stories] = await Promise.all([d.listProjects(userId), d.listFiles(userId), d.listStories(userId)]);
+    return {
+      projects: projects.map((p) => ({ id: p.id, docType: p.docType, target: p.target, status: p.status, createdAt: p.createdAt })),
+      files: files.map((f) => ({ id: f.id, name: f.name, docType: f.docType, sizeBytes: f.sizeBytes, createdAt: f.createdAt })),
+      stories: stories.map((s) => ({ topic: s.topic, text: s.text })),
+    };
+  },
+  async delete(userId: string) { await getDocuments().deleteAllForUser(userId); },
+};

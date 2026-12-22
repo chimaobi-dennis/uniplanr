@@ -26,6 +26,18 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
   const newId = deps.newId ?? ((p: string) => `${p}_${randomUUID()}`);
   const cfg = { maxUploadBytes: 50 * TEN_MB, maxInlineUploadBytes: TEN_MB, retentionDays: 30, signedUrlTtlSeconds: 300, ...deps.config };
   const repo = deps.repo;
+  /** Maps gateway errors (WS-N GatewayError codes) to app errors; everything else propagates unchanged. */
+  const ai: DocumentsDeps["ai"] = {
+    async run(task, input, ctx) {
+      try { return await deps.ai.run(task, input, ctx); } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === "BUDGET_EXCEEDED") throw new AppError("budget_exhausted", "The AI budget for this period is used up. Your documents and templates stay available.");
+        if (code === "AI_DISABLED") throw new AppError("ai_disabled", "AI writing is temporarily unavailable.", { retryable: true });
+        if (code === "ALL_MODELS_FAILED" || code === "NO_AVAILABLE_MODEL") throw new AppError("provider_unavailable", "The writing assistant is unavailable. Please try again shortly.", { retryable: true });
+        throw e;
+      }
+    },
+  };
 
   // ───────── helpers
   async function own(userId: string, projectId: string, opts: { allowDeleted?: boolean } = {}): Promise<ProjectRecord> {
@@ -96,7 +108,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
     if (!limitStatus(body, req).within) {
       try {
         const lim = effectiveWordLimit(req)!;
-        const r = await deps.ai.run("doc.revise", buildShortenPayload(rec, b, body, lim), aiCtx(rec.project.userId, e));
+        const r = await ai.run("doc.revise", buildShortenPayload(rec, b, body, lim), aiCtx(rec.project.userId, e));
         const p = parseDraftOutput(r.output); if (p.body.trim()) body = p.body.trim();
       } catch { /* deterministic trim below */ }
       if (!limitStatus(body, req).within) { body = trimToLimit(body, req); repairs.push("Trimmed to fit the limit."); }
@@ -164,7 +176,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       const folder = await ensureFolder(userId, target);
       const t = now();
       const rec: ProjectRecord = {
-        project: { id: newId("doc"), userId, target, docType, status: "interview", revisionsUsed: 0, currentVersionId: null, isAiGenerated: false, createdAt: t, updatedAt: t },
+        project: { id: newId("doc"), userId, target, docType, status: "interview", revisionsUsed: 0, currentVersionId: null, isAiGenerated: false, createdAt: t, updatedAt: t, ...(opts?.promptId ? { promptId: opts.promptId } : {}), ...(opts?.appliedProgramEditionId ? { appliedProgramEditionId: opts.appliedProgramEditionId } : {}) },
         meta: newMeta({ promptId: opts?.promptId, folderId: folder.id, acknowledgedAiPolicy: opts?.acknowledgedAiPolicy ?? b.aiPolicy.level !== "restricted" }),
       };
       await repo.saveProject(rec); // NO slot consumed here
@@ -213,7 +225,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
           const b = await buildContextBundle(deps, rec);
           const e = await deps.billing.getEntitlements(userId);
           if (!aiBlocked(b) && (await deps.billing.checkBudget(userId, 5_000)).allowed) {
-            const r = await deps.ai.run("doc.interview", { docTypeName: getDocumentType(rec.project.docType)?.name ?? rec.project.docType, bundle: b, answers: [] }, aiCtx(userId, e));
+            const r = await ai.run("doc.interview", { docTypeName: getDocumentType(rec.project.docType)?.name ?? rec.project.docType, bundle: b, answers: [] }, aiCtx(userId, e));
             qs = acceptAiQuestions(parseInterviewOutput(r.output)) ?? qs;
           }
         } catch { /* fall back to the bank */ }
@@ -256,7 +268,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
         if (!slot.ok) throw new AppError("entitlement_required", "You have no AI document slots left. Your existing documents and templates stay available.", { upgrade: upgradeFor(e, "Upgrade to write more documents with Uniplanr.") });
         await touch(rec, {}, { slotConsumed: true });
       }
-      const r = await deps.ai.run("doc.draft", payload(rec, b), aiCtx(userId, e));
+      const r = await ai.run("doc.draft", payload(rec, b), aiCtx(userId, e));
       const { body } = await finalise(rec, b, e, parseDraftOutput(r.output));
       await touch(rec, hadAi ? { revisionsUsed: rec.project.revisionsUsed + 1 } : {}, { contextVersion: b.context.version });
       return addVersion(rec, body, "ai", "drafting");
@@ -276,7 +288,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       const paras = splitParagraphs(cur.body);
       const idx = opts?.paragraphIndex;
       if (idx !== undefined && (idx < 0 || idx >= paras.length)) throw new AppError("validation_failed", "Paragraph not found");
-      const r = await deps.ai.run("doc.revise", payload(rec, b, { currentBody: cur.body, instruction, paragraph: idx !== undefined ? { index: idx, text: paras[idx]! } : undefined }), aiCtx(userId, e));
+      const r = await ai.run("doc.revise", payload(rec, b, { currentBody: cur.body, instruction, paragraph: idx !== undefined ? { index: idx, text: paras[idx]! } : undefined }), aiCtx(userId, e));
       const out = parseDraftOutput(r.output);
       let body = out.body.trim();
       if (idx !== undefined) { const copy = [...paras]; copy[idx] = body; body = copy.join("\n\n"); }
@@ -317,7 +329,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
         try {
           const e = await deps.billing.getEntitlements(userId);
           if (!aiBlocked(b) && (await deps.billing.checkBudget(userId, 8_000)).allowed) {
-            const r = await deps.ai.run("doc.check", { body, criteria: criteria.map((c) => c.criterion) }, aiCtx(userId, e));
+            const r = await ai.run("doc.check", { body, criteria: criteria.map((c) => c.criterion) }, aiCtx(userId, e));
             const parsed = CheckOutputSchema.safeParse(r.output);
             if (parsed.success) criteria = criteria.map((c) => { const j = parsed.data.criteria.find((x) => x.criterion === c.criterion); return j ? { criterion: c.criterion, addressed: c.addressed && j.addressed, note: j.note ?? c.note } : c; });
           }
@@ -489,7 +501,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       if (!f.extractedText) return null;
       const e = await deps.billing.getEntitlements(userId);
       if (!(await deps.billing.checkBudget(userId, 20_000)).allowed) throw new AppError("budget_exhausted", "AI budget used up.");
-      const r = await deps.ai.run("transcript.parse", { text: f.extractedText }, aiCtx(userId, e));
+      const r = await ai.run("transcript.parse", { text: f.extractedText }, aiCtx(userId, e));
       const parsed = TranscriptOutputSchema.safeParse(r.output);
       if (!parsed.success) return null;
       const items: ProfileProposal["items"] = [];

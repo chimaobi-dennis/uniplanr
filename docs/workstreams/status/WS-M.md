@@ -10,6 +10,9 @@
 ## Next
 - Prisma `DocumentsRepo` (needs WS-A tables, see Asks); encrypted storage adapter (WS-L crypto); real virus scanner; swap `_components/ui.tsx` Button for WS-C's after merge; job schedule for `purgeDeleted` (Inngest, WS-J1/ops).
 
+- Prisma `DocumentsRepo`: WS-A's tables are in claude/schema-v2-43b958 (34175e6): DocumentProject (meta Json, documentTypeId by slug, revisionAllowance, folderId, deletedAt), DocumentVersion (restoredFrom), DocumentFile, DocumentFolder, StoryEntry (unique userId+topic), ShareGrant, ProfileProposal, WritingTemplate, DocumentType; slot ledger is WS-L's. Map `repo.ts` after that branch merges.
+- Scholarship edition reader: WS-A says WS-D/WS-E own the port; still unanswered. Advisor assignment: asked WS-J1 (`isAssigned` from admin).
+
 ## Blocked
 - Nothing.
 
