@@ -1,0 +1,1047 @@
+[
+ {
+  "id": "ed-cs-ai",
+  "programId": "p-cs-ai",
+  "programName": "MSc Artificial Intelligence (synthetic)",
+  "universityId": "u2",
+  "status": "open",
+  "fieldKeys": [
+   "computer_science",
+   "software_engineering"
+  ],
+  "keywords": [
+   "machine learning"
+  ],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "computer_science",
+     "software_engineering"
+    ],
+    "acceptRelated": true
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     },
+     {
+      "test": "TOEFL",
+      "minOverall": 90
+     }
+    ]
+   },
+   "prerequisiteCredits": [
+    {
+     "area": "mathematics",
+     "credits": 15
+    },
+    {
+     "area": "programming",
+     "credits": 15
+    }
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-data-sci",
+  "programId": "p-data-sci",
+  "programName": "MSc Data Science (synthetic)",
+  "universityId": "u3",
+  "status": "open",
+  "fieldKeys": [
+   "computer_science",
+   "data_science",
+   "statistics",
+   "mathematics"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "computer_science",
+     "data_science",
+     "statistics",
+     "mathematics"
+    ],
+    "acceptRelated": false
+   },
+   "minGrade": {
+    "value": 3,
+    "scale": "gpa_4",
+    "mandatory": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "prerequisiteCredits": [
+    {
+     "area": "statistics",
+     "credits": 7.5
+    }
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-ee-embedded",
+  "programId": "p-ee-embedded",
+  "programName": "MSc Embedded Systems (synthetic)",
+  "universityId": "u4",
+  "status": "open",
+  "fieldKeys": [
+   "electrical_engineering",
+   "electronics",
+   "telecommunications",
+   "computer_science"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "electrical_engineering",
+     "electronics",
+     "telecommunications",
+     "computer_science"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     },
+     {
+      "test": "TOEFL",
+      "minOverall": 90
+     }
+    ]
+   },
+   "prerequisiteCredits": [
+    {
+     "area": "mathematics",
+     "credits": 30
+    }
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-mech-sust",
+  "programId": "p-mech-sust",
+  "programName": "MSc Sustainable Mechanical Engineering (synthetic)",
+  "universityId": "u5",
+  "status": "open",
+  "fieldKeys": [
+   "mechanical_engineering",
+   "industrial_engineering"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "mechanical_engineering",
+     "industrial_engineering"
+    ],
+    "acceptRelated": true
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-civil",
+  "programId": "p-civil",
+  "programName": "MSc Infrastructure (synthetic)",
+  "universityId": "u1",
+  "status": "open",
+  "fieldKeys": [
+   "civil_engineering",
+   "architecture"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "civil_engineering",
+     "architecture"
+    ],
+    "acceptRelated": false
+   },
+   "minGrade": {
+    "value": 60,
+    "scale": "pct_100",
+    "mandatory": true
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-finance",
+  "programId": "p-finance",
+  "programName": "MSc Finance (synthetic)",
+  "universityId": "u2",
+  "status": "open",
+  "fieldKeys": [
+   "finance",
+   "economics",
+   "business_administration",
+   "accounting"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "finance",
+     "economics",
+     "business_administration",
+     "accounting"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 7,
+      "minSubscore": 6.5
+     }
+    ]
+   },
+   "prerequisiteCredits": [
+    {
+     "area": "economics",
+     "credits": 30
+    }
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-mgmt",
+  "programId": "p-mgmt",
+  "programName": "MSc Management (synthetic)",
+  "universityId": "u3",
+  "status": "open",
+  "fieldKeys": [],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "workExperienceMonths": {
+    "min": 24,
+    "mandatory": true
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-pub-health",
+  "programId": "p-pub-health",
+  "programName": "MSc Public Health (synthetic)",
+  "universityId": "u4",
+  "status": "open",
+  "fieldKeys": [
+   "public_health",
+   "medicine",
+   "biology",
+   "sociology"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "public_health",
+     "medicine",
+     "biology",
+     "sociology"
+    ],
+    "acceptRelated": true
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-biotech",
+  "programId": "p-biotech",
+  "programName": "MSc Biotechnology (synthetic)",
+  "universityId": "u5",
+  "status": "open",
+  "fieldKeys": [
+   "biotechnology",
+   "biology",
+   "chemistry",
+   "chemical_engineering"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "biotechnology",
+     "biology",
+     "chemistry",
+     "chemical_engineering"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "prerequisiteCredits": [
+    {
+     "area": "chemistry",
+     "credits": 30
+    }
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-physics",
+  "programId": "p-physics",
+  "programName": "MSc Physics (synthetic)",
+  "universityId": "u1",
+  "status": "open",
+  "fieldKeys": [
+   "physics",
+   "mathematics"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "physics",
+     "mathematics"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "prerequisiteCredits": [
+    {
+     "area": "mathematics",
+     "credits": 45
+    }
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-intl-rel",
+  "programId": "p-intl-rel",
+  "programName": "MSc International Relations (synthetic)",
+  "universityId": "u2",
+  "status": "open",
+  "fieldKeys": [
+   "political_science",
+   "international_relations",
+   "sociology",
+   "law"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "political_science",
+     "international_relations",
+     "sociology",
+     "law"
+    ],
+    "acceptRelated": true
+   },
+   "minGrade": {
+    "value": 2,
+    "scale": "uk_class",
+    "mandatory": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-law",
+  "programId": "p-law",
+  "programName": "MSc Law and Technology (synthetic)",
+  "universityId": "u3",
+  "status": "open",
+  "fieldKeys": [
+   "law"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "law"
+    ],
+    "acceptRelated": false
+   },
+   "minGrade": {
+    "value": 2.5,
+    "scale": "de_1_5",
+    "mandatory": true
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 7
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-education",
+  "programId": "p-education",
+  "programName": "MSc Education (synthetic)",
+  "universityId": "u4",
+  "status": "open",
+  "fieldKeys": [
+   "education",
+   "psychology",
+   "sociology"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "education",
+     "psychology",
+     "sociology"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ],
+    "exemptNationalities": [
+     "GB",
+     "US",
+     "IE",
+     "CA",
+     "AU",
+     "NZ"
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-design",
+  "programId": "p-design",
+  "programName": "MSc Interaction Design (synthetic)",
+  "universityId": "u5",
+  "status": "open",
+  "fieldKeys": [
+   "design",
+   "media_communication",
+   "architecture"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "design",
+     "media_communication",
+     "architecture"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "documents": [
+    "portfolio",
+    "cv"
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-se-closed",
+  "programId": "p-se-closed",
+  "programName": "MSc Software Engineering (closed round) (synthetic)",
+  "universityId": "u1",
+  "status": "closed",
+  "fieldKeys": [
+   "software_engineering",
+   "computer_science"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2026-12-01T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "software_engineering",
+     "computer_science"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-cs-unknown",
+  "programId": "p-cs-unknown",
+  "programName": "MSc Computing (language unknown) (synthetic)",
+  "universityId": "u2",
+  "status": "open",
+  "fieldKeys": [
+   "computer_science"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "computer_science"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "unknown": [
+    "language"
+   ]
+  }
+ },
+ {
+  "id": "ed-open-emi",
+  "programId": "p-open-emi",
+  "programName": "MSc Cultural Studies (synthetic)",
+  "universityId": "u3",
+  "status": "open",
+  "fieldKeys": [],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ],
+    "exemptEnglishMediumDegree": true
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-env",
+  "programId": "p-env",
+  "programName": "MSc Environmental Science (synthetic)",
+  "universityId": "u4",
+  "status": "open",
+  "fieldKeys": [
+   "environmental_science",
+   "civil_engineering",
+   "biology"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "documentsDeadline": {
+   "instant": "2027-02-01T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "environmental_science",
+     "civil_engineering",
+     "biology"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-adv-math",
+  "programId": "p-adv-math",
+  "programName": "MSc Advanced Mathematics (requires master's) (synthetic)",
+  "universityId": "u5",
+  "status": "open",
+  "fieldKeys": [
+   "mathematics"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "master",
+   "acceptedFields": {
+    "fields": [
+     "mathematics"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-stats",
+  "programId": "p-stats",
+  "programName": "MSc Statistics (synthetic)",
+  "universityId": "u1",
+  "status": "open",
+  "fieldKeys": [
+   "statistics",
+   "mathematics"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "statistics",
+     "mathematics"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     },
+     {
+      "test": "PTE",
+      "minOverall": 62
+     }
+    ]
+   },
+   "prerequisiteCredits": [
+    {
+     "area": "statistics",
+     "credits": 15
+    },
+    {
+     "area": "mathematics",
+     "credits": 30
+    }
+   ],
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-ind-mgmt",
+  "programId": "p-ind-mgmt",
+  "programName": "MSc Industrial Management (synthetic)",
+  "universityId": "u2",
+  "status": "open",
+  "fieldKeys": [
+   "industrial_engineering",
+   "mechanical_engineering",
+   "business_administration"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-01-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "industrial_engineering",
+     "mechanical_engineering",
+     "business_administration"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5
+     }
+    ]
+   },
+   "workExperienceMonths": {
+    "min": 12,
+    "mandatory": false
+   },
+   "unknown": []
+  }
+ },
+ {
+  "id": "ed-telecom-late",
+  "programId": "p-telecom-late",
+  "programName": "MSc Telecommunications (late deadline) (synthetic)",
+  "universityId": "u3",
+  "status": "open",
+  "fieldKeys": [
+   "telecommunications",
+   "electrical_engineering"
+  ],
+  "keywords": [],
+  "intake": "2027-autumn",
+  "startDate": "2027-08-30",
+  "deadline": {
+   "instant": "2027-02-01T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "tuition": {
+   "annualSek": 120000,
+   "totalSek": 240000,
+   "euEeaExempt": true
+  },
+  "requirements": {
+   "degreeLevel": "bachelor",
+   "acceptedFields": {
+    "fields": [
+     "telecommunications",
+     "electrical_engineering"
+    ],
+    "acceptRelated": false
+   },
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6
+     }
+    ]
+   },
+   "unknown": []
+  }
+ }
+]

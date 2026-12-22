@@ -12,14 +12,14 @@
     "test": "vitest run --passWithNoTests",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
+    "eval": "tsx evals/_harness/cli.ts",
+    "eval:example": "tsx evals/_harness/cli.ts _example",
+    "e2e": "playwright test",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm test && SKIP_ENV_VALIDATION=1 MODULE_ALL=fake npm run build",
     "prisma:generate:legacy": "prisma generate --schema prisma/legacy/schema.prisma",
     "db:seed": "tsx prisma/seed.ts",
-    "etl": "tsx scripts/etl/cli.ts",
-    "eval": "tsx evals/_harness/cli.ts",
-    "eval:example": "tsx evals/_harness/cli.ts _example",
-    "e2e": "playwright test"
+    "etl": "tsx scripts/etl/cli.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.127",

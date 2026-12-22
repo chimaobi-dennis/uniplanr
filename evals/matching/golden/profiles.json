@@ -1,0 +1,2396 @@
+[
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p01",
+  "note": "base CS, strong"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p02",
+  "note": "no grade given"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 4.2,
+   "scale": "cgpa_5_ng"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p03",
+  "note": "grade on other scale"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 2.5,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p04",
+  "note": "grade below recommended"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 6,
+    "subscoreMin": 5.5,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p05",
+  "note": "IELTS 6.0 can retake"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p06",
+  "note": "no test at all"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "TOEFL",
+    "overall": 95,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p07",
+  "note": "TOEFL 95 only"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "Duolingo",
+    "overall": 125,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p08",
+  "note": "Duolingo only, unlisted"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7.5,
+    "subscoreMin": 7,
+    "takenOn": "2024-11-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p09",
+  "note": "expired IELTS"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p10",
+  "note": "IELTS without subscores"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "workExperienceMonths": 36,
+  "id": "p11",
+  "note": "36 months work"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "workExperienceMonths": 12,
+  "id": "p12",
+  "note": "12 months work"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "in_progress",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG",
+   "expectedCompletion": "2027-06-15"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p13",
+  "note": "degree in progress, finishing June"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "in_progress",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG",
+   "expectedCompletion": "2027-12-01"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p14",
+  "note": "degree finishing after start"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "in_progress",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p15",
+  "note": "degree in progress, no date"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "upper_secondary",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p16",
+  "note": "school leaver"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "master",
+   "status": "completed",
+   "fieldKey": "mathematics",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 90
+   },
+   {
+    "area": "statistics",
+    "credits": 30
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p17",
+  "note": "master's in mathematics"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "mathematics",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.8,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 60
+   },
+   {
+    "area": "statistics",
+    "credits": 30
+   },
+   {
+    "area": "programming",
+    "credits": 5
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p18",
+  "note": "maths bachelor"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "physics",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 40
+   },
+   {
+    "area": "statistics",
+    "credits": 20
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p19",
+  "note": "physics bachelor, maths 40"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "electrical_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.2,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 35
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p20",
+  "note": "EE bachelor"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "telecommunications",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 6.5,
+    "subscoreMin": 5,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 35
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p21",
+  "note": "telecom, IELTS sub 5"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "mechanical_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "plannedTests": [
+   {
+    "test": "IELTS",
+    "plannedOn": "2027-01-05"
+   }
+  ],
+  "id": "p22",
+  "note": "mechanical, test planned"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "mechanical_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.5,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p23",
+  "note": "mechanical, strong"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "industrial_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6.5,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "workExperienceMonths": 18,
+  "id": "p24",
+  "note": "industrial, 18 months work"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "civil_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 72,
+   "scale": "pct_100"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p25",
+  "note": "civil, 72%"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "civil_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 55,
+   "scale": "pct_100"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p26",
+  "note": "civil, 55%"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "civil_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.5,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p27",
+  "note": "civil, gpa on other scale"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "civil_engineering",
+   "institutionCountry": "NG"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p28",
+  "note": "civil, no grade"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "architecture",
+   "institutionCountry": "NG"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p29",
+  "note": "architecture, no grade"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "design",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "documentsReady": [
+   "cv"
+  ],
+  "id": "p30",
+  "note": "design, docs partly ready"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "economics",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6.5,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "economics",
+    "credits": 40
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p31",
+  "note": "economics, strong"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "economics",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 6.5,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "economics",
+    "credits": 40
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p32",
+  "note": "economics, IELTS 6.5"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "business_administration",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6.5,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "economics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p33",
+  "note": "business, 10 economics credits"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "finance",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6.5,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "economics",
+    "credits": 30
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p34",
+  "note": "finance, boundary 30 credits"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p35",
+  "note": "CS applying to finance"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "public_health",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p36",
+  "note": "public health"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "psychology",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p37",
+  "note": "psychology"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "biology",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "chemistry",
+    "credits": 30
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p38",
+  "note": "biology, chem 30"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "biology",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "chemistry",
+    "credits": 20
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p39",
+  "note": "biology, chem 20"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "chemistry",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "chemistry",
+    "credits": 60
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p40",
+  "note": "chemistry, chem 60"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "medicine",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p41",
+  "note": "medicine"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "political_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 2,
+   "scale": "uk_class"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p42",
+  "note": "political science, 2:1"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "political_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3,
+   "scale": "uk_class"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p43",
+  "note": "political science, 2:2"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "sociology",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p44",
+  "note": "sociology, gpa"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "law",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 2,
+   "scale": "de_1_5"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p45",
+  "note": "law, German 2.0"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "law",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3,
+   "scale": "de_1_5"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p46",
+  "note": "law, German 3.0"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "law",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 2,
+   "scale": "de_1_5"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 6.5,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p47",
+  "note": "law, IELTS 6.5"
+ },
+ {
+  "nationality": "GB",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "education",
+   "institutionCountry": "GB"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p48",
+  "note": "UK national, education, no test"
+ },
+ {
+  "nationality": "US",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "psychology",
+   "institutionCountry": "US"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p49",
+  "note": "US national, psychology, no test"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "education",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p50",
+  "note": "Nigerian, education, no test"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "humanities",
+   "institutionCountry": "NG",
+   "englishMedium": true
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p51",
+  "note": "humanities, English-medium degree"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "humanities",
+   "institutionCountry": "NG",
+   "englishMedium": false
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p52",
+  "note": "humanities, not English-medium, no test"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "humanities",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p53",
+  "note": "humanities with IELTS"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p54",
+  "note": "CS vs closed round"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "software_engineering",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p55",
+  "note": "software engineering"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "information_systems",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p56",
+  "note": "information systems"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "data_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.2,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p57",
+  "note": "data science, 10 stats"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "artificial_intelligence",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "id": "p58",
+  "note": "AI graduate vs unknown language"
+ },
+ {
+  "nationality": "DE",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "DE"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "budgetSekPerYear": 0,
+  "id": "p59",
+  "note": "German CS, budget 0"
+ },
+ {
+  "nationality": "NG",
+  "degree": {
+   "level": "bachelor",
+   "status": "completed",
+   "fieldKey": "computer_science",
+   "institutionCountry": "NG"
+  },
+  "grade": {
+   "value": 3.4,
+   "scale": "gpa_4"
+  },
+  "languageTests": [
+   {
+    "test": "IELTS",
+    "overall": 7,
+    "subscoreMin": 6,
+    "takenOn": "2026-10-01"
+   }
+  ],
+  "completedCredits": [
+   {
+    "area": "mathematics",
+    "credits": 20
+   },
+   {
+    "area": "programming",
+    "credits": 20
+   },
+   {
+    "area": "statistics",
+    "credits": 10
+   }
+  ],
+  "interests": [
+   "machine learning"
+  ],
+  "careerGoals": [],
+  "targetIntake": "2027-autumn",
+  "budgetSekPerYear": 50000,
+  "id": "p60",
+  "note": "Nigerian CS, tiny budget"
+ }
+]

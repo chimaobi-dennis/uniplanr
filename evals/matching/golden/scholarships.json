@@ -1,0 +1,182 @@
+[
+ {
+  "id": "sch-ed-global",
+  "scholarshipId": "sch-global",
+  "name": "Global Excellence (synthetic)",
+  "status": "published",
+  "deadline": {
+   "instant": "2027-02-10T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "criteria": {
+   "unknown": [],
+   "nationalities": {
+    "allow": [
+     "NG",
+     "GH",
+     "KE",
+     "ET"
+    ]
+   },
+   "degreeLevels": [
+    "bachelor"
+   ]
+  },
+  "links": [
+   {
+    "programEditionId": "ed-cs-ai",
+    "status": "published",
+    "source": "synthetic"
+   },
+   {
+    "programEditionId": "ed-data-sci",
+    "status": "published",
+    "source": "synthetic"
+   },
+   {
+    "programEditionId": "ed-ee-embedded",
+    "status": "published",
+    "source": "synthetic"
+   },
+   {
+    "programEditionId": "ed-mech-sust",
+    "status": "draft",
+    "source": "synthetic"
+   }
+  ]
+ },
+ {
+  "id": "sch-ed-eu",
+  "scholarshipId": "sch-eu",
+  "name": "EU Mobility (synthetic)",
+  "status": "published",
+  "deadline": {
+   "instant": "2027-02-20T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "criteria": {
+   "unknown": [],
+   "nationalities": {
+    "allow": [
+     "DE",
+     "FR",
+     "IT",
+     "ES"
+    ]
+   }
+  },
+  "links": [
+   {
+    "programEditionId": "ed-finance",
+    "status": "published",
+    "source": "synthetic"
+   }
+  ]
+ },
+ {
+  "id": "sch-ed-eng",
+  "scholarshipId": "sch-eng",
+  "name": "Engineering Merit (synthetic)",
+  "status": "published",
+  "deadline": {
+   "instant": "2027-03-15T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "criteria": {
+   "unknown": [],
+   "degreeLevels": [
+    "bachelor"
+   ],
+   "fields": [
+    "electrical_engineering",
+    "mechanical_engineering"
+   ],
+   "minGrade": {
+    "value": 3,
+    "scale": "gpa_4"
+   }
+  },
+  "links": [
+   {
+    "programEditionId": "ed-ee-embedded",
+    "status": "published",
+    "source": "synthetic"
+   },
+   {
+    "programEditionId": "ed-mech-sust",
+    "status": "published",
+    "source": "synthetic"
+   }
+  ]
+ },
+ {
+  "id": "sch-ed-expired",
+  "scholarshipId": "sch-expired",
+  "name": "Expired Funder (synthetic)",
+  "status": "published",
+  "deadline": {
+   "instant": "2026-11-30T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "criteria": {
+   "unknown": []
+  },
+  "links": [
+   {
+    "programEditionId": "ed-cs-ai",
+    "status": "published",
+    "source": "synthetic"
+   }
+  ]
+ },
+ {
+  "id": "sch-ed-unknown",
+  "scholarshipId": "sch-unknown",
+  "name": "Unknown Rules Funder (synthetic)",
+  "status": "published",
+  "deadline": {
+   "instant": "2027-03-01T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "criteria": {
+   "unknown": [
+    "nationalities"
+   ]
+  },
+  "links": [
+   {
+    "programEditionId": "ed-cs-ai",
+    "status": "published",
+    "source": "synthetic"
+   }
+  ]
+ },
+ {
+  "id": "sch-ed-lang",
+  "scholarshipId": "sch-lang",
+  "name": "Language Scholars (synthetic)",
+  "status": "published",
+  "deadline": {
+   "instant": "2027-03-01T23:59:00+01:00",
+   "ianaTimeZone": "Europe/Stockholm"
+  },
+  "criteria": {
+   "unknown": [],
+   "language": {
+    "tests": [
+     {
+      "test": "IELTS",
+      "minOverall": 7
+     }
+    ]
+   }
+  },
+  "links": [
+   {
+    "programEditionId": "ed-cs-ai",
+    "status": "published",
+    "source": "synthetic"
+   }
+  ]
+ }
+]
