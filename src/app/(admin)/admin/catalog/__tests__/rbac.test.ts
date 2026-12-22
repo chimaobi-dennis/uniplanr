@@ -29,7 +29,7 @@ const CASES: Case[] = [
   ["saveTemplates", P.catalogEdit, catalog.saveTemplates, { addToBasket: "https://p.example/{programCode}", search: "https://p.example/s?{programCode}", listingCrawl: "https://p.example/{periodId}", reason: "portal changed" }],
   ["runLinkCheck", P.ingestionRun, catalog.runLinkCheck, {}],
   ["prepareRollForward", P.rollforward, catalog.prepareRollForward, { admissionPeriodId: "ap_ht2027", reason: "next intake" }],
-  ["startIngestion", P.ingestionRun, ingestion.startIngestion, { kind: "csv" }],
+  ["startIngestion", P.ingestionRun, ingestion.startIngestion, { kind: "csv", content: "name,university\nA,B" }],
   ["decideItem", P.catalogPublish, ingestion.decideItem, { itemId: "nope", decision: "approve" }],
   ["bulkAccept", P.catalogPublish, ingestion.bulkAccept, { reason: "expected changes" }],
   ["saveScholarship", P.scholarshipsEdit, sch.saveScholarship, { id: "se1", scholarshipId: "s1", name: "S", funder: "F", kind: "external", cycle: "2027", applicationMode: "unknown" }],

@@ -121,3 +121,12 @@ Mechanical, behaviour-preserving only. `npm run check` stays green (1690 tests, 
 **Logging.** A refused login now logs `[auth] login refused: reason=<unknown_email|no_password_set|password_mismatch|account_not_active|staff_email_not_verified>` with only the hash prefix and the password length (never the password, hash or email). The person still sees one generic message.
 
 **Test.** `owner.test.ts`: a service built before the store is configured, an existing owner with 2FA, case-different email, wrong password and unknown email; fails on the old code, passes now.
+
+## Ingestion "Start run" said Saved and did nothing (round 10)
+
+Cause: a run with a URL and no pasted content is created as `queued` for a fetch worker, and production has no Inngest keys, so nothing ever picked it up, yet the page said "Saved." and listed no runs.
+
+- The form now validates: a portal listing, university page or SI PDF needs a full https:// URL (field error on URL); CSV and manual HTML need pasted content (field error on Pasted content). Input is kept.
+- Choice for the no-worker case: **a clear refusal, not an inline fetch.** Without `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, a run with no pasted content fails with "Background jobs are not configured on this site... Use Manual paste", and no job is created. Fetching a URL inside a server action would be an unbounded outbound request with no worker retry, timeout or scheduling; Manual paste already runs inline.
+- `/admin/ingestion` has a Recent runs table (started, source, status, fetched, extracted, for review, failed, cost in USD); a queued run reads "Queued (waiting for a worker)". `IngestionApi` gained `listJobs()`.
+- Test: `src/app/(admin)/admin/ingestion/start.test.ts`.

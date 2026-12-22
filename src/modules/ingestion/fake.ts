@@ -13,6 +13,7 @@ export function createIngestionFake(): IngestionApi {
       return job;
     },
     async getJob(id) { return jobs.get(id) ?? null; },
+    async listJobs() { return { jobs: [...jobs.values()] }; },
     async listReviewItems(f) {
       const list = [...items.values()].filter((i) => (!f?.jobId || i.jobId === f.jobId) && (!f?.status || i.status === f.status) && (!f?.kind || i.kind === f.kind));
       return { items: list, nextCursor: null };

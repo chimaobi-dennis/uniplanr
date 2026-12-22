@@ -11,7 +11,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function IngestionPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
-  const [, q, pending, views, periods] = await Promise.all([guardPage(P.ingestionRead), searchParams, getIngestion().listReviewItems({ status: "pending" }, { limit: 200 }), listEditionViews(), listPeriods()]);
+  const [, q, pending, views, periods, runs] = await Promise.all([guardPage(P.ingestionRead), searchParams, getIngestion().listReviewItems({ status: "pending" }, { limit: 200 }), listEditionViews(), listPeriods(), getIngestion().listJobs()]);
+  const recent = [...runs.jobs].sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "")).slice(0, 20);
   const eds = views.map((v) => v.edition);
   const broken = eds.filter((e) => e.portal.linkHealth === "broken").length;
   const byKind = pending.items.reduce<Record<string, number>>((m, i) => ((m[i.kind] = (m[i.kind] ?? 0) + 1), m), {});
@@ -27,14 +28,30 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
       <Card title="Start a run (cost preview and per-run cap enforced)">
         <Form action={startIngestion} className="grid grid-cols-3 gap-3">
           <Field label="Source"><select name="kind" className={input}><option value="portal_listing">Portal listing</option><option value="university_page">University page</option><option value="csv">CSV / JSON</option></select></Field>
-          <Field label="URL"><input name="url" type="url" className={input} placeholder="https://" /></Field>
+          <Field label="URL (required for a portal or university page)"><input name="url" type="url" className={input} placeholder="https://" /></Field>
           <Field label="Period"><select name="admissionPeriodId" className={input}>{periods.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
           <Field label="Pages to fetch (estimate)"><input name="pages" type="number" defaultValue={10} className={input} /></Field>
           <Field label="Cost cap (USD)"><input name="capUsd" type="number" defaultValue={25} className={input} /></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>
+          <div className="col-span-3"><Field label="Pasted content (required for CSV / JSON)"><textarea name="content" rows={3} className={input} /></Field></div>
           <SubmitButton className={btnPrimary}>Start run</SubmitButton>
           <Link className={btn} href="/admin/ingestion/manual">Manual paste / upload fallback</Link>
         </Form>
+      </Card>
+      <Card title="Recent runs">
+        {recent.length === 0 ? <p className="text-sm text-neutral-600">No runs yet.</p> : (
+          <Table head={["Started", "Source", "Status", "Fetched", "Extracted", "For review", "Failed", "Cost (USD)"]}>
+            {recent.map((j) => (
+              <tr key={j.id}>
+                <td className="px-2 py-2 text-xs">{j.startedAt ? j.startedAt.slice(0, 16).replace("T", " ") : "-"}</td>
+                <td className="px-2 py-2">{j.kind}{j.sourceUrl ? <span className="block max-w-[16rem] truncate text-xs text-neutral-500">{j.sourceUrl}</span> : null}</td>
+                <td className="px-2 py-2">{j.status === "queued" ? "Queued (waiting for a worker)" : j.status.replace("_", " ")}</td>
+                <td className="px-2 py-2">{j.counts?.fetched ?? 0}</td><td className="px-2 py-2">{j.counts?.extracted ?? 0}</td><td className="px-2 py-2">{j.counts?.queued ?? 0}</td><td className="px-2 py-2">{j.counts?.failed ?? 0}</td>
+                <td className="px-2 py-2">{((j.estimatedCostMicroUsd ?? 0) / 1e6).toFixed(2)}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </Card>
       <Card title="Queue by kind"><Table head={["Kind", "Items"]}>{Object.entries(byKind).map(([k, n]) => <tr key={k}><td className="px-2 py-2"><Link className="underline" href={`/admin/ingestion/review?kind=${k}`}>{k}</Link></td><td className="px-2 py-2">{n}</td></tr>)}</Table></Card>
     </main>

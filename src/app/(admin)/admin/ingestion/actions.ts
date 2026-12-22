@@ -1,6 +1,7 @@
 "use server";
 import type { FormState } from "@/components/ui/form-state";
 import { z } from "zod";
+import { AppError } from "@/contracts";
 import { getIngestion } from "@/modules/ingestion";
 import { adminAction } from "@/modules/admin";
 import { P } from "../catalog/_lib/permissions";
@@ -8,12 +9,26 @@ import { runForm } from "../catalog/_lib/run";
 import { assertWithinCap, previewCost, selectBulkAccept } from "../catalog/_lib/rollforward";
 
 const reason = z.string().optional();
-const Start = z.object({ kind: z.enum(["portal_listing", "university_page", "si_pdf", "csv", "manual_html"]), url: z.string().url().optional().or(z.literal("")), admissionPeriodId: z.string().optional(), content: z.string().optional(), capUsd: z.coerce.number().positive().default(25), pages: z.coerce.number().int().default(1), reason });
+const URL_KINDS = new Set(["portal_listing", "university_page", "si_pdf"]);
+const Start = z.object({ kind: z.enum(["portal_listing", "university_page", "si_pdf", "csv", "manual_html"]), url: z.string().optional(), admissionPeriodId: z.string().optional(), content: z.string().optional(), capUsd: z.coerce.number().positive().default(25), pages: z.coerce.number().int().default(1), reason })
+  .superRefine((v, ctx) => {
+    const url = v.url?.trim();
+    if (URL_KINDS.has(v.kind) && !v.content?.trim()) {
+      if (!url) ctx.addIssue({ code: "custom", path: ["url"], message: "Enter the address (URL) of the page to read." });
+      else if (!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(url)) ctx.addIssue({ code: "custom", path: ["url"], message: "Enter a full address starting with https://" });
+    }
+    if ((v.kind === "csv" || v.kind === "manual_html") && !v.content?.trim()) ctx.addIssue({ code: "custom", path: ["content"], message: v.kind === "csv" ? "Paste the CSV or JSON to import." : "Paste the page HTML." });
+  });
+/** True when a background worker (Inngest) is wired, so a queued run will be picked up. Read per call: it is an environment fact, not state. */
+const jobsConfigured = () => !!process.env.INNGEST_EVENT_KEY && !!process.env.INNGEST_SIGNING_KEY;
 const startAct = adminAction(P.ingestionRun, { schema: Start }, async (ctx, i) => {
   const cap = Math.round(i.capUsd * 1e6);
   assertWithinCap(previewCost({ programmes: i.pages, unchanged: 0, perItemMicroUsd: 15_000, capMicroUsd: cap }));
-  const job = await getIngestion().startIngestion({ kind: i.kind, url: i.url || undefined, admissionPeriodId: i.admissionPeriodId || undefined, content: i.content, costCapMicroUsd: cap }, ctx.actor.userId);
-  await ctx.write("ingestion.start", { type: "ingestion_job", id: job.id }, { after: { kind: i.kind, cap } }, i.reason);
+  const content = i.content?.trim() || undefined;
+  // A run with no pasted content has to be fetched by a background worker. Without one it would sit "queued" forever, so say so instead of "Saved".
+  if (!content && !jobsConfigured()) throw new AppError("conflict", "Background jobs are not configured on this site, so a run from a URL cannot start. Use Manual paste: paste the page HTML or the CSV and it is processed right away.");
+  const job = await getIngestion().startIngestion({ kind: i.kind, url: i.url?.trim() || undefined, admissionPeriodId: i.admissionPeriodId || undefined, content, costCapMicroUsd: cap }, ctx.actor.userId);
+  await ctx.write("ingestion.start", { type: "ingestion_job", id: job.id }, { after: { kind: i.kind, cap, status: job.status } }, i.reason);
   return job;
 });
 export async function startIngestion(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(startAct, fd, "/admin/ingestion"); }
