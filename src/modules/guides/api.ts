@@ -19,6 +19,8 @@ export interface GuidesApi {
   computeDeadlines(guideId: string): Promise<{ stepId: string; due: Deadline }[]>;
   // ---- template engine / admin ----
   listTracks(): Promise<Track[]>;
+  /** Create or update a track (unique by key). New tracks are saved as draft; an existing track keeps its status. */
+  saveTrack(track: Track, actorId: string): Promise<Track>;
   listTemplates(filter?: { trackKey?: string; status?: StepTemplate["status"] }): Promise<StepTemplate[]>;
   resolveTemplates(context: ResolveContext): Promise<StepTemplate[]>;
   previewTrack(trackKey: string, context: ResolveContext): Promise<Step[]>;

@@ -64,6 +64,16 @@ describe("guides on the real schema (PGlite)", () => {
   });
 
   let guide: Awaited<ReturnType<GuidesRealApi["createGuide"]>>;
+  it("saveTrack creates a draft track, unique by key, keeping status on update", async () => {
+    const base = { id: "11111111-1111-4111-8111-111111111111", key: "housing", name: "Housing", order: 9, gating: { requiresAcceptedOffer: false }, scope: { level: "global", mode: "add" }, status: "published" } as never;
+    const saved = await api.saveTrack(base, "admin");
+    expect(saved.status).toBe("draft");
+    await api.saveTrack({ ...(base as object), name: "Housing & stay" } as never, "admin");
+    const hs = (await api.listTracks()).filter((x) => x.key === "housing");
+    expect(hs).toHaveLength(1);
+    expect(hs[0].name).toBe("Housing & stay");
+  });
+
   it("creates a contract-valid guide persisted in tables, gating scholarships on the entitlement", async () => {
     const profile = { id: PROFILE, userId: U, anonymousId: null, version: 1, personal: { nationality: "NG", timeZone: "Africa/Lagos" }, academic: { coursework: [], languageTests: [] }, preferences: { desiredDegreeType: "master", interestKeywords: [], desiredFields: [], studyEnvironments: [] }, updatedAt: clock.toISOString() };
     guide = await api.createGuide(profile as never, [E1, E2]);

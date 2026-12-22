@@ -147,6 +147,13 @@ export function createGuidesReal(deps: GuidesRealDeps): GuidesRealApi {
       return { completedStepIds: cg.steps.filter((s) => r.completed.some((k) => instanceKeyFor(r.guide, s.id) === k)).map((s) => s.id) };
     },
     async listTracks() { return repos.templates.listTracks(); },
+    async saveTrack(t) {
+      const all = await repos.templates.listTracks();
+      const ex = all.find((x) => x.key === t.key);
+      const saved: Track = { ...t, status: ex ? ex.status : "draft" };
+      await repos.templates.upsertTracks?.([...all.filter((x) => x.key !== t.key), saved]);
+      return saved;
+    },
     async listTemplates(f) {
       const all = repos.templates.listHeads ? await repos.templates.listHeads() : await repos.templates.listLive();
       return all.filter((t) => (!f?.trackKey || t.trackKey === f.trackKey) && (!f?.status || t.status === f.status));
