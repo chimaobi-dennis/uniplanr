@@ -10,6 +10,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { seedOwner } from "../owner";
 import { createPrismaStore } from "../prisma-store";
 import { createAesSecretBox, noSecretBox } from "../secret-box";
+import { hashPassword } from "../password";
 
 async function main() {
   const email = process.env.OWNER_EMAIL, password = process.env.OWNER_PASSWORD;
@@ -18,6 +19,16 @@ async function main() {
   if (!url) throw new Error("DATABASE_URL is required");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, { schema: "uniplanr" }) });
   try {
+    // Password-only recovery: updates just the password hash and never opens the two-factor secret, so it works even when this machine's
+    // CRYPTO_MASTER_KEY is not the key the site used (OWNER_PASSWORD_ONLY=1 with OWNER_RESET_PASSWORD=1).
+    if (process.env.OWNER_PASSWORD_ONLY === "1") {
+      if (!password || password.length < 8) throw new Error("OWNER_PASSWORD of at least 8 characters is required");
+      const found = await db.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true } });
+      if (!found) throw new Error("No account with that email");
+      await db.user.update({ where: { id: found.id }, data: { passwordHash: await hashPassword(password) } });
+      console.log(`password updated for ${email.trim().toLowerCase()} (${found.id})`);
+      return;
+    }
     const key = process.env.CRYPTO_MASTER_KEY;
     const store = createPrismaStore(db, { secretBox: key ? createAesSecretBox(key) : noSecretBox });
     const r = await seedOwner(store, { email, ...(password ? { password } : {}), ...(process.env.OWNER_NAME ? { name: process.env.OWNER_NAME } : {}), resetPassword: process.env.OWNER_RESET_PASSWORD === "1" });
