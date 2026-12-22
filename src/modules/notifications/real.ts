@@ -32,21 +32,21 @@ export function createNotificationsApiFromService(svc: NotificationService, cloc
       const now = clock();
       const r = await svc.notify({ userId: event.userId, templateKey: event.key, vars: event.vars, idempotencyKey: event.idempotencyKey, relatedType: event.subjectRef?.type, relatedId: event.subjectRef?.id, ...meta, inboxType: event.category ?? meta.inboxType, priority: event.priority ?? meta.priority, smsWorthy: event.smsWorthy ?? meta.smsWorthy }, now);
       if (!r) return [];
-      return svc.deliveries.list({ reminderId: r.id }).map((d) => ({
+      return (await svc.deliveries.list({ reminderId: r.id })).map((d) => ({
         id: d.id, userId: d.userId, channel: d.channel, eventKey: event.key, idempotencyKey: event.idempotencyKey, status: d.status, provider: d.provider, providerMessageId: d.providerMessageId, costMicroUsd: d.costMicroUsd, fallbackFrom: d.fallbackFor ? "sms" : undefined, error: d.error, at: toIso(d.updatedAt),
       }));
     },
     async listInbox(userId, opts) {
-      return svc.inbox.list(userId, { unreadOnly: opts?.unreadOnly }).map(toContract);
+      return (await svc.inbox.list(userId, { unreadOnly: opts?.unreadOnly })).map(toContract);
     },
     async unreadCount(userId) {
       return svc.inbox.unreadCount(userId);
     },
     async markRead(userId, id) {
-      svc.inbox.markRead(userId, id, clock());
+      await svc.inbox.markRead(userId, id, clock());
     },
     async markAllRead(userId) {
-      svc.inbox.markAllRead(userId, clock());
+      await svc.inbox.markAllRead(userId, clock());
     },
     async deleteRead(userId) {
       return svc.inbox.deleteRead(userId);
@@ -58,14 +58,14 @@ export function createNotificationsApiFromService(svc: NotificationService, cloc
       prefs.set(p);
     },
     async scheduleForDeadline(userId, ref, deadline: Deadline) {
-      svc.scheduleSubject({ id: ref.id, userId, kind: "deadline", title: deadline.label ?? `${ref.type} deadline`, at: new Date(deadline.at), timeZone: deadline.timeZone }, clock());
+      await svc.scheduleSubject({ id: ref.id, userId, kind: "deadline", title: deadline.label ?? `${ref.type} deadline`, at: new Date(deadline.at), timeZone: deadline.timeZone }, clock());
     },
     async rescheduleOnChange(ref, deadline: Deadline) {
-      const users = new Set(svc.reminders.list({ subjectId: ref.id, status: "pending" }).map((r) => r.userId));
+      const users = new Set((await svc.reminders.list({ subjectId: ref.id, status: "pending" })).map((r) => r.userId));
       for (const userId of users) await svc.onDeadlineChanged({ id: ref.id, userId, kind: "deadline", title: deadline.label ?? `${ref.type} deadline`, at: new Date(deadline.at), timeZone: deadline.timeZone }, null, clock());
     },
     async handleSmsInbound(from, text) {
-      svc.handleInboundSms({ from, body: text, at: clock() });
+      await svc.handleInboundSms({ from, body: text, at: clock() });
     },
   };
 }
