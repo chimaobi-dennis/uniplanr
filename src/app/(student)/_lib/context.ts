@@ -43,9 +43,12 @@ export async function loadStudent(next = "/dashboard"): Promise<StudentContext> 
   let guide = await (await apis()).guides.getGuide(actor);
   // In fake mode there is no chat to create a plan; seed one from the top matches so the workspace is explorable.
   if (!guide && profile && moduleMode("guides") === "fake") {
-    const matches = await (await apis()).matching.matchPrograms(profile, { includeClose: false, limit: 3 });
-    const ids = matches.map((m) => m.programEditionId);
-    if (ids.length) guide = await (await apis()).guides.createGuide(profile, ids);
+    const a = await apis();
+    let ids = (await a.matching.matchPrograms(profile, { includeClose: false, limit: 3 })).map((m) => m.programEditionId);
+    if (!ids.length) ids = (await a.matching.matchPrograms(profile, { includeClose: true, limit: 3 })).map((m) => m.programEditionId);
+    if (!ids.length) ids = (await a.catalog.searchEditions({ limit: 3 })).items.map((v) => v.edition.id);
+    // Key the guide by the signed-in user so getGuide(actor) finds it even if the profile lacks userId.
+    if (ids.length) guide = await a.guides.createGuide({ ...profile, userId: profile.userId ?? userId }, ids);
   }
   if (guide) guide = applyOverlay({ ...guide, userId: guide.userId ?? userId }, await programsOverride(userId));
   return { userId, actor, profile, entitlements, guide, timeZone: profile?.personal.timeZone ?? guide?.timeZone ?? "UTC", unread: { inbox, advisor: await unreadAdvisorCount(userId) } };
