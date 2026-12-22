@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedProfile, signInAs } from "./helpers/auth";
+import { seedProfile, signInAs, signInFresh } from "./helpers/auth";
 
 // T1-T3: a student with a profile gets matches and a plan (fake matching + guides). The fake chat cannot extract a profile, so it is seeded via WS-B's hook.
 test.describe("profile to matches to plan", () => {
@@ -30,6 +30,7 @@ test.describe("profile to matches to plan", () => {
   });
 
   test("marking a step done moves progress", async ({ page }) => {
+    await signInFresh(page, "progress"); // progress is kept per user: the shared student may already have steps done by the other project
     await seedProfile(page.request);
     await page.goto("/plan");
     await expect(page.getByText(/^0\/\d+ steps$/)).toBeVisible({ timeout: 30_000 });

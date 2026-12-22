@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers/auth";
 import { PROGRAMME } from "./helpers/env";
-import { knownIssue } from "./helpers/known";
 
 test.describe("programme page to portal hand-off", () => {
   test("programme page offers 'Add to my application' that opens the hand-off interstitial", async ({ page, context, baseURL }) => {
@@ -41,7 +40,6 @@ test.describe("programme page to portal hand-off", () => {
   });
 
   test("anonymous visitor is sent to log in (and back), never an error page", async ({ page }) => {
-    knownIssue("WS-I", "go/portal/[editionId]/page.tsx calls accounts.requireUser() without handling AppError('unauthenticated'): anonymous visitors get the Next error screen; should redirect to /login?next=/go/portal/<id>");
     await page.goto(`/go/portal/${PROGRAMME.editionId}`);
     await expect(page).toHaveURL(/\/login\?next=%2Fgo%2Fportal%2F/);
   });

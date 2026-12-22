@@ -1,0 +1,18 @@
+title = "uniplanr gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders, fixtures and generated files that look like secrets but are not"
+paths = [
+  '''package-lock\.json$''',
+  '''\.env\.example$''',
+  '''docs/.*\.md$''',
+  '''src/generated/''',
+  '''evals/.*dataset\.jsonl$''',
+]
+regexes = [
+  '''sk_(test|live)_(123|x+|\.\.\.|your)''',
+  '''AKIAIOSFODNN7EXAMPLE''',
+]

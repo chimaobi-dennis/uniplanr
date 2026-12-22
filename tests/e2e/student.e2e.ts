@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers/auth";
+import { signInAs, signInFresh } from "./helpers/auth";
 import { expectNoA11yViolations } from "./helpers/a11y";
 import { knownIssue } from "./helpers/known";
 
@@ -7,6 +7,7 @@ test.describe("student workspace, free plan", () => {
   test.beforeEach(async ({ context, baseURL }) => { await signInAs(context, "student", baseURL!); });
 
   test("new student sees an empty dashboard that points to the chat", async ({ page }) => {
+    await signInFresh(page, "empty");
     await page.goto("/dashboard");
     await expect(page.getByText("Your plan starts in the chat")).toBeVisible();
     await page.getByRole("link", { name: "Start chatting" }).click();
@@ -14,11 +15,13 @@ test.describe("student workspace, free plan", () => {
   });
 
   test("/plan without a profile sends the student to the chat, not an error", async ({ page }) => {
+    await signInFresh(page, "noplan");
     await page.goto("/plan");
     await expect(page).toHaveURL(/\/start/);
   });
 
   test("profile page offers the chat when there is no profile yet", async ({ page }) => {
+    await signInFresh(page, "noprofile");
     await page.goto("/profile");
     await expect(page.getByText("No profile yet")).toBeVisible();
   });
@@ -51,13 +54,11 @@ test.describe("student workspace, free plan", () => {
   });
 
   test("documents page: upload types and privacy copy; slot meter agrees with settings", async ({ page }) => {
-    knownIssue("WS-M / WS-L", "/documents says 'Your pro plan, AI documents: 3 of 3 left' while /settings says free, '1 of 1 left' for the same user");
     await page.goto("/documents");
     await expect(page.getByText(/AI documents: 1 of 1 left/)).toBeVisible();
   });
 
   test("signed-in pages: a single main landmark and no axe violations", async ({ page }) => {
-    knownIssue("WS-C / WS-I", "student pages render <main> inside <main> (root layout + student shell): duplicate landmark");
     for (const path of ["/dashboard", "/settings", "/profile", "/saved", "/inbox", "/advisor"]) {
       await page.goto(path);
       await expect(page.getByRole("main")).toHaveCount(1);

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers/auth";
+import { signInAs, signInFresh } from "./helpers/auth";
 import { PROGRAMME } from "./helpers/env";
 import { knownIssue } from "./helpers/known";
 
@@ -31,6 +31,7 @@ test.describe("document writing slot", () => {
   });
 
   test("starting a document opens the project; the slot is only consumed by the first AI draft", async ({ page }) => {
+    await signInFresh(page, "docslot"); // a document already started by the other project would hide the Start button
     await page.goto("/settings");
     await expect(page.getByText("1 of 1 left")).toBeVisible();
     await page.goto(START);

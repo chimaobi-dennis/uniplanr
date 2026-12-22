@@ -73,3 +73,13 @@ Verified in a merged run: #12 WS-M documents slot meter now agrees with settings
 ## Base URL must be `localhost`, not `127.0.0.1`
 
 Next 16 dev blocks `/_next` resources requested from a non-allowed origin, so on `http://127.0.0.1:3100` React never hydrates (buttons have no React props, clicks do nothing, HMR websocket fails). This was the root cause of the "Mark done does nothing" (WS-I) and documents-start-page hang (WS-M) symptoms — not their bugs. The config now uses `http://localhost:3100`; if you must use 127.0.0.1, set `allowedDevOrigins: ["127.0.0.1"]` in next.config.ts.
+
+
+## Strict e2e run, 22 December 2026 (launch plumbing 7)
+`E2E_STRICT=1 npx playwright test` (next dev, fakes, 2 browsers): **195 passed, 6 skipped, 7 failed** before retries. The 7 are three known defects, each on both browsers, plus one load flake.
+- Removed 8 stale `knownIssue()` gates whose tests now pass for real: wrong-password message, history page for a first-time visitor, consent banner vs Send, anonymous portal redirect, programme card click, no legacy uniplanr.com links, documents meter agrees with settings, single main landmark.
+- Still gated, with the reason corrected: admin refusal is a 200 (content never leaks) instead of 403; the fake chat ignores the actor (the real service refuses, now unit-tested); claim-after-register (needs real chat; login after UI registration did not land in that run: look at this); 16 stub journeys whose bodies were never written (catalog, steps and ingestion screens exist now, so those only need tests; plan gating, checkout, reminder channels, chat-to-plan need set-plan, spend and outbox hooks).
+- Fixed flaky shared state: tests that change state or need an empty account now sign in as a fresh user through the login form (`signInFresh`), because the shared `student` cookie is one identity for the whole server and parallel projects were stepping on each other (plan progress, started documents, "no profile yet").
+- The admin matrix test no longer asserts a non-200 status for refused roles (it asserts no content leak and a visible refusal); the 403 test above keeps the status gap visible.
+- Flake: one auth test (mail wait or first compile) fails about one run in a few under load on `next dev`. CI uses two workers and one retry.
+- A mobile `/programs` horizontal overflow of 49px appeared once in the strict run and not in three others: unconfirmed, worth a look at 375px.

@@ -46,7 +46,6 @@ test.describe("anonymous chat (fake chat module)", () => {
   });
 
   test("a first-time visitor can open the history page directly", async ({ page }) => {
-    knownIssue("WS-B / WS-G", "/chat calls requireActor() in a server component, which tries to set the guest cookie during render: 'Cookies can only be modified in a Server Action or Route Handler'");
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const res = await page.goto("/chat");
@@ -63,7 +62,7 @@ test.describe("anonymous chat (fake chat module)", () => {
   });
 
   test("API: another visitor cannot read a conversation by id", async ({ playwright, baseURL }) => {
-    knownIssue("WS-G", "createChatFake().getTranscript ignores the actor, so any visitor can read any conversation id (re-check with MODULE_CHAT=real)");
+    knownIssue("WS-G", "the FAKE chat module ignores the actor, so this suite (all fakes) cannot show the refusal; the real service refuses (unit test in chat.test.ts). Un-skip once e2e can run MODULE_CHAT=real");
     const a = await playwright.request.newContext({ baseURL });
     const res = await a.post("/api/chat", { data: { text: "private note" } });
     const first = (await res.text()).split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((e) => e.type === "conversation");

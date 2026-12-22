@@ -59,6 +59,14 @@ describe("orchestrator", () => {
     const id = (evs.find((e) => e.type === "done") as { conversationId: string }).conversationId;
     expect((await t.chat.getTranscript(user, id)).map((m) => m.role)).toEqual(["user", "assistant"]);
   });
+  it("another signed-in user, or a visitor, cannot read someone else's conversation (the real service; the fake is what the browser suite sees)", async () => {
+    const t = build(["Hello!"]);
+    const evs = await collect(t.chat.handleMessage(user, { text: "hi" }));
+    const id = (evs.find((e) => e.type === "done") as { conversationId: string }).conversationId;
+    await expect(t.chat.getTranscript({ ...user, userId: "someone-else", anonymousId: null }, id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(t.chat.getTranscript(anon, id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(t.chat.getTranscript(user, id)).resolves.toHaveLength(2);
+  });
 
   it("runs a tool, validates input, feeds result back, and answers", async () => {
     const t = build([call("getProfile", {}), "You have a profile."]);

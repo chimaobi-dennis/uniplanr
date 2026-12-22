@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for routine bumps so review effort stays small; majors and security fixes arrive on their own.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Next and Prisma are upgraded deliberately (see AGENTS.md: this Next has breaking changes); Dependabot still opens security PRs.
+      - dependency-name: next
+        update-types: [version-update:semver-major]
+      - dependency-name: prisma
+        update-types: [version-update:semver-major]
+      - dependency-name: "@prisma/*"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }

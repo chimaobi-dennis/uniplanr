@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { STRONG_PASSWORD, uniqueEmail } from "./helpers/env";
 import { seedUser, waitForMail } from "./helpers/auth";
-import { knownIssue } from "./helpers/known";
 
 test.describe("accounts (MODULE_ACCOUNTS=real, in-memory store)", () => {
   test("register with email and password, verify through the mailed link, then sign in", async ({ page, request }) => {
@@ -30,7 +29,6 @@ test.describe("accounts (MODULE_ACCOUNTS=real, in-memory store)", () => {
   });
 
   test("wrong password shows one generic error and no session", async ({ page, request }) => {
-    knownIssue("WS-B", "(auth)/actions.ts msgOf() uses `e instanceof AppError`, which is false across Next bundle layers; the user sees 'Something went wrong' instead of 'Incorrect email or password' (use a code/brand check)");
     const email = uniqueEmail("bad");
     await seedUser(request, { email, password: STRONG_PASSWORD });
     await page.goto("/login");

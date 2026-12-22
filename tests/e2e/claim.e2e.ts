@@ -6,7 +6,7 @@ import { knownIssue } from "./helpers/known";
 // Anonymous chat session is claimed on sign-up or login with no data loss (WS-B claimSession + WS-G claimConversations).
 test.describe("claim an anonymous session", () => {
   test("a guest chat survives registering and logging in", async ({ page, request }) => {
-    knownIssue("WS-0", "start-up wiring: nobody calls getAccounts().registerParticipant(chat claim) yet (WS-B 'Integration asks'); chat history stays under the guest id");
+    knownIssue("WS-0", "participants are registered by the container now, but with MODULE_CHAT=fake the claim is a no-op and, in this run, login after registering did not land (stayed on /login?next=/dashboard). Needs MODULE_CHAT=real or a look at why login fails after a UI registration");
     const email = uniqueEmail("claim");
     await seedUser(request, { email, password: STRONG_PASSWORD });
     await page.goto("/start");

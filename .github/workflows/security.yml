@@ -1,0 +1,57 @@
+name: security
+# Secret scanning on every PR and push, dependency audit as a warning. Neither needs repository secrets.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scan the history, not just the tip
+      # Runs the gitleaks binary directly so no licence key is needed (the gitleaks-action requires one for organisations).
+      - name: Install gitleaks
+        run: |
+          VERSION=8.28.0
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" -o gitleaks.tgz
+          tar -xzf gitleaks.tgz gitleaks
+      - name: Scan
+        run: ./gitleaks detect --source . --config .gitleaks.toml --redact --no-banner --verbose
+
+  npm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Non-blocking on purpose: it warns in the job summary and never fails the build. High and critical findings in what ships
+      # (--omit=dev) are listed first. Flip `continue-on-error` to false once the baseline is clean to make it a gate.
+      - name: Audit production dependencies
+        continue-on-error: true
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high > audit.txt 2>&1
+          code=$?
+          {
+            echo "## npm audit (production dependencies)"
+            if [ "$code" -eq 0 ]; then echo "No high or critical advisories."; else echo '```'; head -c 6000 audit.txt; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ne 0 ]; then echo "::warning::npm audit found high or critical advisories in production dependencies (see job summary)"; fi
+          exit 0

@@ -1,4 +1,5 @@
-import type { APIRequestContext, BrowserContext } from "@playwright/test";
+import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { STRONG_PASSWORD, uniqueEmail } from "./env";
 
 /** Roles accepted by the WS-B e2e hook (cookie `uniplanr-e2e-session=<role>`, needs E2E_AUTH=1 and NODE_ENV !== "production"). */
 export type Role = "student" | "advisor" | "support" | "content_editor" | "catalog_manager" | "admin" | "owner";
@@ -54,4 +55,20 @@ export const SEED_PROFILE = {
 export async function seedProfile(request: APIRequestContext, profile: object = SEED_PROFILE) {
   const res = await request.post("/api/e2e/seed-profile", { data: { profile } });
   if (res.status() !== 201) throw new Error(`seed-profile failed: ${res.status()} ${await res.text()}`);
+}
+
+/**
+ * A brand-new student, signed in through the real login form. The shared `student` cookie is one identity for the whole server, so any test
+ * that changes state (profile, plan progress, documents) or needs an empty account must use this instead, or it depends on which test ran first.
+ */
+export async function signInFresh(page: Page, tag = "fresh"): Promise<{ email: string }> {
+  const email = uniqueEmail(tag);
+  await seedUser(page.request, { email, password: STRONG_PASSWORD, verified: true });
+  await page.context().clearCookies(); // drop the shared role cookie so the real session is the only identity
+  await page.goto("/login");
+  await page.getByLabel("Email").first().fill(email);
+  await page.getByLabel("Password").fill(STRONG_PASSWORD);
+  await page.getByRole("button", { name: /^log in$/i }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  return { email };
 }

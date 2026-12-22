@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { expectNoA11yViolations } from "./helpers/a11y";
-import { knownIssue } from "./helpers/known";
 
 test.describe("cookie consent banner", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -25,7 +24,6 @@ test.describe("cookie consent banner", () => {
   });
 
   test("the banner does not cover the chat input and Send button", async ({ page }) => {
-    knownIssue("WS-C", "fixed consent banner intercepts pointer events on /start (Send button unreachable until a choice is made, worst at 375px)");
     await page.goto("/start");
     await page.getByLabel("Message Uniplanr").fill("hello");
     await page.getByRole("button", { name: "Send" }).click({ timeout: 3000 });
