@@ -10,7 +10,7 @@ export const TaskKeys = [
   "chat.main", "chat.light", "profile.extract", "ingest.extract", "ingest.escalate", "ingest.match", "ingest.summarize_diff",
   "match.explain", "scholarship.explain", "scholarship.extract", "scholarship.extract_requirements",
   "doc.interview", "doc.draft", "doc.revise", "doc.check", "plan.personalize", "transcript.parse",
-  "notify.personalize", "classify", "embed", "steps.generate", "steps.improve",
+  "notify.personalize", "classify", "embed", "steps.generate", "steps.improve", "eval.judge",
 ] as const;
 export const TaskKeySchema = z.enum(TaskKeys);
 export type TaskKey = z.infer<typeof TaskKeySchema>;
