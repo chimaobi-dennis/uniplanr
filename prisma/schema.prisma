@@ -1469,6 +1469,7 @@ model DocumentProject {
   folder               DocumentFolder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
   documentVersions     DocumentVersion[]
   shareGrants          ShareGrant[]
+  documentFiles        DocumentFile[]
 
   @@index([userId, status])
   @@index([userId, deletedAt])
@@ -1500,6 +1501,9 @@ model DocumentFile {
   userId         String              @map("user_id") @db.Uuid
   documentTypeId String?             @map("document_type_id") @db.Uuid
   folderId       String?             @map("folder_id") @db.Uuid
+  projectId      String?             @map("project_id") @db.Uuid /// the writing project this file belongs to (e.g. exported draft)
+  isAiGenerated  Boolean             @default(false) @map("is_ai_generated")
+  project        DocumentProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
   targetType     DocumentTargetType? @map("target_type")
   targetId       String?             @map("target_id") @db.Uuid
   filename       String
@@ -1523,6 +1527,7 @@ model DocumentFile {
   folder         DocumentFolder?     @relation(fields: [folderId], references: [id], onDelete: SetNull)
   shareGrants    ShareGrant[]
 
+  @@index([projectId])
   @@index([userId, deletedAt])
   @@index([storageKey])
   @@map("document_file")
@@ -2071,6 +2076,11 @@ model AuditLog {
   id             BigInt   @id @default(autoincrement())
   actorId        String?  @map("actor_id") @db.Uuid
   actorRole      String?  @map("actor_role")
+  actorRef       String?  @map("actor_ref") /// non-UUID actor identifiers (system jobs, "owner-env")
+  kind           String   @default("write") /// write | sensitive_read | denied
+  ip             String?
+  prevHash       String?  @map("prev_hash") /// hash chain: hash of the previous row
+  hash           String?
   action         String
   targetType     String?  @map("target_type")
   targetId       String?  @map("target_id")
@@ -2082,6 +2092,7 @@ model AuditLog {
   impersonatorId String?  @map("impersonator_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
 
+  @@index([kind, createdAt])
   @@index([actorId, createdAt])
   @@index([targetType, targetId])
   @@index([action, createdAt])
