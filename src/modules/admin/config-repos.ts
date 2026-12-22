@@ -7,30 +7,28 @@
  * a 32-byte master key (CRYPTO_MASTER_KEY, base64). Values are never returned; only `set` and `last4` leave this file.
  * Without a master key the repos refuse to store credentials (fail closed) and everything else still works.
  */
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { AppError } from "@/contracts";
+import { decrypt, encrypt, parseEnvelope, serializeEnvelope, type Keyring } from "@/lib/crypto";
 import type { Sql, SqlTx } from "./sql-audit";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuidOrNull = (v?: string | null) => (v && UUID.test(v) ? v : null);
 
 // ───────── envelope box ─────────
-export interface SecretBox { keyId: string; seal(json: Record<string, string>): Buffer; open(blob: Uint8Array): Record<string, string> }
+/**
+ * The same envelope the billing module reads (src/lib/crypto: AES-256-GCM, JSON envelope stored as UTF-8 bytes, context-bound), under
+ * the one app master key CRYPTO_MASTER_KEY. Admin writes and billing reads the same bytes: one format, one key.
+ */
+export interface SecretBox { keyId: string; seal(json: Record<string, unknown>, context?: string): Buffer; open(blob: Uint8Array, context?: string): Record<string, unknown> }
 export function createSecretBox(masterKeyBase64: string | undefined, keyId = "master-1"): SecretBox | undefined {
   if (!masterKeyBase64) return undefined;
   const key = Buffer.from(masterKeyBase64, "base64");
   if (key.length !== 32) throw new AppError("internal", "Master key must be 32 bytes (base64)");
+  const ring: Keyring = { currentKeyId: keyId, keys: { [keyId]: key } };
   return {
     keyId,
-    seal(json) {
-      const iv = randomBytes(12); const c = createCipheriv("aes-256-gcm", key, iv);
-      const ct = Buffer.concat([c.update(JSON.stringify(json), "utf8"), c.final()]);
-      return Buffer.concat([iv, c.getAuthTag(), ct]);
-    },
-    open(blob) {
-      const b = Buffer.from(blob); const d = createDecipheriv("aes-256-gcm", key, b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28));
-      return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")) as Record<string, string>;
-    },
+    seal: (json, context = "") => Buffer.from(serializeEnvelope(encrypt(JSON.stringify(json), context, ring)), "utf8"),
+    open: (blob, context = "") => JSON.parse(decrypt(parseEnvelope(Buffer.from(blob).toString("utf8")), context, ring)) as Record<string, unknown>,
   };
 }
 
@@ -56,7 +54,7 @@ export function createAiConfigRepo(db: SqlTx) {
       return rows.map((r) => ({ id: String(r.id), key: String(r.key), name: String(r.name), enabled: !!r.enabled, keySource: r.credential_env_var ? "env" : r.stored ? "stored" : "missing", lastTestAt: r.last_tested_at ? iso(r.last_tested_at) : undefined, lastTestOk: r.last_test_ok == null ? undefined : !!r.last_test_ok }));
     },
     async upsertProvider(i: { key: string; name: string; credentialEnvVar?: string }) {
-      await db.$executeRawUnsafe(`INSERT INTO ai_provider (id, key, name, credential_env_var) VALUES (gen_random_uuid(), $1, $2, $3)
+      await db.$executeRawUnsafe(`INSERT INTO ai_provider (id, key, name, credential_env_var, updated_at) VALUES (gen_random_uuid(), $1, $2, $3, now())
         ON CONFLICT (key) DO UPDATE SET name = EXCLUDED.name, credential_env_var = COALESCE(EXCLUDED.credential_env_var, ai_provider.credential_env_var), updated_at = now()`, i.key, i.name, i.credentialEnvVar ?? null);
     },
     async recordProviderTest(id: string, ok: boolean) { await db.$executeRawUnsafe("UPDATE ai_provider SET last_tested_at = now(), last_test_ok = $2, updated_at = now() WHERE id = $1::uuid", id, ok); },
@@ -137,11 +135,31 @@ export interface ProviderConfigRec {
   keys: { name: string; set: boolean; last4?: string }[]; credentialsUpdatedAt?: string; lastTestAt?: string; lastTestOk?: boolean;
 }
 
+const ctxOf = (provider: string, mode: string) => `provider_config:${provider}:${mode}`;
+/** Admin edits flat named fields; billing reads {secretKey, webhookSecret, publicKey, extra}. Remita's `apiKey` is billing's secretKey. */
+const toBilling = (flat: Record<string, string>, provider: string): Record<string, unknown> => {
+  const out: Record<string, unknown> = {}; const extra: Record<string, string> = {};
+  for (const [k0, v] of Object.entries(flat)) {
+    const k = provider === "remita" && k0 === "apiKey" ? "secretKey" : k0;
+    if (k === "secretKey" || k === "webhookSecret" || k === "publicKey") out[k] = v; else extra[k] = v;
+  }
+  if (Object.keys(extra).length) out.extra = extra;
+  return out;
+};
+const toFlat = (payload: Record<string, unknown>, provider: string): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(payload)) {
+    if (k === "extra" && v && typeof v === "object") Object.assign(out, v as Record<string, string>);
+    else if (typeof v === "string") out[provider === "remita" && k === "secretKey" ? "apiKey" : k] = v;
+  }
+  return out;
+};
+
 export function createProviderConfigRepo(db: SqlTx, box?: SecretBox) {
   const q = <T>(sql: string, ...v: unknown[]) => db.$queryRawUnsafe<T[]>(sql, ...v);
   const blobOf = async (tx: Sql, provider: string, mode: string) => {
     const r = (await tx.$queryRawUnsafe<{ credentials_ciphertext: Uint8Array | null }[]>("SELECT credentials_ciphertext FROM payment_provider_config WHERE provider = $1::payment_provider_key AND mode = $2::provider_mode", provider, mode))[0];
-    return r?.credentials_ciphertext && box ? box.open(r.credentials_ciphertext) : {};
+    return r?.credentials_ciphertext && box ? toFlat(box.open(r.credentials_ciphertext, ctxOf(provider, mode)), provider) : {};
   };
   return {
     /** Masked view only: field names, whether set, and the last 4 characters. */
@@ -149,15 +167,15 @@ export function createProviderConfigRepo(db: SqlTx, box?: SecretBox) {
       const rows = await q<Record<string, unknown>>("SELECT provider::text AS provider, mode::text AS mode, enabled, priority, countries, currencies, methods, credentials_ciphertext, credentials_updated_at, last_tested_at, last_test_ok FROM payment_provider_config ORDER BY priority, provider, mode");
       return rows.map((r) => {
         let creds: Record<string, string> = {};
-        if (r.credentials_ciphertext && box) { try { creds = box.open(r.credentials_ciphertext as Uint8Array); } catch { creds = {}; } }
+        if (r.credentials_ciphertext && box) { try { creds = toFlat(box.open(r.credentials_ciphertext as Uint8Array, ctxOf(String(r.provider), String(r.mode))), String(r.provider)); } catch { creds = {}; } }
         return { provider: String(r.provider), mode: r.mode as "test" | "live", enabled: !!r.enabled, priority: n(r.priority), countries: (r.countries as string[]) ?? [], currencies: (r.currencies as string[]) ?? [], methods: (r.methods as string[]) ?? [],
           keys: Object.entries(creds).map(([name, v]) => ({ name, set: v.length > 0, last4: v.slice(-4) })), credentialsUpdatedAt: r.credentials_updated_at ? iso(r.credentials_updated_at) : undefined,
           lastTestAt: r.last_tested_at ? iso(r.last_tested_at) : undefined, lastTestOk: r.last_test_ok == null ? undefined : !!r.last_test_ok };
       });
     },
     async saveSettings(i: { provider: string; mode: "test" | "live"; enabled?: boolean; priority?: number; countries?: string[]; currencies?: string[]; methods?: string[] }) {
-      await db.$executeRawUnsafe(`INSERT INTO payment_provider_config (id, provider, mode, enabled, priority, countries, currencies, methods)
-        VALUES (gen_random_uuid(), $1::payment_provider_key, $2::provider_mode, COALESCE($3, false), COALESCE($4, 100), COALESCE($5::text[], '{}'), COALESCE($6::text[], '{}'), COALESCE($7::text[], '{}'))
+      await db.$executeRawUnsafe(`INSERT INTO payment_provider_config (id, provider, mode, enabled, priority, countries, currencies, methods, updated_at)
+        VALUES (gen_random_uuid(), $1::payment_provider_key, $2::provider_mode, COALESCE($3, false), COALESCE($4, 100), COALESCE($5::text[], '{}'), COALESCE($6::text[], '{}'), COALESCE($7::text[], '{}'), now())
         ON CONFLICT (provider, mode) DO UPDATE SET enabled = COALESCE($3, payment_provider_config.enabled), priority = COALESCE($4, payment_provider_config.priority),
           countries = COALESCE($5::text[], payment_provider_config.countries), currencies = COALESCE($6::text[], payment_provider_config.currencies), methods = COALESCE($7::text[], payment_provider_config.methods), updated_at = now()`,
         i.provider, i.mode, i.enabled ?? null, i.priority ?? null, i.countries ?? null, i.currencies ?? null, i.methods ?? null);
@@ -166,11 +184,12 @@ export function createProviderConfigRepo(db: SqlTx, box?: SecretBox) {
     async setKey(i: { provider: string; mode: "test" | "live"; name: string; value: string; actor: string }) {
       if (!box) throw new AppError("conflict", "Credential storage is not configured (no master key)");
       await db.$transaction(async (tx) => {
-        const next = { ...(await blobOf(tx, i.provider, i.mode)), [i.name]: i.value };
-        await tx.$executeRawUnsafe(`INSERT INTO payment_provider_config (id, provider, mode, credentials_ciphertext, key_id, credentials_updated_at, credentials_updated_by)
-          VALUES (gen_random_uuid(), $1::payment_provider_key, $2::provider_mode, $3, $4, now(), $5::uuid)
-          ON CONFLICT (provider, mode) DO UPDATE SET credentials_ciphertext = EXCLUDED.credentials_ciphertext, key_id = EXCLUDED.key_id, credentials_updated_at = now(), credentials_updated_by = EXCLUDED.credentials_updated_by, updated_at = now()`,
-          i.provider, i.mode, box.seal(next), box.keyId, uuidOrNull(i.actor));
+        const next: Record<string, string> = { ...(await blobOf(tx, i.provider, i.mode)), [i.name]: i.value };
+        await tx.$executeRawUnsafe(`INSERT INTO payment_provider_config (id, provider, mode, credentials_ciphertext, key_id, credentials_updated_at, credentials_updated_by, routing, updated_at)
+          VALUES (gen_random_uuid(), $1::payment_provider_key, $2::provider_mode, $3, $4, now(), $5::uuid, jsonb_build_object('hint', $6::text), now())
+          ON CONFLICT (provider, mode) DO UPDATE SET credentials_ciphertext = EXCLUDED.credentials_ciphertext, key_id = EXCLUDED.key_id, credentials_updated_at = now(), credentials_updated_by = EXCLUDED.credentials_updated_by,
+            routing = COALESCE(payment_provider_config.routing, '{}'::jsonb) || jsonb_build_object('hint', $6::text), updated_at = now()`,
+          i.provider, i.mode, box.seal(toBilling(next, i.provider), ctxOf(i.provider, i.mode)), box.keyId, uuidOrNull(i.actor), `…${(next.secretKey ?? next.apiKey ?? i.value).slice(-4)}`);
       });
     },
     async recordTest(provider: string, mode: "test" | "live", ok: boolean) {

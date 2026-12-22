@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { GatewayError } from "./errors";
-import type { Keyring } from "@/lib/crypto";
+import { decrypt, parseEnvelope, type Keyring } from "@/lib/crypto";
 import { sealProviderKey } from "./credentials";
 import type { AdapterResolver } from "./adapters/types";
 import type { Gateway } from "./gateway";
@@ -90,6 +90,17 @@ export function createAiAdmin(deps: AdminDeps) {
     await repo.setProviderCredential(providerId, null);
     deps.resolveAdapter?.invalidate?.(providerId);
     await audit(actor, "ai.provider.key.clear", providerId);
+  }
+  /** Where a provider's key comes from and its last 4 characters. Never returns more than that. */
+  async function keyHint(providerId: string): Promise<{ source: "env" | "stored" | "missing"; last4?: string }> {
+    const p = await repo.getProvider(providerId);
+    if (!p) return { source: "missing" };
+    const fromEnv = p.keyEnvName ? process.env[p.keyEnvName] : undefined;
+    if (fromEnv) return { source: "env", last4: fromEnv.slice(-4) };
+    const stored = await repo.getProviderCredential(providerId);
+    const ring = deps.keyring?.() ?? null;
+    if (stored && ring) { try { return { source: "stored", last4: decrypt(parseEnvelope(stored.ciphertext), `ai.provider:${providerId}`, ring).slice(-4) }; } catch { /* unreadable: treat as missing */ } }
+    return { source: "missing" };
   }
   /** Connection test: resolves a real adapter (env var or stored key) and sends a tiny request. Never echoes the key. */
   async function testProvider(actor: string, providerId: string, providerModelId?: string) {
@@ -295,7 +306,7 @@ export function createAiAdmin(deps: AdminDeps) {
   }
 
   return {
-    listProviders: () => repo.listProviders(), upsertProvider, testProvider, setProviderKey, clearProviderKey,
+    listProviders: () => repo.listProviders(), upsertProvider, testProvider, setProviderKey, clearProviderKey, keyHint,
     listModels: () => repo.listModels(), createModel, updateModel, setModelStatus, syncOpenRouterModels, testModel,
     listRouteVersions: (t: string) => repo.listRouteVersions(t), draftRoute, promoteRoute, rollbackRoute,
     getSettings: () => repo.getSettings(), updateSettings, setKillSwitch,

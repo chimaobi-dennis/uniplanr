@@ -56,7 +56,7 @@ export interface QueueItem { id: string; to: string; templateKey: string; channe
 export interface CommsSettings { dailySendLimit: number; alertThresholdFailurePct: number; quietHoursStart: string; quietHoursEnd: string; supportWhatsApp: string; supportHours: string }
 
 // AI console
-export interface AiProviderRow { id: string; key: "anthropic" | "openrouter"; name: string; keyStatus: "set" | "missing" | "env"; lastTestAt?: string; lastTestOk?: boolean }
+export interface AiProviderRow { id: string; key: "anthropic" | "openrouter"; name: string; keyStatus: "set" | "missing" | "env"; /** Last 4 characters of the key in use, never more. */ last4?: string; lastTestAt?: string; lastTestOk?: boolean; lastTestReason?: string }
 export interface AiModelRow { id: string; provider: "anthropic" | "openrouter"; providerModelId: string; displayName: string; inPerMTokMicroUsd: number; outPerMTokMicroUsd: number; status: "draft" | "active" | "disabled" | "deprecated"; tools: boolean; structuredOutput: boolean; vision: boolean; tested: Partial<Record<TaskKey, { at: string; passRate: number }>> }
 export interface AiRouteRow { id: string; task: TaskKey; version: number; primaryModelId: string; fallbackModelIds: string[]; planOverrides: Partial<Record<PlanKey, string>>; canaryPercent: number; updatedAt: string; updatedBy: string; active: boolean }
 export interface AiSettings { globalKillSwitch: boolean; budgetAlertPct: number; monthlyBudgetMicroUsd: number }

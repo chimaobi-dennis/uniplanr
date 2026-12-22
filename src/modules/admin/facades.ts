@@ -3,7 +3,7 @@
  * admin row types; otherwise it serves the local in-memory implementation. `source` tells the screen which one answered so the UI
  * can say "demo data" instead of pretending.
  */
-import { TaskKeys, type PaymentProviderKey, type PlanKey, type TaskKey } from "@/contracts";
+import { AppError, TaskKeys, type PaymentProviderKey, type PlanKey, type TaskKey } from "@/contracts";
 import type { AdminContext } from "./guard";
 import type { AdminRuntime } from "./runtime";
 import type * as T from "./types";
@@ -32,6 +32,9 @@ export interface AiConsole {
   promoteRoute(ctx: AdminContext, routeId: string): Promise<void>;
   rollback(ctx: AdminContext, task: string): Promise<void>;
   setKillSwitch(ctx: AdminContext, i: { scope: "global" | "model"; modelId?: string; on: boolean; reason: string }): Promise<void>;
+  /** Write-only: encrypts and stores the key; nothing readable comes back. Database-backed registries only. */
+  setProviderKey?(ctx: AdminContext, i: { providerId: string; key: string }): Promise<void>;
+  clearProviderKey?(ctx: AdminContext, providerId: string): Promise<void>;
   /** Register a model (database-backed registries only). */
   addModel?(ctx: AdminContext, i: { providerKey: string; providerModelId: string; displayName: string; inMicro: number; outMicro: number; tools?: boolean; structuredOutput?: boolean; vision?: boolean }): Promise<void>;
 }
@@ -103,6 +106,9 @@ export function aiConsole(rt: AdminRuntime): AiConsole {
 }
 
 
+/** The AI module's admin service (key sealing, resolver, real connection test), through its public entry point only. */
+const aiAdmin = async () => { try { return (await import("@/modules/ai")).getAiAdmin(); } catch { return null; } };
+
 function aiFromRepo(rt: AdminRuntime, repo: NonNullable<AdminRuntime["ext"]["repos"]>["ai"]): AiConsole {
   const actor = (c: AdminContext) => c.actor.userId;
   const target = (type: string, id: string) => ({ type, id });
@@ -110,7 +116,13 @@ function aiFromRepo(rt: AdminRuntime, repo: NonNullable<AdminRuntime["ext"]["rep
   const parse = (id: string) => { const [t, v] = id.split("@"); return { task: t!, version: Number(v) }; };
   return {
     source: "real",
-    async providers() { return (await repo.providers()).map((p) => ({ id: p.id, key: p.key as "anthropic", name: p.name, keyStatus: p.keySource === "stored" ? "set" : p.keySource, lastTestAt: p.lastTestAt, lastTestOk: p.lastTestOk })); },
+    async providers() {
+      const ai = await aiAdmin();
+      return Promise.all((await repo.providers()).map(async (p) => {
+        const h = ai ? await ai.keyHint(p.key) : { source: p.keySource === "stored" ? "stored" as const : "missing" as const, last4: undefined };
+        return { id: p.id, key: p.key as "anthropic", name: p.name, keyStatus: h.source === "stored" ? "set" as const : h.source, last4: h.last4, lastTestAt: p.lastTestAt, lastTestOk: p.lastTestOk, lastTestReason: undefined };
+      }));
+    },
     async models() { return (await repo.models()).map((m) => ({ id: m.id, provider: m.providerKey as "anthropic", providerModelId: m.providerModelId, displayName: m.displayName, inPerMTokMicroUsd: m.inMicro, outPerMTokMicroUsd: m.outMicro, status: m.enabled ? "active" as const : "disabled" as const, tools: m.tools, structuredOutput: m.structuredOutput, vision: m.vision, tested: {} })); },
     async routes() { return (await repo.routeVersions()).filter((v) => v.active).map(row); },
     async drafts() { return (await repo.routeVersions()).filter((v) => v.status === "draft").map(row); },
@@ -118,7 +130,30 @@ function aiFromRepo(rt: AdminRuntime, repo: NonNullable<AdminRuntime["ext"]["rep
     health: async () => (await repo.health()).map((h) => ({ ...h, breaker: "closed" as const })),
     spend: (g) => repo.spend(g),
     async totalSpend() { return (await repo.spend("task")).reduce((x, r) => x + r.costMicroUsd, 0); },
-    async testProvider(ctx, id) { const ok = (await repo.providers()).some((p) => p.id === id && p.keySource !== "missing"); await repo.recordProviderTest(id, ok); await ctx.write("ai.provider.test", target("ai_provider", id), { after: { ok } }); return { ok }; },
+    async testProvider(ctx, id) {
+      const ai = await aiAdmin();
+      const key = (await repo.providers()).find((p) => p.id === id)?.key;
+      if (!ai || !key) throw new AppError("conflict", "The AI module is not available.");
+      const r = await ai.testProvider(actor(ctx), key);
+      await ctx.write("ai.provider.test", target("ai_provider", id), { after: { ok: r.ok } });
+      if (!r.ok) throw new AppError("conflict", `Connection test failed: ${r.reason ?? "unknown reason"}.`);
+      return { ok: true };
+    },
+    async setProviderKey(ctx, i) {
+      const ai = await aiAdmin();
+      const key = (await repo.providers()).find((p) => p.id === i.providerId)?.key;
+      if (!ai || !key) throw new AppError("conflict", "The AI module is not available.");
+      try { await ai.setProviderKey(actor(ctx), key, i.key); }
+      catch (e) { throw new AppError("conflict", e instanceof Error ? e.message.replace(/\(UNIPLANR_MASTER_KEYS\)/, "(CRYPTO_MASTER_KEY)") : "Could not store the key."); }
+      await ctx.write("ai.provider.key.set", target("ai_provider", i.providerId), { after: { set: true } }); // never the value
+    },
+    async clearProviderKey(ctx, providerId) {
+      const ai = await aiAdmin();
+      const key = (await repo.providers()).find((p) => p.id === providerId)?.key;
+      if (!ai || !key) throw new AppError("conflict", "The AI module is not available.");
+      await ai.clearProviderKey(actor(ctx), key);
+      await ctx.write("ai.provider.key.clear", target("ai_provider", providerId), { after: { set: false } });
+    },
     async testModel(ctx, i) { await ctx.write("ai.model.test", target("ai_model", i.modelId), { after: { task: i.task, note: "golden run is executed by the ai module" } }); return { passRate: 0 }; },
     async setModelStatus(ctx, i) { await repo.setModelEnabled(i.modelId, i.status === "active"); await ctx.write("ai.model.status", target("ai_model", i.modelId), { after: { status: i.status } }); },
     async draftRoute(ctx, i) { const version = await repo.draftRoute(actor(ctx), i); await ctx.write("ai.route.draft", target("ai_route", `${i.task}@${version}`), { after: { primary: i.primaryModelId, fallbacks: i.fallbackModelIds, canaryPercent: i.canaryPercent ?? 0 } }); return { id: routeId(i.task, version) }; },

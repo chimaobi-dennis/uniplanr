@@ -8,6 +8,10 @@ const rt = () => getAdminRuntime();
 const reason = z.string().trim().min(5, "A reason of at least 5 characters is required");
 const back = (tab: string) => () => `/admin/ai?tab=${tab}`;
 export const testProvider = formAction(adminAction("ai.providers.edit", { schema: z.object({ id: z.string().min(1) }) }, (ctx, i) => aiConsole(rt()).testProvider(ctx, i.id)), back("providers"));
+export const setProviderKey = formAction(adminAction("ai.providers.edit", { schema: z.object({ id: z.string().min(1), key: z.string().trim().min(8, "That key looks too short") }) },
+  async (ctx, i) => { const c = aiConsole(rt()); if (!c.setProviderKey) throw new Error("Keys are managed by the AI module"); await c.setProviderKey(ctx, { providerId: i.id, key: i.key }); }), back("providers"));
+export const clearProviderKey = formAction(adminAction("ai.providers.edit", { schema: z.object({ id: z.string().min(1) }) },
+  async (ctx, i) => { const c = aiConsole(rt()); if (!c.clearProviderKey) throw new Error("Keys are managed by the AI module"); await c.clearProviderKey(ctx, i.id); }), back("providers"));
 export const testModel = formAction(adminAction("ai.models.edit", { schema: z.object({ modelId: z.string().min(1), task: TaskKeySchema }) }, (ctx, i) => aiConsole(rt()).testModel(ctx, i)), back("models"));
 export const setModelStatus = formAction(adminAction("ai.models.edit", { schema: z.object({ modelId: z.string().min(1), status: z.enum(["draft", "active", "disabled", "deprecated"]) }) }, (ctx, i) => aiConsole(rt()).setModelStatus(ctx, i)), back("models"));
 export const draftRoute = formAction(adminAction("ai.routes.edit", { schema: z.object({ task: TaskKeySchema, primaryModelId: z.string().min(1), fallbackModelIds: z.string().transform((v) => v.split(",").map((x) => x.trim()).filter(Boolean)), canaryPercent: z.coerce.number().min(0).max(100).default(0) }) }, (ctx, i) => aiConsole(rt()).draftRoute(ctx, i)), back("routes"));

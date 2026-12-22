@@ -112,7 +112,14 @@ export function parseEnvelope(s: string): Envelope {
  */
 export function keyringFromEnv(env: Record<string, string | undefined> = process.env): Keyring {
   const raw = env.UNIPLANR_MASTER_KEYS;
-  if (!raw) throw new CryptoError("UNIPLANR_MASTER_KEYS is not set");
+  if (!raw) {
+    // One master key for the whole app (decision: no second key variable): CRYPTO_MASTER_KEY, a base64 32-byte key.
+    const single = env.CRYPTO_MASTER_KEY?.trim();
+    if (!single) throw new CryptoError("CRYPTO_MASTER_KEY is not set");
+    const key = unb64(single);
+    if (key.length !== 32) throw new CryptoError("CRYPTO_MASTER_KEY must be 32 bytes (base64)");
+    return { currentKeyId: "master-1", keys: { "master-1": key } };
+  }
   const keys: Record<string, Buffer> = {};
   let first = "";
   for (const part of raw.split(",")) {

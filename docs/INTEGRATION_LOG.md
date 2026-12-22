@@ -75,3 +75,10 @@ Mechanical, behaviour-preserving only. `npm run check` stays green (1690 tests, 
 - `npm run check`: typecheck, lint (0 errors), 74 test files / 1713 tests, build all green on 16.5.3.
 - e2e (fakes + real accounts, `E2E_PORT=3217`): 140 passed, 60 skipped, 8 failed: the 3 student "no profile" specs (shared `e2e_student`, see item 6) x2 projects, plus `documents.e2e.ts:33` and `journey-plan.e2e.ts:32` (desktop, dev-compile timeouts, pass on rerun).
 - New migration to apply to Supabase: `20261222000800_document_type_limits` (additive).
+
+## Owner-entered keys (AI and payments)
+- AI provider keys: admin AI console, providers tab. Write-only form per provider; shows `set` / `not set` / `from environment` and the last 4 characters only. Stored encrypted in `ai_provider.credential_ciphertext` (AI module envelope, bound to the provider). The one master key is `CRYPTO_MASTER_KEY` (the keyring falls back to it when `UNIPLANR_MASTER_KEYS` is unset; no new variable).
+- Resolution at call time: the env var named on the provider row first, else the decrypted pasted key; a newly pasted key works on the next request. "Test connection" uses the real adapter with the resolved key; a failure shows its reason.
+- Payment provider keys: admin's repo now writes billing's exact envelope (same context `provider_config:<provider>:<mode>`, JSON `{secretKey, webhookSecret, publicKey, extra}`, hint in `routing`), so billing's `getProviderConfig` reads what admin saved. Env keys win. Previously the two used different byte formats in the same column.
+- Fixed on the way: admin inserts into `payment_provider_config` and `ai_provider` omitted `updated_at` (no database default), which failed on a fresh row.
+- Proof: `src/server/__tests__/admin-keys.pglite.test.ts` (PGlite + real migrations + fake `fetch`).

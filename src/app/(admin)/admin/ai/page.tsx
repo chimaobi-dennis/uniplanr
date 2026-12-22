@@ -3,7 +3,7 @@ import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole, aiConsole } from "@/modules/admin";
 import { TaskKeys } from "@/contracts";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Stat, Submit, Table, Td, statusTone, usd, when, one, type SP } from "../../_ui";
-import { addModel, draftRoute, killSwitch, promoteRoute, rollbackRoute, setModelStatus, testModel, testProvider } from "./actions";
+import { addModel, clearProviderKey, draftRoute, killSwitch, promoteRoute, rollbackRoute, setModelStatus, setProviderKey, testModel, testProvider } from "./actions";
 
 const TABS = ["models", "routes", "spend", "health", "providers", "settings"] as const;
 const perM = (micro: number) => `$${(micro / 1e6).toFixed(2)}/M`;
@@ -108,13 +108,24 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
         </Table>
       )}
       {tab === "providers" && (
-        <Table head={["Provider", "Key", "Last test", ""]}>
-          {providers.map((p) => (
-            <tr key={p.id}><Td>{p.name}</Td><Td><Badge tone={p.keyStatus === "missing" ? "red" : "green"}>{p.keyStatus === "env" ? "from environment" : p.keyStatus}</Badge></Td>
-              <Td>{p.lastTestAt ? `${when(p.lastTestAt)} ${p.lastTestOk ? "ok" : "failed"}` : "never"}</Td>
-              <Td>{can("ai.providers.edit") && <form action={testProvider}><Hidden name="id" value={p.id} /><Submit>Test connection</Submit></form>}</Td></tr>
-          ))}
-        </Table>
+        <>
+          <p className="mb-3 max-w-2xl text-sm text-muted">Keys are write-only: stored encrypted, never shown again (only the last 4 characters). A key in the server environment wins over one pasted here. A new key works on the next request, with no restart.</p>
+          <Table head={["Provider", "Key", "Last test", "Set or replace key", ""]}>
+            {providers.map((p) => (
+              <tr key={p.id}><Td>{p.name}</Td>
+                <Td><Badge tone={p.keyStatus === "missing" ? "red" : "green"}>{p.keyStatus === "env" ? "from environment" : p.keyStatus === "set" ? "set" : "not set"}</Badge>{p.last4 ? <span className="ml-2 font-mono text-xs">…{p.last4}</span> : null}</Td>
+                <Td>{p.lastTestAt ? `${when(p.lastTestAt)} ${p.lastTestOk ? "ok" : "failed"}` : "never"}</Td>
+                <Td>{can("ai.providers.edit") && (
+                  <form action={setProviderKey} className="flex items-center gap-2"><Hidden name="id" value={p.id} />
+                    <input type="password" name="key" required minLength={8} autoComplete="off" spellCheck={false} placeholder="Paste API key" aria-label={`${p.name} API key`} className="w-56 rounded border border-ink/20 px-2 py-1 font-mono text-xs" />
+                    <Submit>Save key</Submit></form>)}</Td>
+                <Td><div className="flex gap-2">
+                  {can("ai.providers.edit") && <form action={testProvider}><Hidden name="id" value={p.id} /><Submit>Test connection</Submit></form>}
+                  {can("ai.providers.edit") && p.keyStatus === "set" && <form action={clearProviderKey}><Hidden name="id" value={p.id} /><Submit>Remove key</Submit></form>}
+                </div></Td></tr>
+            ))}
+          </Table>
+        </>
       )}
       {tab === "settings" && can("ai.killswitch") && (
         <div className="grid max-w-xl gap-3">
