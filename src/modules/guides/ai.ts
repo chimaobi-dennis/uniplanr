@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { StepScopeSchema } from "../../contracts/guide";
+import { StepScopeSchema } from "@/contracts";
 import { StepTemplateSchema } from "./types";
 
 /**

@@ -1,4 +1,4 @@
-import type { KnowledgeEntry } from "../../contracts/knowledge";
+import type { KnowledgeEntry } from "@/contracts";
 
 /** Row shape of legacy `chatbot_knowledge_base`. */
 export interface LegacyChatbotKnowledge {

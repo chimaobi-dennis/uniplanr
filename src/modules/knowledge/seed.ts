@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { KnowledgeEntrySchema, type KnowledgeEntry } from "../../contracts/knowledge";
+import { KnowledgeEntrySchema, type KnowledgeEntry } from "@/contracts";
 
 /** Loads content/knowledge/*.json. Entries without a verification date stay `draft` and carry the `unverified` tag. */
 export function loadKnowledgeSeed(dir: string): KnowledgeEntry[] {
