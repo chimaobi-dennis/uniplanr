@@ -1,0 +1,72 @@
+import type { EnvRecord } from "./config";
+
+/** The Postgres schema that holds schema v2 (docs/supabase.md). `public` is empty and never touched. */
+export const DB_SCHEMA = "uniplanr";
+
+export type DbPing = { reachable: boolean; schemaPresent: boolean; latencyMs: number; error?: string };
+
+/**
+ * Database handle. `client` is the Prisma client (typed `unknown` here on purpose: modules receive it through
+ * `ModuleDeps.db` and cast to the generated type; the composition root does not depend on model names).
+ * `mode: "memory"` means DATABASE_URL is unset: modules fall back to their in-memory repositories.
+ */
+export interface Db {
+  readonly mode: "prisma" | "memory";
+  readonly schema: string;
+  /** Lazily creates the Prisma client; null in memory mode. */
+  client(): Promise<unknown | null>;
+  ping(): Promise<DbPing>;
+  close(): Promise<void>;
+}
+
+export interface DbFactories {
+  /** `new PrismaClient({ adapter: new PrismaPg({ connectionString }, { schema }) })` */
+  createPrisma(connectionString: string, schema: string): Promise<{ $disconnect(): Promise<void> }>;
+  /** One cheap query pair against the same database; must enforce its own timeout. */
+  probe(connectionString: string, schema: string, timeoutMs: number): Promise<{ schemaPresent: boolean }>;
+}
+
+export const defaultDbFactories: DbFactories = {
+  async createPrisma(connectionString, schema) {
+    const [{ PrismaPg }, { PrismaClient }] = await Promise.all([import("@prisma/adapter-pg"), import("@/generated/prisma/client")]);
+    // The schema goes to the adapter, not the URL: `pg` ignores ?schema= (docs/supabase.md).
+    return new PrismaClient({ adapter: new PrismaPg({ connectionString }, { schema }) });
+  },
+  async probe(connectionString, schema, timeoutMs) {
+    const { Pool } = await import("pg");
+    const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: timeoutMs, statement_timeout: timeoutMs, idleTimeoutMillis: 1000 });
+    try {
+      const r = await pool.query<{ ok: boolean }>("select to_regclass($1) is not null as ok", [`${schema}.role`]);
+      return { schemaPresent: r.rows[0]?.ok === true };
+    } finally {
+      await pool.end().catch(() => undefined);
+    }
+  },
+};
+
+export function createDb(env: EnvRecord = process.env, factories: DbFactories = defaultDbFactories, schema = DB_SCHEMA): Db {
+  const url = env.DATABASE_URL;
+  if (!url) {
+    return { mode: "memory", schema, client: async () => null, ping: async () => ({ reachable: false, schemaPresent: false, latencyMs: 0, error: "DATABASE_URL not set (memory mode)" }), close: async () => undefined };
+  }
+  let client: Promise<{ $disconnect(): Promise<void> }> | undefined;
+  return {
+    mode: "prisma",
+    schema,
+    client: () => (client ??= factories.createPrisma(url, schema)),
+    async ping() {
+      const t0 = Date.now();
+      try {
+        const { schemaPresent } = await factories.probe(url, schema, 3000);
+        return { reachable: true, schemaPresent, latencyMs: Date.now() - t0 };
+      } catch (e) {
+        // Never echo the driver message: it can contain the host or user name.
+        return { reachable: false, schemaPresent: false, latencyMs: Date.now() - t0, error: e instanceof Error ? e.name : "error" };
+      }
+    },
+    async close() {
+      if (client) await (await client).$disconnect();
+      client = undefined;
+    },
+  };
+}
