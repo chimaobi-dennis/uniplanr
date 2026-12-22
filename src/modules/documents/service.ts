@@ -11,6 +11,7 @@ import { checkFacts, checkConsistency, criterionCoverage, redactUnsupported } fr
 import { draftWordTarget, effectiveWordLimit, limitStatus, trimToLimit } from "./limits";
 import { PROMPT_VERSION, TranscriptOutputSchema, CheckOutputSchema, parseDraftOutput, parseInterviewOutput, type PromptPayload } from "./prompts";
 import type { DocumentsDeps } from "./ports";
+import { fileKey } from "./file-key";
 import { targetKey, type ProfileProposal, type ProjectMeta, type ProjectRecord } from "./repo";
 import { detectLanguage, findPlaceholders, splitParagraphs, wordCount } from "./text";
 import { MIME_BY_KIND, extractDocxText, renderDocx, renderPdf, sniff } from "./export";
@@ -362,7 +363,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       const id = newId("file");
       const file: StoredFile = {
         id, userId, folderId: folder.id, projectId, docType: rec.project.docType, name: `${title}.${format}`, mime: MIME_BY_KIND[format === "pdf" ? "pdf" : "docx"]!,
-        sizeBytes: bytes.length, storageKey: `${userId}/${id}`, contentHash: createHash("sha256").update(bytes).digest("hex"), language: detectLanguage(cur.body),
+        sizeBytes: bytes.length, storageKey: fileKey(userId, id, projectId, rec.project.isAiGenerated), contentHash: createHash("sha256").update(bytes).digest("hex"), language: detectLanguage(cur.body),
         wordCount: cur.wordCount, isAiGenerated: rec.project.isAiGenerated, scan: "clean", review: "uploaded", reviewReason: null, extractedText: cur.body, deletedAt: null, createdAt: now(),
       };
       await deps.storage.put(file.storageKey, bytes, file.mime);
@@ -383,7 +384,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       const id = newId("file");
       const folder = input.target ? await ensureFolder(userId, input.target) : null;
       const f: StoredFile = {
-        id, userId, folderId: folder?.id ?? null, projectId: null, docType: input.docType, name: safeName(input.name), mime: input.mime, sizeBytes: input.sizeBytes, storageKey: `${userId}/${id}`,
+        id, userId, folderId: folder?.id ?? null, projectId: null, docType: input.docType, name: safeName(input.name), mime: input.mime, sizeBytes: input.sizeBytes, storageKey: fileKey(userId, id, null, false),
         contentHash: "", language: null, wordCount: null, isAiGenerated: false, scan: "pending", review: "uploaded", reviewReason: null, extractedText: null, deletedAt: null, createdAt: now(),
       };
       await repo.saveFile(f);
@@ -425,8 +426,9 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
     },
     async restoreFile(userId, fileId) { const f = await ownFile(userId, fileId, true); await repo.saveFile({ ...f, deletedAt: null }); },
 
-    async purgeDeleted() {
-      const cutoff = new Date(Date.parse(now()) - cfg.retentionDays * 86_400_000).toISOString();
+    async purgeDeleted(olderThan) { const r = await api.purgeDeletedCounts(olderThan); return r.projects + r.files; },
+    async purgeDeletedCounts(olderThan) {
+      const cutoff = (olderThan ?? new Date(Date.parse(now()) - cfg.retentionDays * 86_400_000)).toISOString();
       const due = await repo.listSoftDeleted(cutoff);
       let projects = 0; let files = 0;
       for (const r of due.projects) {
@@ -558,7 +560,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
     if (kind === "unknown") throw new AppError("validation_failed", "Unsupported file type. Upload a PDF, DOCX, PNG or JPEG.");
     const f: StoredFile = {
       id, userId, folderId: folder?.id ?? null, projectId: null, docType: input.docType, name: safeName(input.name), mime: MIME_BY_KIND[kind]!, sizeBytes: input.bytes.length,
-      storageKey: `${userId}/${id}`, contentHash: "", language: null, wordCount: null, isAiGenerated: input.isAiGenerated ?? false, scan: "pending", review: "uploaded", reviewReason: null,
+      storageKey: fileKey(userId, id, null, input.isAiGenerated ?? false), contentHash: "", language: null, wordCount: null, isAiGenerated: input.isAiGenerated ?? false, scan: "pending", review: "uploaded", reviewReason: null,
       extractedText: null, deletedAt: null, createdAt: now(),
     };
     await deps.storage.put(f.storageKey, input.bytes, f.mime);

@@ -11,7 +11,9 @@ export type {
 } from "./types";
 export { createDocumentsFake } from "./fake";
 export { configureDocuments, registerDocumentAiHandlers } from "./real";
-export type { DocumentsInfra } from "./real";
+export type { DocumentsInfra, DocumentsModuleDeps } from "./real";
+export { createPrismaRepo } from "./prisma-repo";
+export { createSupabaseStorage } from "./supabase-storage";
 export { createDocumentsService } from "./service";
 export { createMemoryRepo } from "./repo";
 export type { DocumentsRepo } from "./repo";
@@ -27,7 +29,7 @@ export const getDocuments = selectModule("documents", { fake: () => createDocume
 export { createTestKit, synthEditions, synthScholarship } from "./testkit";
 export type { TestKit, ScriptedAiOptions } from "./testkit";
 
-/** Account export/delete participant (E6). Register at app bootstrap: getAccounts().registerParticipant(documentsParticipant). */
+/** Account export/delete participant (E6). The composition root registers it via getDataParticipant(). */
 export const documentsParticipant = {
   name: "documents",
   async export(userId: string) {
@@ -41,3 +43,5 @@ export const documentsParticipant = {
   },
   async delete(userId: string) { await getDocuments().deleteAllForUser(userId); },
 };
+
+export function getDataParticipant() { return documentsParticipant; }
