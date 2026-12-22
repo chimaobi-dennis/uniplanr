@@ -17,3 +17,6 @@
 **Asks**
 - WS-0/WS-Q: `vitest.config.mts` + `src/components/test/setup.ts` are mine; adopt or replace. jest-dom skipped (peer conflict with vitest 4).
 - Next.js 16.4.2 prints a security-vulnerability notice during build; root `package.json` owner (WS-0) decides on upgrade.
+- Loading: skeletons in src/components/skeletons (ProgramList/Detail, StudentDashboard, PlanBoard, Chat, Documents, AdminTable/Form, StepBuilder, AuthForm); InlineLoading replaces spinners. no-spinner.test.ts guards src.
+- Ask (route owners): add loading.tsx per group, e.g. (catalog) -> ProgramListSkeleton, (student) -> StudentDashboardSkeleton, (chat) -> ChatSkeleton, (admin) -> AdminTableSkeleton, (auth) -> AuthFormSkeleton. I only own /design/loading.tsx.
+
