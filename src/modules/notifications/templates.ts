@@ -6,7 +6,7 @@ export interface Rendered {
   inapp: { title: string; body: string };
 }
 
-interface TemplateDef {
+export interface TemplateDef {
   subject: string;
   body: string; // plain text, {{var}} placeholders
   sms: string;
