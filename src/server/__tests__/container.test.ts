@@ -141,3 +141,25 @@ describe("db", () => {
     expect(JSON.stringify(bad)).not.toContain("secret-host");
   });
 });
+
+describe("withSearchPath", () => {
+  it("runs raw calls in one transaction that starts with SET LOCAL search_path, and passes everything else through", async () => {
+    const { withSearchPath } = await import("../db");
+    const log: string[] = [];
+    const client = {
+      $transaction: async (ops: unknown[]) => Promise.all(ops),
+      $executeRawUnsafe: async (sql: string) => { log.push(`exec:${sql}`); return 0; },
+      $queryRawUnsafe: async (sql: string, ...v: unknown[]) => { log.push(`query:${sql}:${v.join(",")}`); return [{ ok: true }]; },
+      $queryRaw: async () => { log.push("tagged"); return []; },
+      $disconnect: async () => { log.push("disconnect"); },
+    } as never;
+    const wrapped = withSearchPath(client, "uniplanr") as unknown as { $queryRawUnsafe(s: string, ...v: unknown[]): Promise<unknown>; $queryRaw(): Promise<unknown>; $disconnect(): Promise<void> };
+    expect(await wrapped.$queryRawUnsafe("select 1 from ai_provider where id=$1", "x")).toEqual([{ ok: true }]);
+    expect(log[0]).toBe('exec:SET LOCAL search_path TO "uniplanr", public');
+    expect(log[1]).toBe("query:select 1 from ai_provider where id=$1:x");
+    await wrapped.$queryRaw();
+    expect(log.slice(-2)).toEqual(['exec:SET LOCAL search_path TO "uniplanr", public', "tagged"]);
+    await wrapped.$disconnect();
+    expect(log.at(-1)).toBe("disconnect");
+  });
+});

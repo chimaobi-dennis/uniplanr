@@ -19,6 +19,31 @@ export interface Db {
   close(): Promise<void>;
 }
 
+type RawCapable = { $transaction(ops: unknown[]): Promise<unknown[]>; $executeRawUnsafe(sql: string, ...v: unknown[]): unknown } & Record<string, unknown>;
+const RAW_METHODS = new Set(["$queryRaw", "$executeRaw", "$queryRawUnsafe", "$executeRawUnsafe"]);
+
+/**
+ * The driver adapter qualifies typed Prisma queries with the schema, but raw SQL with unqualified table names runs against the
+ * connection's search_path (`public`), and a transaction-mode pooler (Supabase :6543) ignores role/startup settings.
+ * Every raw call therefore runs as one batched transaction that starts with `SET LOCAL search_path` (transaction-scoped, pooler-safe).
+ */
+export function withSearchPath<T extends RawCapable>(client: T, schema: string): T {
+  const set = `SET LOCAL search_path TO "${schema.replace(/"/g, "")}", public`;
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      const orig = Reflect.get(target, prop, target) as unknown;
+      if (typeof prop === "string" && RAW_METHODS.has(prop) && typeof orig === "function") {
+        return async (...args: unknown[]) => {
+          const raw = orig as (...a: unknown[]) => unknown;
+          const out = await target.$transaction([target.$executeRawUnsafe(set), raw.apply(target, args)]);
+          return out[1];
+        };
+      }
+      return typeof orig === "function" ? (orig as (...a: unknown[]) => unknown).bind(target) : Reflect.get(target, prop, receiver);
+    },
+  });
+}
+
 export interface DbFactories {
   /** `new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }) })` */
   createPrisma(connectionString: string, schema: string, poolMax?: number): Promise<{ $disconnect(): Promise<void> }>;
@@ -30,7 +55,8 @@ export const defaultDbFactories: DbFactories = {
   async createPrisma(connectionString, schema, poolMax) {
     const [{ PrismaPg }, { PrismaClient }] = await Promise.all([import("@prisma/adapter-pg"), import("@/generated/prisma/client")]);
     // The schema goes to the adapter, not the URL: `pg` ignores ?schema= (docs/supabase.md).
-    return new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }) });
+    const client = new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }) });
+    return withSearchPath(client as unknown as RawCapable, schema) as unknown as typeof client;
   },
   async probe(connectionString, schema, timeoutMs) {
     const { Pool } = await import("pg");
