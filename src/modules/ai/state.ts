@@ -32,6 +32,9 @@ export function getGateway(): Gateway {
   return s.gateway!;
 }
 
+/** The deps the live gateway was built with (registry, credential resolver). Process-wide, so every bundle copy of this module sees the same ones. */
+export const gatewayDeps = (): GatewayDeps | null => state().deps;
+
 export const whenReady = () => state().ready;
 
 export function registerHandler(taskKey: string, handler: TaskHandler) {

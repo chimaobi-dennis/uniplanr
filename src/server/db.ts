@@ -64,7 +64,9 @@ export const defaultDbFactories: DbFactories = {
   async createPrisma(connectionString, schema, poolMax) {
     const [{ PrismaPg }, { PrismaClient }] = await Promise.all([import("@prisma/adapter-pg"), import("@/generated/prisma/client")]);
     // The schema goes to the adapter, not the URL: `pg` ignores ?schema= (docs/supabase.md).
-    const client = new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }) });
+    const counting = process.env.UNIPLANR_QUERY_LOG === "1"; // measurement only (scripts/measure-queries.ts): one log line per statement
+    const client = new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }), ...(counting ? { log: [{ emit: "event", level: "query" }] } : {}) });
+    if (counting) (client as unknown as { $on(e: string, cb: (q: { duration: number; query?: string }) => void): void }).$on("query", (q) => console.log(`[dbq] ${q.duration}ms ${(q.query ?? "").replace(/\s+/g, " ").slice(0, 120)}`));
     return withSearchPath(client as unknown as RawCapable, schema) as unknown as typeof client;
   },
   async probe(connectionString, schema, timeoutMs) {

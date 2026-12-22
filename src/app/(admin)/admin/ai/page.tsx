@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole, aiConsole } from "@/modules/admin";
 import { TaskKeys } from "@/contracts";
+import { TabLink } from "../../_ui/tab-link";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Stat, Submit, Table, Td, statusTone, usd, when, one, type SP } from "../../_ui";
 import { addModel, clearProviderKey, draftRoute, killSwitch, promoteRoute, rollbackRoute, setModelStatus, setProviderKey, testModel, testProvider } from "./actions";
 
@@ -15,15 +16,12 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
   const tab = (TABS as readonly string[]).includes(one(sp.tab) ?? "") ? one(sp.tab)! : "models";
   const ai = aiConsole(getAdminRuntime());
   const can = (p: Parameters<typeof canRole>[1]) => canRole(ctx.actor.roles, p);
-  const models = await ai.models();
+  // Independent reads run together: one round trip of waiting instead of ten in a row.
+  const [models, settings, total, routes, health, providers, spendTask, spendModel, spendPlan, drafts] = await Promise.all([
+    ai.models(), ai.settings(), ai.totalSpend(), ai.routes(), ai.health(), ai.providers(), ai.spend("task"), ai.spend("model"), ai.spend("plan"), ai.drafts(),
+  ]);
   const name = (id: string) => models.find((m) => m.id === id)?.displayName ?? id;
-  const settings = await ai.settings();
-  const total = await ai.totalSpend();
-  const routes = await ai.routes();
-  const health = await ai.health();
-  const providers = await ai.providers();
-  const spendBy = { task: await ai.spend("task"), model: await ai.spend("model"), plan: await ai.spend("plan") };
-  const drafts = await ai.drafts();
+  const spendBy = { task: spendTask, model: spendModel, plan: spendPlan };
   return (
     <>
       <PageHeader title="AI console" desc="Models, routes and prices are data. A model must pass a test before it can be activated; routes can be rolled back without a deploy." />
@@ -35,7 +33,7 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
         <Stat label="Active routes" value={routes.length} />
       </div>
       <nav className="mb-4 flex gap-1 border-b border-black/10" aria-label="AI sections">
-        {TABS.map((t) => <Link key={t} href={`/admin/ai?tab=${t}`} aria-current={tab === t ? "page" : undefined} className={`px-3 py-2 capitalize ${tab === t ? "border-b-2 border-ink font-medium" : "text-muted"}`}>{t}</Link>)}
+        {TABS.map((t) => <TabLink key={t} href={`/admin/ai?tab=${t}`} current={tab === t}>{t}</TabLink>)}
       </nav>
       {tab === "models" && (
         <Table head={["Model", "Provider", "Price in/out", "Capabilities", "Tested", "Status", ""]}>

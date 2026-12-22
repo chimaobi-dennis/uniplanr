@@ -84,6 +84,11 @@ export function createAiAdmin(deps: AdminDeps) {
     if (key.length < 8) throw new GatewayError("INVALID_INPUT", "key looks too short");
     await repo.setProviderCredential(providerId, sealProviderKey(providerId, key, ring));
     deps.resolveAdapter?.invalidate?.(providerId);
+    // Read-after-write: the row must exist and decrypt with the current keyring, or the owner is told now rather than at the first test.
+    const back = await repo.getProviderCredential(providerId);
+    let readable = false;
+    if (back) { try { readable = decrypt(parseEnvelope(back.ciphertext), `ai.provider:${providerId}`, ring).endsWith(key.slice(-4)); } catch { readable = false; } }
+    if (!readable) throw new GatewayError("INVALID_INPUT", "The key was not saved: it could not be read back from the database. Check CRYPTO_MASTER_KEY and try again.");
     await audit(actor, "ai.provider.key.set", providerId);
   }
   async function clearProviderKey(actor: string, providerId: string) {

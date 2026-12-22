@@ -1,3 +1,4 @@
+import { cache } from "react";
 import {
   AppError, ProfilePatchSchema, type Actor, type ConsentRecord, type Permission, type ProfilePatch, type Role, type Session, type StudentProfile,
 } from "@/contracts";
@@ -46,7 +47,16 @@ export const TTL = {
 const E2E_ROLES: Role[] = ["student", "advisor", "support", "content_editor", "catalog_manager", "admin", "owner"];
 
 export function createAccountsService(deps: AccountsDeps): AccountsApi {
-  const { store, ctx, mailer, sms, bot, limiter } = deps;
+  const { ctx, mailer, sms, bot, limiter } = deps;
+  // One session lookup per request (a page used to do it six times, four statements each). Cached per request by token and by an epoch that
+  // every write to users or sessions bumps, so a login, 2FA step, role change or logout later in the same request is never answered from the cache.
+  const epoch = cache(() => ({ n: 0 }));
+  const bump = () => { epoch().n++; };
+  const store: AccountsStore = {
+    ...deps.store,
+    users: { ...deps.store.users, async save(u) { bump(); await deps.store.users.save(u); bump(); }, async remove(id) { bump(); await deps.store.users.remove(id); bump(); }, async claimTwoFactorSecret(id, secret) { bump(); const r = await deps.store.users.claimTwoFactorSecret(id, secret); bump(); return r; } },
+    sessions: { ...deps.store.sessions, async save(x) { bump(); await deps.store.sessions.save(x); bump(); }, async revokeForUser(id) { bump(); await deps.store.sessions.revokeForUser(id); bump(); }, async removeForUser(id) { bump(); await deps.store.sessions.removeForUser(id); bump(); } },
+  };
   const registry = deps.registry ?? createRegistry();
   const participants = registry.participants;
   for (const p of deps.participants ?? []) participants.push(p);
@@ -112,14 +122,17 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       subject: { userId, roles, permissions: permissionsFor(roles), twoFactorVerified: true, emailVerified: true, authenticatedAt: nowIso() },
     };
   }
-  async function current(): Promise<{ rec: SessionRecord; user: UserRecord } | null> {
-    const tok = await ctx.get(SESSION_COOKIE);
-    if (!tok) return null;
+  const lookupSession = cache(async (tok: string, _epoch: number): Promise<{ rec: SessionRecord; user: UserRecord } | null> => {
     const rec = await store.sessions.byTokenHash(hashToken(tok));
     if (!rec || rec.revokedAt || expired(rec.expiresAt)) return null;
     const user = await store.users.byId(rec.userId);
     if (!user || user.status !== "active") return null;
     return { rec, user };
+  });
+  async function current(): Promise<{ rec: SessionRecord; user: UserRecord } | null> {
+    const tok = await ctx.get(SESSION_COOKIE);
+    if (!tok) return null;
+    return lookupSession(tok, epoch().n);
   }
   async function currentGuest() {
     const tok = await ctx.get(GUEST_COOKIE);

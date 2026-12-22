@@ -19,7 +19,7 @@ import { SqlAiRegistry } from "./registry/sql";
 import { sqlFromPrisma } from "./registry/sql-port";
 import type { AiRegistryRepository } from "./registry/repository";
 import { seedRegistry } from "./seed";
-import { getGateway, installGateway, registerHandler, whenReady } from "./state";
+import { gatewayDeps, getGateway, installGateway, registerHandler, whenReady } from "./state";
 import type { UsageRecord } from "./types";
 
 export type { AiApi, AiRunResult, AiStreamEvent } from "./api";
@@ -89,9 +89,7 @@ export async function configureAi(deps: AiModuleDeps): Promise<void> {
   const ready = ensureSeeded(repo);
   installGateway({ repo, resolveAdapter: resolver, budget, now: () => deps.now().getTime(), logger: deps.logger }, ready);
   await ready;
-  adminHolder.resolver = resolver;
 }
-const adminHolder: { resolver?: ReturnType<typeof createAdapterResolver> } = {};
 
 import { globalSingleton } from "../_shared/singleton";
 const globalRepo = () => globalSingleton("ai.repo", () => new InMemoryAiRegistry());
@@ -102,7 +100,9 @@ async function ensureSeeded(repo: AiRegistryRepository) {
 /** Admin console services bound to the live gateway (WS-J1 calls these after its RBAC check). */
 export function getAiAdmin(golden: GoldenSource = jsonlGoldenSource("evals/ai/dataset.jsonl")) {
   return createAiAdmin({
-    gateway: getGateway(), golden, resolveAdapter: adminHolder.resolver ?? createEnvAdapterResolver(),
+    gateway: getGateway(), golden, // The resolver the gateway runs with (stored keys read from the database at call time). Taken from process-wide state, not a module variable:
+    // the admin bundle can hold its own copy of this module, where a module variable is empty and only env keys were seen ("no API key configured").
+    resolveAdapter: gatewayDeps()?.resolveAdapter ?? createEnvAdapterResolver(),
     keyring: () => { try { return keyringFromEnv(); } catch { return null; } },
   });
 }
