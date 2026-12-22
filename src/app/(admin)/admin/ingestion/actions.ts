@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AppError } from "@/contracts";
 import { getIngestion } from "@/modules/ingestion";
 import { adminAction } from "@/modules/admin";
+import { enforce } from "@/lib/rate-limit";
 import { P } from "../catalog/_lib/permissions";
 import { runForm } from "../catalog/_lib/run";
 import { assertWithinCap, previewCost, selectBulkAccept } from "../catalog/_lib/rollforward";
@@ -22,6 +23,7 @@ const Start = z.object({ kind: z.enum(["portal_listing", "university_page", "si_
 /** True when a background worker (Inngest) is wired, so a queued run will be picked up. Read per call: it is an environment fact, not state. */
 const jobsConfigured = () => !!process.env.INNGEST_EVENT_KEY && !!process.env.INNGEST_SIGNING_KEY;
 const startAct = adminAction(P.ingestionRun, { schema: Start }, async (ctx, i) => {
+  await enforce("ingestionTrigger", ctx.actor.userId, "Too many ingestion runs started in the last hour.");
   const cap = Math.round(i.capUsd * 1e6);
   assertWithinCap(previewCost({ programmes: i.pages, unchanged: 0, perItemMicroUsd: 15_000, capMicroUsd: cap }));
   const content = i.content?.trim() || undefined;

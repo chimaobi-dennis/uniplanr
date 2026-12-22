@@ -1,4 +1,5 @@
 import { AppError } from "@/contracts";
+import { rateLimiter, rateLimitedError } from "@/lib/rate-limit";
 
 export interface RateLimiter {
   /** Throws AppError("rate_limited") when over the limit; otherwise records a hit. */
@@ -30,3 +31,17 @@ export const LIMITS = {
   phoneCode: { limit: 5, windowMs: 60 * 60_000 },
   twoFactor: { limit: 6, windowMs: 15 * 60_000 },
 } as const;
+
+/**
+ * The production limiter: counters live in the shared store (Upstash or the database, memory when neither is wired), so a limit holds
+ * across serverless instances. The service already bumps the same key it checks, so `hit` = consume + throw when blocked.
+ */
+export function sharedLimiter(): RateLimiter {
+  return {
+    async hit(key, limit, windowMs) {
+      const r = await rateLimiter().consume(`acct:${key}`, limit, windowMs);
+      if (!r.allowed) throw rateLimitedError(r, "Too many attempts, try again later");
+    },
+    async reset(key) { await rateLimiter().reset(`acct:${key}`); },
+  };
+}

@@ -2417,3 +2417,15 @@ model PortalShareEvent {
   @@index([userId, at(sort: Desc)])
   @@map("portal_share_event")
 }
+
+/// Shared fixed-window rate-limit counters (see src/lib/rate-limit). Server-side only; swept after expiry.
+model RateLimitBucket {
+  key         String
+  windowStart DateTime @map("window_start") @db.Timestamptz
+  count       Int      @default(1)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz
+
+  @@id([key, windowStart])
+  @@index([expiresAt])
+  @@map("rate_limit_bucket")
+}

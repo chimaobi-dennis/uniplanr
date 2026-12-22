@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { Container } from "./container";
 import type { ProviderReceipt } from "./ports";
 import { logger } from "@/lib/log/logger";
+import { POLICIES, rateLimiter, tooManyRequests } from "@/lib/rate-limit";
 
 export const PAYMENT_PROVIDERS = ["stripe", "paystack", "flutterwave", "remita"] as const;
 export type PaymentProviderName = (typeof PAYMENT_PROVIDERS)[number];
@@ -29,6 +30,10 @@ async function readRaw(req: Request): Promise<string | null> {
 const headerRecord = (h: Headers) => Object.fromEntries([...h.entries()].map(([k, v]) => [k.toLowerCase(), v]));
 
 export async function handlePaymentWebhook(c: Container, provider: PaymentProviderName, req: Request, memo = dedupe): Promise<Response> {
+  // Cheap flood guard before any parsing or signature work. Generous: providers retry in bursts and share a few source addresses.
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const rl = await rateLimiter().consume(`webhook:${provider}:${ip}`, POLICIES.webhook.limit, POLICIES.webhook.windowMs);
+  if (!rl.allowed) return tooManyRequests(rl);
   const raw = await readRaw(req);
   if (raw === null) return json(413, { ok: false, error: "payload_too_large" });
   const key = bodyKey(provider, raw);

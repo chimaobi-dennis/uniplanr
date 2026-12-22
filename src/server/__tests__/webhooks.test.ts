@@ -110,3 +110,18 @@ describe("health", () => {
     await c.dispose();
   });
 });
+
+describe("webhook flood guard", () => {
+  it("answers 429 with Retry-After once one source exceeds the per-minute budget, before touching the body or billing", async () => {
+    const handleWebhook = vi.fn(async () => ({ handled: true, action: "applied" }));
+    const c = await container({ billing: { handleWebhook } }, "real");
+    const send = (i: number) => handlePaymentWebhook(c, "stripe", new Request("https://app.test/api/webhooks/stripe", { method: "POST", body: `{"n":${i}}`, headers: { "x-forwarded-for": "203.0.113.77, 10.0.0.1" } }), createDedupe());
+    let last: Response | undefined;
+    for (let i = 0; i < 301; i++) last = await send(i);
+    expect(last!.status).toBe(429);
+    expect(Number(last!.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+    expect(handleWebhook).toHaveBeenCalledTimes(300);
+    const other = await handlePaymentWebhook(c, "stripe", new Request("https://app.test/api/webhooks/stripe", { method: "POST", body: "{}", headers: { "x-forwarded-for": "198.51.100.5" } }), createDedupe());
+    expect(other.status).toBe(200); // another source is unaffected
+  });
+});

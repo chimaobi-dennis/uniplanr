@@ -4,14 +4,16 @@ import { AppError } from "@/contracts";
 import type { DocumentTarget, ErrorBody } from "@/contracts";
 import { getAccounts } from "@/modules/accounts";
 import { getDocuments } from "@/modules/documents";
+import { enforce } from "@/lib/rate-limit";
 import type { DocumentTone, DocumentLength } from "@/modules/documents";
 
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: ErrorBody };
 
 /** Every action authenticates and scopes to the signed-in user inside the action (never trust the client). */
-async function run<T>(fn: (userId: string) => Promise<T>, revalidate?: string): Promise<ActionResult<T>> {
+async function run<T>(fn: (userId: string) => Promise<T>, revalidate?: string, opts: { generation?: boolean } = {}): Promise<ActionResult<T>> {
   try {
     const actor = await getAccounts().requireUser();
+    if (opts.generation) await enforce("documentGeneration", actor.userId, "You've generated a lot of text in a short time. Please take a short break.");
     const data = await fn(actor.userId);
     if (revalidate) revalidatePath(revalidate);
     return { ok: true, data };
@@ -27,13 +29,13 @@ export async function startDocumentAction(target: DocumentTarget, docType: strin
   return run(async (u) => (await docs().startDocument(u, target, docType, opts)).id, "/documents");
 }
 export async function interviewAction(projectId: string, answers: { questionId: string; answer: string }[]) {
-  return run((u) => docs().interview(u, projectId, answers), page(projectId));
+  return run((u) => docs().interview(u, projectId, answers), page(projectId), { generation: true });
 }
 export async function draftAction(projectId: string, opts: { tone?: DocumentTone; length?: DocumentLength }) {
-  return run(async (u) => { const v = await docs().draft(u, projectId, opts); return v.id; }, page(projectId));
+  return run(async (u) => { const v = await docs().draft(u, projectId, opts); return v.id; }, page(projectId), { generation: true });
 }
 export async function reviseAction(projectId: string, instruction: string, opts: { tone?: DocumentTone; length?: DocumentLength; paragraphIndex?: number }) {
-  return run(async (u) => { const v = await docs().revise(u, projectId, instruction, opts); return v.id; }, page(projectId));
+  return run(async (u) => { const v = await docs().revise(u, projectId, instruction, opts); return v.id; }, page(projectId), { generation: true });
 }
 export async function saveEditAction(projectId: string, body: string) {
   return run(async (u) => { const v = await docs().saveEdit(u, projectId, body); return v.id; }, page(projectId));
@@ -41,7 +43,7 @@ export async function saveEditAction(projectId: string, body: string) {
 export async function restoreVersionAction(projectId: string, versionId: string) {
   return run(async (u) => (await docs().restoreVersion(u, projectId, versionId)).id, page(projectId));
 }
-export async function checkAction(projectId: string) { return run((u) => docs().check(u, projectId), page(projectId)); }
+export async function checkAction(projectId: string) { return run((u) => docs().check(u, projectId), page(projectId), { generation: true }); }
 export async function exportAction(projectId: string, format: "pdf" | "docx") { return run((u) => docs().exportDocument(u, projectId, format), page(projectId)); }
 export async function deleteProjectAction(projectId: string) { return run((u) => docs().deleteProject(u, projectId), "/documents"); }
 export async function restoreProjectAction(projectId: string) { return run((u) => docs().restoreProject(u, projectId), "/documents"); }

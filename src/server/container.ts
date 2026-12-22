@@ -20,6 +20,7 @@ import { wireCatalogRevalidation, type RevalidateFn } from "./revalidate";
 import { MODULE_ORDER, type MailerPort, type ModuleApis, type ModuleDeps, type ModuleHooks, type SmsPort, type WiringStep } from "./ports";
 import type { CatalogApi } from "@/modules/catalog";
 import { logger } from "@/lib/log/logger";
+import { setRateLimitDb } from "@/lib/rate-limit";
 
 type Loaders = { [K in ModuleName]: () => ModuleApis[K] };
 type Namespace = Record<string, unknown>;
@@ -152,6 +153,7 @@ export async function createContainer(opts: ContainerOptions = {}): Promise<Cont
   // 2) Persistence + adapters.
   const anyReal = MODULE_NAMES.some((n) => modes[n] === "real");
   const dbClient = anyReal && db.mode === "prisma" ? await db.client() : null;
+  setRateLimitDb(async () => dbClient as never); // shared limits across instances once a database is wired (memory otherwise)
   step({ step: "db", status: db.mode === "prisma" ? "wired" : "skipped", detail: db.mode === "prisma" ? `prisma, schema ${db.schema}` : "DATABASE_URL unset: in-memory repositories" });
 
   const deps: ModuleDeps = {

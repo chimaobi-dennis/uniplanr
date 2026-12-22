@@ -77,7 +77,9 @@ Names only: values live in `.env.local` (git-ignored) and the Vercel project set
 
 | Variable | Needed by | Production | Notes |
 |---|---|---|---|
-| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | app | recommended | |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | app | recommended | Error reporting is off unless the DSN is set; events are scrubbed of personal data. The auth token is only for source-map upload, which is not wired. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | app | optional | Shared rate-limit store. Without both, limits use the database table `rate_limit_bucket`. |
+| `LOG_LEVEL` | app | optional | `debug`, `info` (default), `warn`, `error`. |
 | `NEXT_PUBLIC_POSTHOG_KEY` | analytics | optional | |
 | `VERCEL_GIT_COMMIT_SHA` | `/api/health` | set by Vercel | Shown as a 7-character commit id. |
 

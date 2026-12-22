@@ -7,7 +7,7 @@ import { createSavedProgrammesParticipant } from "./prisma-participants";
 import { createPrismaStore } from "./prisma-store";
 import { createAesSecretBox, noSecretBox } from "./secret-box";
 import { allowAllBotCheck, createFakeMailer, createFakeSms, createTurnstileBotCheck } from "./ports";
-import { createMemoryRateLimiter } from "./rate-limit";
+import { sharedLimiter, type RateLimiter } from "./rate-limit";
 import { createAccountsService, createRegistry } from "./service";
 import type { AccountsStore } from "./store";
 import type { Mailer, SmsSender } from "./types";
@@ -15,9 +15,9 @@ import type { Mailer, SmsSender } from "./types";
 // TODO(WS-A merge): replace with createPrismaStore() against app_user/session/verification_token/guest_session/consent_log/phone_number/user_role.
 // TODO(WS-K merge): replace the mailer/sms with notifications adapters (templates: verify_email, password_reset, invite, magic_link, email_change, account_exists, account_deleted).
 // In-memory state lives behind globalSingleton: Next dev can load this module once per bundle (see _shared/singleton.ts).
-type Shared = { store?: AccountsStore; clock?: () => Date; limiter: ReturnType<typeof createMemoryRateLimiter>; registry: ReturnType<typeof createRegistry>; mailers: { mailer: Mailer; sms: SmsSender } };
+type Shared = { store?: AccountsStore; clock?: () => Date; limiter: RateLimiter; registry: ReturnType<typeof createRegistry>; mailers: { mailer: Mailer; sms: SmsSender } };
 const shared = (): Shared =>
-  globalSingleton<Shared>("accounts.shared", () => ({ limiter: createMemoryRateLimiter(), registry: createRegistry(), mailers: { mailer: createFakeMailer(), sms: createFakeSms() } }));
+  globalSingleton<Shared>("accounts.shared", () => ({ limiter: sharedLimiter(), registry: createRegistry(), mailers: { mailer: createFakeMailer(), sms: createFakeSms() } }));
 export const realStore = (): AccountsStore => (shared().store ??= createMemoryStore());
 export const getMailers = (): Shared["mailers"] => shared().mailers;
 
