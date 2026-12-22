@@ -20,17 +20,17 @@ export interface Db {
 }
 
 export interface DbFactories {
-  /** `new PrismaClient({ adapter: new PrismaPg({ connectionString }, { schema }) })` */
-  createPrisma(connectionString: string, schema: string): Promise<{ $disconnect(): Promise<void> }>;
+  /** `new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }) })` */
+  createPrisma(connectionString: string, schema: string, poolMax?: number): Promise<{ $disconnect(): Promise<void> }>;
   /** One cheap query pair against the same database; must enforce its own timeout. */
   probe(connectionString: string, schema: string, timeoutMs: number): Promise<{ schemaPresent: boolean }>;
 }
 
 export const defaultDbFactories: DbFactories = {
-  async createPrisma(connectionString, schema) {
+  async createPrisma(connectionString, schema, poolMax) {
     const [{ PrismaPg }, { PrismaClient }] = await Promise.all([import("@prisma/adapter-pg"), import("@/generated/prisma/client")]);
     // The schema goes to the adapter, not the URL: `pg` ignores ?schema= (docs/supabase.md).
-    return new PrismaClient({ adapter: new PrismaPg({ connectionString }, { schema }) });
+    return new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }) });
   },
   async probe(connectionString, schema, timeoutMs) {
     const { Pool } = await import("pg");
@@ -53,7 +53,7 @@ export function createDb(env: EnvRecord = process.env, factories: DbFactories = 
   return {
     mode: "prisma",
     schema,
-    client: () => (client ??= factories.createPrisma(url, schema)),
+    client: () => (client ??= factories.createPrisma(url, schema, Number(env.DATABASE_POOL_MAX) || undefined)),
     async ping() {
       const t0 = Date.now();
       try {

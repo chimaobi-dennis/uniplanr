@@ -99,7 +99,14 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
     if (!v || !E2E_ROLES.includes(v as Role)) return null;
     const role = v as Role;
     const roles: Role[] = role === "student" ? ["student"] : ["student", role];
-    const userId = `e2e_${role}`;
+    let userId = `e2e_${role}`;
+    if (store.persistent) {
+      // Database-backed run: the cookie maps to a real, idempotently provisioned user with a fixed UUID (synthetic data only).
+      userId = `00000000-0000-4000-8000-0000000e2e${String(E2E_ROLES.indexOf(role)).padStart(2, "0")}`;
+      if (!(await store.users.byId(userId))) {
+        await store.users.save({ id: userId, email: `e2e-${role}@example.test`, emailVerifiedAt: nowIso(), name: `E2E ${role}`, passwordHash: null, status: "active", roles, twoFactorSecret: null, twoFactorEnabledAt: null, lastLoginAt: null, createdAt: nowIso() });
+      }
+    }
     return {
       session: { id: `e2e_sess_${role}`, userId, anonymousId: null, roles, twoFactorVerified: true, expiresAt: addMs(TTL.staff) },
       subject: { userId, roles, permissions: permissionsFor(roles), twoFactorVerified: true, emailVerified: true, authenticatedAt: nowIso() },

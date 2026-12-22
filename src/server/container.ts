@@ -116,9 +116,25 @@ export async function createContainer(opts: ContainerOptions = {}): Promise<Cont
   const step = (s: WiringStep) => { wiring.push(s); };
 
   // 1) Resolve every module (fake or real). A throwing real factory is a start-up failure, not a silent fake.
+  // A real module that exports `configure<Name>(deps)` cannot be created before it is configured (it needs deps.db), so it is
+  // resolved lazily on first use and forced right after its configure step below (a failure is still a start-up failure).
   const resolved = {} as Record<ModuleName, unknown>;
+  const forceResolve: Partial<Record<ModuleName, () => void>> = {};
   for (const name of MODULE_NAMES) {
     try {
+      if (modes[name] === "real" && typeof ns[name][`configure${pascal(name)}`] === "function") {
+        let inst: object | undefined;
+        const get = () => (inst ??= loaders[name]() as object);
+        forceResolve[name] = () => { try { get(); } catch (e) { throw new Error(`Module "${name}" is real but could not be created: ${e instanceof Error ? e.message : "error"}`); } };
+        resolved[name] = new Proxy({}, {
+          get: (_t, prop) => { const t = get() as Record<PropertyKey, unknown>; const v = t[prop]; return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(t) : v; },
+          has: (_t, prop) => prop in get(),
+          ownKeys: () => Reflect.ownKeys(get()),
+          getOwnPropertyDescriptor: (_t, prop) => { const d = Reflect.getOwnPropertyDescriptor(get(), prop); return d ? { ...d, configurable: true } : undefined; },
+        });
+        step({ step: `resolve:${name}`, status: "wired", detail: "real (after configure)" });
+        continue;
+      }
       resolved[name] = loaders[name]();
       step({ step: `resolve:${name}`, status: "wired", detail: modes[name] });
     } catch (e) {
@@ -149,7 +165,7 @@ export async function createContainer(opts: ContainerOptions = {}): Promise<Cont
     if (modes[name] === "fake") { step({ step: `configure:${name}`, status: "skipped", detail: "fake" }); continue; }
     const fn = ns[name][`configure${pascal(name)}`];
     if (typeof fn === "function") {
-      try { await (fn as (d: ModuleDeps) => unknown)(deps); step({ step: `configure:${name}`, status: "wired" }); }
+      try { await (fn as (d: ModuleDeps) => unknown)(deps); forceResolve[name]?.(); step({ step: `configure:${name}`, status: "wired" }); }
       catch (e) { step({ step: `configure:${name}`, status: "failed", detail: e instanceof Error ? e.message.slice(0, 200) : "error" }); throw e; }
     } else {
       step({ step: `configure:${name}`, status: "unavailable", detail: `module exports no configure${pascal(name)}(deps); assumed in-memory` });

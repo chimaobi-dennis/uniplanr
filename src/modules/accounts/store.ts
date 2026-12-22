@@ -3,6 +3,8 @@ import type { AuditRow, GuestRecord, PhoneRecord, SessionRecord, StoredConsent, 
 
 /** Repository port. `memory-store.ts` is the in-memory implementation; the Prisma one follows WS-A's schema. */
 export interface AccountsStore {
+  /** True for database-backed stores: ids must be UUIDs, so the e2e cookie hook provisions real users instead of `e2e_<role>` ids. */
+  persistent?: true;
   users: {
     byId(id: string): Promise<UserRecord | null>;
     byEmail(email: string): Promise<UserRecord | null>;

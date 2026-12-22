@@ -10,7 +10,12 @@ export function bootstrap(): void {
 }
 
 /** Server start: build the container (configures real modules, enforces the production guard), then register handlers. */
-export async function startServer(): Promise<void> {
+let started: Promise<void> | undefined;
+/** Idempotent per process: the instrumentation hook, the proxy and render workers can all call it. */
+export function startServer(): Promise<void> {
+  return (started ??= start());
+}
+async function start(): Promise<void> {
   const { getContainer } = await import("@/server/container");
   try {
     await getContainer();

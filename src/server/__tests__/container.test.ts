@@ -133,7 +133,7 @@ describe("db", () => {
     const db = createDb({ DATABASE_URL: "postgres://u:p@h/db" }, { createPrisma, probe });
     await db.client(); await db.client();
     expect(createPrisma).toHaveBeenCalledTimes(1);
-    expect(createPrisma).toHaveBeenCalledWith("postgres://u:p@h/db", "uniplanr");
+    expect(createPrisma).toHaveBeenCalledWith("postgres://u:p@h/db", "uniplanr", undefined);
     expect(await db.ping()).toMatchObject({ reachable: true, schemaPresent: true });
     probe.mockRejectedValueOnce(new Error("connect ECONNREFUSED secret-host:5432"));
     const bad = await db.ping();

@@ -54,6 +54,7 @@ export function createPrismaStore(db: Db, opts: { secretBox?: SecretBox } = {}):
   }
 
   return {
+    persistent: true,
     users: {
       async byId(id) {
         if (!UUID.test(id)) return null;

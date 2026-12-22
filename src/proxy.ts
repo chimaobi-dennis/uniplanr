@@ -11,8 +11,13 @@ const E2E_COOKIE = "uniplanr-e2e-session";
 
 const PROTECTED = ["/account", "/dashboard", "/documents", "/plan", "/settings", "/admin"];
 
-export function proxy(req: NextRequest) {
+const anyReal = () => Object.entries(process.env).some(([k, v]) => k.startsWith("MODULE_") && v === "real") || process.env.NODE_ENV === "production";
+
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // `next dev` renders in a different process than the instrumentation hook, so each process configures the real modules itself (idempotent, memoised).
+  if (anyReal() && !pathname.startsWith("/_next")) await (await import("@/composition")).startServer();
+  if (pathname.startsWith("/api/")) return NextResponse.next();
   const e2e = ["1", "true"].includes(process.env.E2E_AUTH ?? "") && process.env.NODE_ENV !== "production" && req.cookies.has(E2E_COOKIE);
   const hasSession = req.cookies.has(SESSION_COOKIE) || e2e;
 
@@ -37,5 +42,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

@@ -32,6 +32,6 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
         // Fakes everywhere except accounts (cookie sessions + e2e routes, WS-B). Admin sign-in is the e2e cookie, not ADMIN_DEV_ROLE (that only works while accounts is fake).
-        env: { NEXT_TELEMETRY_DISABLED: "1", E2E_AUTH: "1", MODULE_ACCOUNTS: "real", MODULE_ALL: "fake", APP_URL: baseURL, NEXT_PUBLIC_APP_URL: baseURL },
+        env: { NEXT_TELEMETRY_DISABLED: "1", E2E_AUTH: "1", MODULE_ACCOUNTS: "real", MODULE_ALL: process.env.E2E_MODULE_ALL ?? "fake", ...(process.env.E2E_DATABASE_URL ? { DATABASE_URL: process.env.E2E_DATABASE_URL, APP_ENV: "staging" } : {}), APP_URL: baseURL, NEXT_PUBLIC_APP_URL: baseURL },
       },
 });

@@ -22,6 +22,7 @@ Names only: values live in `.env.local` (git-ignored) and the Vercel project set
 | Variable | Needed by | Production | Notes |
 |---|---|---|---|
 | `DATABASE_URL` | every real module, composition root | **yes** | Pooled (Supabase transaction pooler, port 6543). Unset = in-memory repositories (dev only). Schema `uniplanr` is selected by the adapter, not the URL (docs/supabase.md). |
+| `DATABASE_POOL_MAX` | composition root | no | Max connections the Prisma pool opens (default: the driver default, 10). Use 1 against a single-connection test server (PGlite). |
 | `DIRECT_URL` | `prisma migrate`, seed | migrations only | Direct/session string with `?schema=uniplanr`. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | file storage (documents), optional | if storage is used | Server only. |
 

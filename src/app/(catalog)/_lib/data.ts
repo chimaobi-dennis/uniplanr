@@ -7,6 +7,15 @@ import type { EditionScholarship, PortalUrls } from "@/modules/catalog";
 import type { ProgramEditionView, University } from "@/contracts";
 import { pickCurrent } from "./search";
 
+/**
+ * `"use cache"` code runs in its own module realm in `next dev`, which cannot see what the instrumentation hook configured.
+ * Real modules must therefore be configured from inside this realm too (idempotent; a no-op when every module is a fake).
+ */
+async function ready(): Promise<void> {
+  if (!Object.entries(process.env).some(([k, v]) => k.startsWith("MODULE_") && v === "real")) return;
+  await (await import("@/composition")).startServer();
+}
+
 const STATUSES = ["open", "expected", "closed", "archived"] as const;
 
 /**
@@ -15,6 +24,7 @@ const STATUSES = ["open", "expected", "closed", "archived"] as const;
  * implements the new ProgramSearchFilters fields (the fake only implements the old ones).
  */
 export async function loadAllViews(): Promise<ProgramEditionView[]> {
+  await ready();
   cacheLife("hours");
   cacheTag("catalog");
   const catalog = getCatalog();
@@ -29,6 +39,7 @@ export async function loadAllViews(): Promise<ProgramEditionView[]> {
 }
 
 export async function loadProgramBySlug(slug: string): Promise<{ views: ProgramEditionView[]; portal: PortalUrls | null; currentId: string; scholarships: EditionScholarship[] } | null> {
+  await ready();
   cacheLife("hours");
   cacheTag("catalog", `program:${slug}`);
   const catalog = getCatalog();
@@ -46,6 +57,7 @@ export async function loadProgramBySlug(slug: string): Promise<{ views: ProgramE
 
 /** Resolves a slug or an old portal programme code to the canonical slug, or null. */
 export async function resolveSlug(slugOrCode: string): Promise<string | null> {
+  await ready();
   cacheLife("hours");
   cacheTag("catalog");
   const v = await getCatalog().resolveEdition(slugOrCode);
@@ -53,6 +65,7 @@ export async function resolveSlug(slugOrCode: string): Promise<string | null> {
 }
 
 export async function loadUniversities(): Promise<University[]> {
+  await ready();
   cacheLife("hours");
   cacheTag("catalog");
   const list = await getCatalog().listUniversities();

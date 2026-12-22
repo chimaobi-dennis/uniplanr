@@ -51,7 +51,8 @@ export function configureAccounts(deps: ConfigureAccountsDeps): void {
 
 export function createAccountsReal(): AccountsApi {
   const { limiter, registry, mailers, clock } = shared();
-  const store = realStore();
+  // Resolved on every access: this instance is cached per process and may be created before configureAccounts() swaps the in-memory store for the Prisma one.
+  const store = new Proxy({} as AccountsStore, { get: (_t, k) => (realStore() as unknown as Record<PropertyKey, unknown>)[k] });
   const secret = process.env.TURNSTILE_SECRET_KEY;
   // Per-request: cookies come from the current Next request.
   return createAccountsService({ store, ctx: createNextContext(), ...mailers, bot: secret ? createTurnstileBotCheck(secret) : allowAllBotCheck, limiter, registry, ...(clock ? { clock } : {}) });
