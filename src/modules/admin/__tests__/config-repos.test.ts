@@ -24,6 +24,7 @@ CREATE TABLE ai_model (id UUID PRIMARY KEY, provider_id UUID NOT NULL REFERENCES
 CREATE TABLE ai_route (id UUID PRIMARY KEY, task_key TEXT UNIQUE NOT NULL, active_version_id UUID, kill_switch BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE ai_route_version (id UUID PRIMARY KEY, route_id UUID NOT NULL REFERENCES ai_route(id) ON DELETE CASCADE, version INT NOT NULL, status route_version_status NOT NULL DEFAULT 'draft', primary_model_id UUID NOT NULL REFERENCES ai_model(id),
   fallback_model_ids UUID[] NOT NULL DEFAULT '{}', plan_overrides JSONB, canary_percent INT, note TEXT, created_by UUID, activated_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (route_id, version));
+CREATE TABLE ai_test_report (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), model_id UUID NOT NULL REFERENCES ai_model(id) ON DELETE CASCADE, task_key TEXT NOT NULL, cases INT NOT NULL, passed INT NOT NULL, pass_rate NUMERIC(5,4) NOT NULL, cost_micros BIGINT NOT NULL DEFAULT 0, p50_ms INT, p95_ms INT, baseline JSONB, at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE ai_settings (id TEXT PRIMARY KEY DEFAULT 'global', global_kill_switch BOOLEAN NOT NULL DEFAULT false, daily_cost_ceiling_micros BIGINT, updated_by UUID, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE ai_usage (id BIGSERIAL PRIMARY KEY, task_key TEXT NOT NULL, model_id UUID, plan_key TEXT, cost_micros BIGINT NOT NULL DEFAULT 0, latency_ms INT, status TEXT NOT NULL DEFAULT 'ok', created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE audit_log (id BIGSERIAL PRIMARY KEY, actor_id UUID, actor_role TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, before JSONB, after JSONB, reason TEXT, ip_hash TEXT, user_agent TEXT, impersonator_id UUID, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
@@ -124,7 +125,16 @@ describe("configureAdmin with a database: console write path", () => {
     const [m] = await ai.models();
     await ai.setModelStatus(ctx, { modelId: m!.id, status: "active" });
     await ai.draftRoute(ctx, { task: "chat.main", primaryModelId: m!.id, fallbackModelIds: [] });
+    // Test before activate: a new primary with no golden run, or a failing one, cannot go live without an explicit, reasoned override.
+    await expect(ai.promoteRoute(ctx, "chat.main@1")).rejects.toThrow(/not passed a golden test/);
+    await db.$executeRawUnsafe("INSERT INTO ai_test_report (id, model_id, task_key, cases, passed, pass_rate, cost_micros, at) VALUES (gen_random_uuid(), $1::uuid, 'chat.main', 10, 5, 0.5, 0, now())", m!.id);
+    await expect(ai.promoteRoute(ctx, "chat.main@1")).rejects.toThrow(/scored 50%/);
+    await expect(ai.promoteRoute(ctx, "chat.main@1", { force: true })).rejects.toThrow(/reason is required/i);
+    await db.$executeRawUnsafe("INSERT INTO ai_test_report (id, model_id, task_key, cases, passed, pass_rate, cost_micros, at) VALUES (gen_random_uuid(), $1::uuid, 'chat.main', 10, 9, 0.9, 0, now() + interval '1 second')", m!.id);
     await ai.promoteRoute(ctx, "chat.main@1");
+    // a draft that keeps the live primary needs no new test
+    await ai.draftRoute(ctx, { task: "chat.main", primaryModelId: m!.id, fallbackModelIds: [] });
+    await ai.promoteRoute(ctx, "chat.main@2");
     // "restart": a fresh runtime reads the same database
     resetAdminRuntime(createAdminRuntime({ users: 10, getSession: async () => OWNER as never }));
     await configureAdmin({ db, apis: {}, secretKey: KEY });
@@ -135,7 +145,7 @@ describe("configureAdmin with a database: console write path", () => {
     expect(JSON.stringify(stripe)).not.toContain("sk_test_longenough1");
     const ai2 = aiConsole(rt2);
     expect((await ai2.models())[0]).toMatchObject({ status: "active" });
-    expect((await ai2.routes()).map((x) => x.id)).toEqual(["chat.main@1"]);
+    expect((await ai2.routes()).map((x) => x.id)).toEqual(["chat.main@2"]);
     const audit = await rt2.audit.list({});
     expect(JSON.stringify(audit)).not.toContain("sk_test_longenough");
     expect(audit.map((x) => x.action)).toEqual(expect.arrayContaining(["billing.provider.key.set", "ai.route.promote", "ai.model.add"]));

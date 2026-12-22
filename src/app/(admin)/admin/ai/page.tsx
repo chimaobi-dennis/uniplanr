@@ -88,7 +88,7 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
             <Card title="Drafts awaiting activation">
               {drafts.length === 0 && <p className="text-sm text-muted">None. Activation needs an active primary model that passed a test for the task.</p>}
               {drafts.map((r) => (
-                <Form key={r.id} action={promoteRoute} className="flex items-center gap-3 py-1"><Hidden name="routeId" value={r.id} /><span>{r.task} v{r.version} → {name(r.primaryModelId)}</span><Submit>Activate</Submit></Form>
+                <Form key={r.id} action={promoteRoute} className="flex items-center gap-3 py-1"><Hidden name="routeId" value={r.id} /><span>{r.task} v{r.version} → {name(r.primaryModelId)}</span><label className="flex items-center gap-1 text-xs"><input type="checkbox" name="force" /> without a passing test</label><input name="reason" placeholder="Reason (only if skipping the test)" className="rounded border px-2 py-1 text-xs" aria-label="Reason for skipping the test" /><Submit>Activate</Submit></Form>
               ))}
             </Card>
           )}

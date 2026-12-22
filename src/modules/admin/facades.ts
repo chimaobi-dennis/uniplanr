@@ -29,7 +29,8 @@ export interface AiConsole {
   testModel(ctx: AdminContext, i: { modelId: string; task: TaskKey }): Promise<{ passRate: number }>;
   setModelStatus(ctx: AdminContext, i: { modelId: string; status: T.AiModelRow["status"] }): Promise<void>;
   draftRoute(ctx: AdminContext, i: { task: TaskKey; primaryModelId: string; fallbackModelIds: string[]; canaryPercent?: number }): Promise<unknown>;
-  promoteRoute(ctx: AdminContext, routeId: string): Promise<void>;
+  /** On a database-backed registry a primary that is new to the task needs a passing golden run, unless `force` is set with a reason. */
+  promoteRoute(ctx: AdminContext, routeId: string, opts?: { force?: boolean; reason?: string }): Promise<void>;
   rollback(ctx: AdminContext, task: string): Promise<void>;
   setKillSwitch(ctx: AdminContext, i: { scope: "global" | "model"; modelId?: string; on: boolean; reason: string }): Promise<void>;
   /** Write-only: encrypts and stores the key; nothing readable comes back. Database-backed registries only. */
@@ -109,6 +110,8 @@ export function aiConsole(rt: AdminRuntime): AiConsole {
 /** The AI module's admin service (key sealing, resolver, real connection test), through its public entry point only. */
 const aiAdmin = async () => { try { return (await import("@/modules/ai")).getAiAdmin(); } catch { return null; } };
 
+/** Minimum golden pass rate before a new primary may go live (same bar as the AI module). */
+const AI_MIN_PASS_RATE = 0.8;
 function aiFromRepo(rt: AdminRuntime, repo: NonNullable<AdminRuntime["ext"]["repos"]>["ai"]): AiConsole {
   const actor = (c: AdminContext) => c.actor.userId;
   const target = (type: string, id: string) => ({ type, id });
@@ -154,10 +157,43 @@ function aiFromRepo(rt: AdminRuntime, repo: NonNullable<AdminRuntime["ext"]["rep
       await ai.clearProviderKey(actor(ctx), key);
       await ctx.write("ai.provider.key.clear", target("ai_provider", providerId), { after: { set: false } });
     },
-    async testModel(ctx, i) { await ctx.write("ai.model.test", target("ai_model", i.modelId), { after: { task: i.task, note: "golden run is executed by the ai module" } }); return { passRate: 0 }; },
+    async testModel(ctx, i) {
+      const ai = await aiAdmin();
+      if (!ai) throw new AppError("conflict", "The AI module is not available.");
+      let report;
+      try { report = await ai.testModel(actor(ctx), i.modelId, i.task); }
+      catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === "INVALID_INPUT" || code === "NO_HANDLER" || code === "UNKNOWN_TASK") throw new AppError("conflict", `Cannot test: ${e instanceof Error ? e.message : "no golden set for this task"}. Add cases to evals/ai/dataset.jsonl.`);
+        throw e;
+      }
+      await ctx.write("ai.model.test", target("ai_model", i.modelId), { after: { task: i.task, cases: report.cases, passed: report.passed, passRate: report.passRate, costMicroUsd: report.costMicroUsd } });
+      return { passRate: report.passRate };
+    },
     async setModelStatus(ctx, i) { await repo.setModelEnabled(i.modelId, i.status === "active"); await ctx.write("ai.model.status", target("ai_model", i.modelId), { after: { status: i.status } }); },
     async draftRoute(ctx, i) { const version = await repo.draftRoute(actor(ctx), i); await ctx.write("ai.route.draft", target("ai_route", `${i.task}@${version}`), { after: { primary: i.primaryModelId, fallbacks: i.fallbackModelIds, canaryPercent: i.canaryPercent ?? 0 } }); return { id: routeId(i.task, version) }; },
-    async promoteRoute(ctx, id) { const p = parse(id); await repo.promote(p.task, p.version); await ctx.write("ai.route.promote", target("ai_route", id), { after: { active: true } }); },
+    async promoteRoute(ctx, id, opts) {
+      const p = parse(id);
+      const versions = await repo.routeVersions(p.task);
+      const target_ = versions.find((v) => v.version === p.version);
+      if (!target_) throw new AppError("not_found", "Route version not found");
+      const live = versions.find((v) => v.active);
+      const known = new Set(live ? [live.primaryModelId, ...live.fallbackModelIds] : []);
+      let overridden: string | undefined;
+      if (!known.has(target_.primaryModelId)) { // a primary already serving this task needs no new test
+        const rate = await repo.latestPassRate(target_.primaryModelId, p.task);
+        const ok = rate !== null && rate >= AI_MIN_PASS_RATE;
+        if (!ok) {
+          if (!opts?.force) throw new AppError("conflict", rate === null
+            ? "This model has not passed a golden test for this task. Run Test on the Models tab first."
+            : `This model scored ${Math.round(rate * 100)}% on the golden set; ${Math.round(AI_MIN_PASS_RATE * 100)}% is needed to go live.`);
+          if (!opts.reason || opts.reason.trim().length < 5) throw new AppError("validation_failed", "A reason is required to activate without a passing test.");
+          overridden = opts.reason.trim();
+        }
+      }
+      await repo.promote(p.task, p.version);
+      await ctx.write("ai.route.promote", target("ai_route", id), { after: { active: true, ...(overridden ? { withoutPassingTest: true } : {}) } }, overridden);
+    },
     async rollback(ctx, task) { const v = await repo.rollback(task); await ctx.write("ai.route.rollback", target("ai_route", task), { after: { version: v } }); },
     async setKillSwitch(ctx, i) {
       if (i.scope === "global") await repo.setGlobalKillSwitch(i.on, actor(ctx)); else await repo.setModelEnabled(i.modelId ?? "", !i.on);

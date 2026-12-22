@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // eslint-disable-next-line no-restricted-imports -- test-only: shares the PGlite + migrations harness
 import { startTestDb } from "@/modules/catalog/__tests__/pg";
 import { keyringFromEnv } from "@/lib/crypto";
+import { createAiConfigRepo } from "@/modules/admin";
 import {
   SqlAiRegistry, configureAi, createAdapterResolver, createAiAdmin, createGateway, jsonlGoldenSource, seedRegistry, sqlFromPrisma,
 } from "@/modules/ai";
@@ -67,4 +68,17 @@ describe("provider keys across instances", () => {
     await expect(copy.testProvider("owner", "anthropic")).resolves.toMatchObject({ keyConfigured: true, ok: true });
     expect(seen).toContain(KEY);
   }, 60_000);
+});
+
+describe("golden runs are visible to the admin activation guard", () => {
+  it("a report saved by the AI module is the pass rate the console checks before a route goes live", async () => {
+    const { repo } = instance();
+    const model = (await repo.listModels())[0]!;
+    const admin = createAiConfigRepo(pg.client as never);
+    expect(await admin.latestPassRate(model.id, "classify")).toBeNull();
+    await repo.saveTestReport({ modelId: model.id, taskKey: "classify", at: new Date(Date.now() - 1000).toISOString(), cases: 3, passed: 1, passRate: 1 / 3, costMicroUsd: 0, p50LatencyMs: 1, p95LatencyMs: 2 } as never);
+    await repo.saveTestReport({ modelId: model.id, taskKey: "classify", at: new Date().toISOString(), cases: 3, passed: 3, passRate: 1, costMicroUsd: 0, p50LatencyMs: 1, p95LatencyMs: 2 } as never);
+    expect(await admin.latestPassRate(model.id, "classify")).toBe(1); // newest wins
+    expect(await admin.latestPassRate(model.id, "chat.main")).toBeNull();
+  });
 });

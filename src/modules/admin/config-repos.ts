@@ -74,6 +74,11 @@ export function createAiConfigRepo(db: SqlTx) {
       const c = await db.$executeRawUnsafe("UPDATE ai_model SET status = $2::ai_model_status, updated_at = now() WHERE id = $1::uuid", id, enabled ? "enabled" : "disabled");
       if (!c) throw new AppError("not_found", "Model not found");
     },
+    /** Pass rate (0..1) of the newest golden run for this model on this task, or null if it was never tested. */
+    async latestPassRate(modelId: string, task: string): Promise<number | null> {
+      const r = (await q<{ pass_rate: unknown }>("SELECT pass_rate FROM ai_test_report WHERE model_id = $1::uuid AND task_key = $2 ORDER BY at DESC LIMIT 1", modelId, task))[0];
+      return r ? Number(r.pass_rate) : null;
+    },
     async routeVersions(task?: string): Promise<AiRouteVersionRec[]> {
       const rows = await q<Record<string, unknown>>(`SELECT v.id, r.task_key, v.version, v.status::text AS status, v.primary_model_id, v.fallback_model_ids, v.plan_overrides, v.canary_percent, r.active_version_id, v.created_by, v.created_at
         FROM ai_route_version v JOIN ai_route r ON r.id = v.route_id ${task ? "WHERE r.task_key = $1" : ""} ORDER BY r.task_key, v.version DESC`, ...(task ? [task] : []));
