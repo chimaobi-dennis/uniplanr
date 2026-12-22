@@ -1,14 +1,14 @@
 import { guardPage } from "@/modules/admin";
 import { getIngestion } from "@/modules/ingestion";
 import { P } from "../catalog/_lib/permissions";
-import { getStore } from "../catalog/_lib/store";
+import { listEditionViews, listPeriods } from "../catalog/_lib/repo";
 import { startIngestion } from "./actions";
 import Link from "next/link";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
 
 export default async function IngestionPage({ searchParams }: { searchParams: SP }) {
-  const [, q, pending] = await Promise.all([guardPage(P.ingestionRead), searchParams, getIngestion().listReviewItems({ status: "pending" }, { limit: 200 })]);
-  const eds = [...getStore().editions.values()];
+  const [, q, pending, views, periods] = await Promise.all([guardPage(P.ingestionRead), searchParams, getIngestion().listReviewItems({ status: "pending" }, { limit: 200 }), listEditionViews(), listPeriods()]);
+  const eds = views.map((v) => v.edition);
   const broken = eds.filter((e) => e.portal.linkHealth === "broken").length;
   const byKind = pending.items.reduce<Record<string, number>>((m, i) => ((m[i.kind] = (m[i.kind] ?? 0) + 1), m), {});
   return (
@@ -24,7 +24,7 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
         <form action={startIngestion} className="grid grid-cols-3 gap-3">
           <Field label="Source"><select name="kind" className={input}><option value="portal_listing">Portal listing</option><option value="university_page">University page</option><option value="csv">CSV / JSON</option></select></Field>
           <Field label="URL"><input name="url" type="url" className={input} placeholder="https://" /></Field>
-          <Field label="Period"><select name="admissionPeriodId" className={input}>{[...getStore().periods.values()].map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
+          <Field label="Period"><select name="admissionPeriodId" className={input}>{periods.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
           <Field label="Pages to fetch (estimate)"><input name="pages" type="number" defaultValue={10} className={input} /></Field>
           <Field label="Cost cap (USD)"><input name="capUsd" type="number" defaultValue={25} className={input} /></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>

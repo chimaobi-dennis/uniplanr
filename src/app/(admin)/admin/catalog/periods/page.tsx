@@ -1,23 +1,23 @@
 import { guardPage } from "@/modules/admin";
 import { P } from "../_lib/permissions";
-import { getStore } from "../_lib/store";
+import { listEditionViews, listPeriods, getTemplates } from "../_lib/repo";
+import { newId } from "../_lib/run";
 import { runLinkCheck, savePeriod, saveTemplates } from "../actions";
 import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../_components/ui";
 
 export default async function PeriodsPage({ searchParams }: { searchParams: SP }) {
-  const [, q] = await Promise.all([guardPage(P.catalogRead), searchParams]);
-  const s = getStore();
-  const eds = [...s.editions.values()].filter((e) => e.reviewStatus === "published");
+  const [, q, views, periods, tpl] = await Promise.all([guardPage(P.catalogRead), searchParams, listEditionViews(), listPeriods(), getTemplates()]);
+  const eds = views.map((v) => v.edition).filter((e) => e.reviewStatus === "published");
   return (
     <main className="mx-auto max-w-5xl p-4">
       <PageHeader title="Admission periods and portal link templates" sub="Nothing hardcodes a period id or code. URLs are generated from these templates." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Table head={["Label", "Portal id", "Portal code", "Term", "Status"]}>
-        {[...s.periods.values()].map((p) => <tr key={p.id}><td className="px-2 py-2">{p.label}</td><td className="px-2 py-2">{p.portalPeriodId}</td><td className="px-2 py-2 font-mono">{p.portalPeriodCode}</td><td className="px-2 py-2">{p.term} {p.year}</td><td className="px-2 py-2"><Badge>{p.status}</Badge></td></tr>)}
+        {periods.map((p) => <tr key={p.id}><td className="px-2 py-2">{p.label}</td><td className="px-2 py-2">{p.portalPeriodId}</td><td className="px-2 py-2 font-mono">{p.portalPeriodCode}</td><td className="px-2 py-2">{p.term} {p.year}</td><td className="px-2 py-2"><Badge>{p.status}</Badge></td></tr>)}
       </Table>
       <Card title="Add or update a period">
         <form action={savePeriod} className="grid grid-cols-4 gap-3">
-          <Field label="Id"><input name="id" required className={input} placeholder="ap_ht2028" /></Field>
+          <input type="hidden" name="id" value={newId("ap")} />
           <Field label="Portal period id"><input name="portalPeriodId" required className={input} /></Field>
           <Field label="Portal period code"><input name="portalPeriodCode" required className={input} /></Field>
           <Field label="Label"><input name="label" required className={input} /></Field>
@@ -28,11 +28,11 @@ export default async function PeriodsPage({ searchParams }: { searchParams: SP }
           <button className={btnPrimary}>Save period</button>
         </form>
       </Card>
-      <Card title={`Link templates (version ${s.portalTemplates.version})`}>
+      <Card title={`Link templates (version ${tpl.version})`}>
         <form action={saveTemplates} className="space-y-3">
-          <Field label="Add to application" hint="Placeholders: {periodCode} {programCode}"><input name="addToBasket" defaultValue={s.portalTemplates.addToBasket} className={input} /></Field>
-          <Field label="Find on portal (fallback)" hint="{programCode} {periodId}"><input name="search" defaultValue={s.portalTemplates.search} className={input} /></Field>
-          <Field label="Listing crawl" hint="{periodId}"><input name="listingCrawl" defaultValue={s.portalTemplates.listingCrawl} className={input} /></Field>
+          <Field label="Add to application" hint="Placeholders: {period_code} {program_code}"><input name="addToBasket" defaultValue={tpl.addToBasket} className={input} /></Field>
+          <Field label="Find on portal (fallback)" hint="{program_code} {period_id}"><input name="search" defaultValue={tpl.search} className={input} /></Field>
+          <Field label="Listing crawl" hint="{period_id}"><input name="listingCrawl" defaultValue={tpl.listingCrawl} className={input} /></Field>
           <Field label="Reason"><input name="reason" required minLength={5} className={input} /></Field>
           <button className={btnPrimary}>Save templates</button>
         </form>

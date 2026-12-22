@@ -8,7 +8,7 @@ import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, typ
 
 export default async function ProgrammesPage({ searchParams }: { searchParams: SP }) {
   const [, q] = await Promise.all([guardPage(P.catalogRead), searchParams]);
-  const programs = listPrograms(), unis = listUniversities();
+  const [programs, unis] = await Promise.all([listPrograms(), listUniversities()]);
   const dups = findDuplicatePrograms(programs);
   return (
     <main className="mx-auto max-w-6xl p-4">

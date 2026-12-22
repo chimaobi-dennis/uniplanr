@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Role } from "@/contracts";
 import { ROLE_PERMISSIONS, createAdminRuntime, resetAdminRuntime, type AdminPermission } from "@/modules/admin";
-import { resetStore, getStore } from "../_lib/store";
+import { resetStore } from "../_lib/store";
+import { catalogMemoryState, getCatalog, resetCatalogMemory } from "@/modules/catalog";
 import { P } from "../_lib/permissions";
 import * as catalog from "../actions";
 import * as ingestion from "../../ingestion/actions";
@@ -14,6 +15,7 @@ const ROLES: Role[] = ["student", "advisor", "support", "content_editor", "catal
 type Case = [name: string, perm: AdminPermission, fn: (fd: FormData) => Promise<unknown>, body: Record<string, string>];
 const CASES: Case[] = [
   ["saveEdition", P.catalogSubmit, catalog.saveEdition, { id: "ed_ds_ht2027", mode: "draft" }],
+  ["createEdition", P.catalogSubmit, catalog.createEdition, { programId: "prog_ds", admissionPeriodId: "ap_ht2027", programCode: "NT-DS-NEW" }],
   ["publishEdition", P.catalogPublish, catalog.publishEdition, { id: "ed_ds_ht2027" }],
   ["sendBackEdition", P.catalogPublish, catalog.sendBackEdition, { id: "ed_ds_ht2027" }],
   ["bulkStatus", P.catalogEdit, catalog.bulkStatus, { ids: "ed_ds_ht2027", status: "closed", reason: "end of round" }],
@@ -36,6 +38,8 @@ const CASES: Case[] = [
   ["bulkLink", P.scholarshipsEdit, sch.bulkLink, { scholarshipEditionId: "se1", sourceUrl: "https://s.example/x", reason: "all master's" }],
   ["importLegacy", P.stepsEdit, steps.importLegacy, { json: "[]", trackKey: "admission" }],
   ["generateSteps", P.stepsEdit, steps.generateSteps, { trackKey: "admission", prompt: "residence permit track" }],
+  ["createTrack", P.stepsEdit, steps.createTrack, { name: "Residence permit" }],
+  ["createStep", P.stepsEdit, steps.createStep, { trackKey: "admission", title: "Book the biometrics appointment" }],
   ["publishTemplate", P.stepsPublish, steps.publishTemplate, { id: "nope", reason: "ready to go" }],
   ["saveKnowledge", P.knowledgeEdit, kb.saveKnowledge, { id: "kb1", title: "T", body: "B" }],
   ["publishKnowledge", P.knowledgePublish, kb.publishKnowledge, { id: "kb1" }],
@@ -61,6 +65,7 @@ async function call(fn: (fd: FormData) => Promise<unknown>, body: Record<string,
 let role: Role | null = null;
 beforeEach(() => {
   resetStore();
+  resetCatalogMemory();
   role = null;
   resetAdminRuntime(createAdminRuntime({ users: 5, getSession: async () => (role ? { id: "s", userId: `u_${role}`, anonymousId: null, roles: [role], twoFactorVerified: true, expiresAt: new Date(Date.now() + 3_600_000).toISOString() } : null) }));
 });
@@ -83,36 +88,37 @@ describe("RBAC: every action x every role (A1)", () => {
 });
 
 describe("publish is never automatic", () => {
+  const cat = () => getCatalog();
+  const edition = async (id: string) => (await cat().getEditionAdmin(id))!;
   it("saving or submitting an edition never publishes it", async () => {
     role = "catalog_manager";
     await call(catalog.saveEdition, { id: "ed_ds_ht2027", mode: "submit" }); // published edition: refused
-    expect(getStore().editions.get("ed_ds_ht2027")?.reviewStatus).toBe("published");
+    expect((await edition("ed_ds_ht2027")).view.edition.reviewStatus).toBe("published");
   });
   it("a contributor submission needs a different approver", async () => {
-    const s = getStore();
-    const e = s.editions.get("ed_sd_ht2027")!;
-    s.editions.set(e.id, { ...e, reviewStatus: "in_review" });
-    s.submissions.set(e.id, { editionId: e.id, submittedBy: "u_catalog_manager", submittedAt: new Date().toISOString() });
+    const e = (await edition("ed_sd_ht2027")).view.edition;
+    const st = catalogMemoryState();
+    st.editions.set(e.id, { ...e, reviewStatus: "in_review" });
+    st.submissions.set(e.id, { submittedBy: "u_catalog_manager", submittedAt: new Date().toISOString() });
     role = "catalog_manager";
     expect(await call(catalog.publishEdition, { id: e.id })).toMatch(/second person|error=/);
-    expect(s.editions.get(e.id)?.reviewStatus).toBe("in_review");
-    s.submissions.set(e.id, { editionId: e.id, submittedBy: "u_catalog_contributor", submittedAt: new Date().toISOString() });
+    expect((await edition(e.id)).view.edition.reviewStatus).toBe("in_review");
+    st.submissions.set(e.id, { submittedBy: "u_catalog_contributor", submittedAt: new Date().toISOString() });
     expect(await call(catalog.publishEdition, { id: e.id })).toMatch(/ok=1/);
-    expect(s.editions.get(e.id)?.reviewStatus).toBe("published");
+    expect((await edition(e.id)).view.edition.reviewStatus).toBe("published");
   });
   it("a draft edition cannot jump to published", async () => {
-    const s = getStore();
-    const e = s.editions.get("ed_sd_ht2027")!;
-    s.editions.set(e.id, { ...e, reviewStatus: "draft" });
+    const e = (await edition("ed_sd_ht2027")).view.edition;
+    catalogMemoryState().editions.set(e.id, { ...e, reviewStatus: "draft" });
     role = "admin";
     expect(await call(catalog.publishEdition, { id: e.id })).toMatch(/error=/);
-    expect(s.editions.get(e.id)?.reviewStatus).toBe("draft");
+    expect((await edition(e.id)).view.edition.reviewStatus).toBe("draft");
   });
   it("roll-forward creates drafts only", async () => {
     role = "catalog_manager";
-    getStore().periods.set("ap_ht2028", { id: "ap_ht2028", portalPeriodId: "32", portalPeriodCode: "HT_2028", label: "Autumn 2028", term: "autumn", year: 2028, status: "upcoming" });
+    await cat().saveAdmissionPeriod({ id: "ap_ht2028", portalPeriodId: "32", portalPeriodCode: "HT_2028", label: "Autumn 2028", term: "autumn", year: 2028, status: "upcoming" }, "u_x");
     expect(await call(catalog.prepareRollForward, { admissionPeriodId: "ap_ht2028", reason: "next intake" })).toMatch(/created=2/);
-    const clones = [...getStore().editions.values()].filter((e) => e.admissionPeriodId === "ap_ht2028");
+    const clones = (await cat().listAllEditions()).map((v) => v.edition).filter((e) => e.admissionPeriodId === "ap_ht2028");
     expect(clones).toHaveLength(2);
     expect(clones.every((c) => c.reviewStatus === "draft")).toBe(true);
   });

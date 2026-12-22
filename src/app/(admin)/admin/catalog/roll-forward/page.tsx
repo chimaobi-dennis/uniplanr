@@ -1,17 +1,14 @@
 import { guardPage } from "@/modules/admin";
 import { P } from "../_lib/permissions";
 import { previewCost } from "../_lib/rollforward";
-import { getStore } from "../_lib/store";
-import { listEditionViews } from "../_lib/repo";
+import { listEditionViews, listPeriods, listUniversities } from "../_lib/repo";
 import { prepareRollForward } from "../actions";
 import Link from "next/link";
 import { Card, Field, Flash, PageHeader, btnPrimary, input, sp1, type SP } from "../_components/ui";
 
 export default async function RollForwardPage({ searchParams }: { searchParams: SP }) {
-  const [, q] = await Promise.all([guardPage(P.rollforward), searchParams]);
-  const s = getStore();
-  const periods = [...s.periods.values()];
-  const published = listEditionViews().filter((v) => v.edition.reviewStatus === "published").length;
+  const [, q, periods, views, unis] = await Promise.all([guardPage(P.rollforward), searchParams, listPeriods(), listEditionViews(), listUniversities()]);
+  const published = views.filter((v) => v.edition.reviewStatus === "published").length;
   const cap = Number(sp1(q.cap) ?? 25) * 1e6;
   const cost = previewCost({ programmes: published, unchanged: 0, perItemMicroUsd: 15_000, capMicroUsd: cap });
   return (
@@ -29,7 +26,7 @@ export default async function RollForwardPage({ searchParams }: { searchParams: 
       <Card title="Step 1: prepare drafts">
         <form action={prepareRollForward} className="grid grid-cols-2 gap-3">
           <Field label="Target admission period"><select name="admissionPeriodId" className={input}>{periods.map((p) => <option key={p.id} value={p.id}>{p.label} ({p.portalPeriodCode})</option>)}</select></Field>
-          <Field label="University (optional)"><select name="universityId" className={input}><option value="">All</option>{[...s.universities.values()].map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+          <Field label="University (optional)"><select name="universityId" className={input}><option value="">All</option>{unis.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
           <Field label="Per-run cost cap (USD)"><input name="capUsd" type="number" defaultValue={25} step="1" className={input} /></Field>
           <Field label="Reason"><input name="reason" required minLength={5} className={input} /></Field>
           <p className="col-span-2 text-sm">Cost preview for re-ingest: about ${(cost.estimatedMicroUsd / 1e6).toFixed(2)} for {cost.itemsToExtract} pages (cap ${(cap / 1e6).toFixed(0)}), unchanged pages are skipped. {cost.withinCap ? "Within cap." : <strong className="text-red-700">Over the cap: the run will refuse to start.</strong>}</p>

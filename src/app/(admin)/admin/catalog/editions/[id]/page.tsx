@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../_lib/permissions";
-import { getEditionView } from "../../_lib/repo";
-import { getStore } from "../../_lib/store";
+import { getEditionAdmin, listCodeHistory } from "../../_lib/repo";
 import { publishEdition, saveEdition, sendBackEdition } from "../../actions";
 import { ROWS } from "../../_lib/requirements-form";
 import { Badge, Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../_components/ui";
@@ -21,10 +20,11 @@ const dt = (iso?: string) => iso?.slice(0, 16) ?? "";
 
 export default async function EditionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const [ctx, { id }, q] = await Promise.all([guardPage(P.catalogRead), params, searchParams]);
-  const v = getEditionView(id);
-  if (!v) notFound();
+  const found = await getEditionAdmin(id);
+  if (!found) notFound();
+  const { view: v, submission } = found;
   const e = v.edition, r = e.requirements;
-  const history = getStore().codeHistory.filter((h) => h.programId === e.programId);
+  const history = await listCodeHistory(e.programId);
   const canPublish = ctx.actor.roles.some((x) => ["catalog_manager", "admin", "owner"].includes(x));
   const readOnly = e.reviewStatus === "published";
   const pad = <T,>(a: T[]) => [...a, ...Array.from({ length: Math.max(0, ROWS - a.length) }, () => undefined as T | undefined)];
@@ -131,7 +131,7 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
       </form>
       {canPublish && e.reviewStatus === "in_review" && (
         <Card title="Review">
-          <p className="mb-2 text-sm">Submitted by {getStore().submissions.get(e.id)?.submittedBy ?? "unknown"}. A different person must approve. Publishing is always a manual action.</p>
+          <p className="mb-2 text-sm">Submitted by {submission.submittedBy ?? "unknown"}. A different person must approve. Publishing is always a manual action.</p>
           <form className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input name="reason" className={`${input} max-w-xs`} placeholder="Note" aria-label="Note" />
             <button formAction={publishEdition} className={btnPrimary}>Approve and publish</button>
             <button formAction={sendBackEdition} className={btn}>Send back</button></form>

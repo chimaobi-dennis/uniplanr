@@ -1,14 +1,14 @@
 "use server";
 import { z } from "zod";
-import { AppError, ResolveContextSchema, StepTemplateSchema, type StepTemplate } from "@/contracts";
+import { AppError, ResolveContextSchema, StepTemplateSchema, StepTypeSchema, TrackKeySchema, TrackSchema, type StepTemplate, type Track } from "@/contracts";
 import { adminAction } from "@/modules/admin";
 import { getAi, GatewayError } from "@/modules/ai";
 import { bootstrap } from "@/composition";
 import { getGuides } from "@/modules/guides";
 import { getKnowledge } from "@/modules/knowledge";
 import { P } from "../catalog/_lib/permissions";
-import { runForm } from "../catalog/_lib/run";
-import { asDraftFromAi, findDependencyCycle, legacyStepToTemplate, stripLegacy, validateTemplate, type LegacyStep } from "../catalog/_lib/steps";
+import { newId, runForm } from "../catalog/_lib/run";
+import { asDraftFromAi, findDependencyCycle, legacyStepToTemplate, newBlock, stripLegacy, validateTemplate, type LegacyStep } from "../catalog/_lib/steps";
 
 const reason = z.string().optional();
 
@@ -27,6 +27,49 @@ const saveAct = adminAction(P.stepsEdit, { schema: Save }, async (ctx, i) => {
   return saved;
 });
 export async function saveTemplateJson(json: string) { return saveAct({ json }); }
+
+// ───── new track and new step (always DRAFTS; publishing stays its own permission) ─────
+const slugKey = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+/** `GuidesApi.saveTrack` is WS-F's to add; until it exists this says so instead of pretending. */
+interface TrackWriter { saveTrack?(track: Track, actorId: string): Promise<Track> }
+const CreateTrack = z.object({ name: z.string().min(2, "Name required"), key: z.string().optional(), icon: z.string().optional(), entitlement: z.string().optional(), requiresAcceptedOffer: z.string().optional(), reason });
+const createTrackAct = adminAction(P.stepsEdit, { schema: CreateTrack }, async (ctx, i) => {
+  const guides = getGuides();
+  const key = TrackKeySchema.parse(slugKey(i.key || i.name) || "track");
+  const existing = await guides.listTracks();
+  if (existing.some((t) => t.key === key)) throw new AppError("conflict", `A track with key "${key}" already exists`);
+  const writer = guides as unknown as TrackWriter;
+  if (!writer.saveTrack) throw new AppError("provider_unavailable", "Creating tracks needs GuidesApi.saveTrack (WS-F). Ask WS-F to add it; the form is ready.");
+  const track = TrackSchema.parse({
+    id: newId("track"), key, name: i.name, icon: i.icon || undefined, order: Math.max(0, ...existing.map((t) => t.order)) + 1,
+    gating: { entitlement: i.entitlement || undefined, requiresAcceptedOffer: i.requiresAcceptedOffer === "on" }, scope: { level: "global", mode: "add" }, status: "draft",
+  });
+  const saved = await writer.saveTrack(track, ctx.actor.userId);
+  await ctx.write("track.create", { type: "track", id: saved.id }, { after: saved }, i.reason);
+  return saved;
+});
+export async function createTrack(fd: FormData) { await runForm(createTrackAct, fd, "/admin/steps"); }
+
+const CreateStep = z.object({ trackKey: z.string().min(1, "Choose a track"), title: z.string().min(2, "Title required"), stepType: StepTypeSchema.default("information"), summary: z.string().optional(), reason });
+const createStepAct = adminAction(P.stepsEdit, { schema: CreateStep }, async (ctx, i) => {
+  const guides = getGuides();
+  const [tracks, siblings] = await Promise.all([guides.listTracks(), guides.listTemplates({ trackKey: i.trackKey })]);
+  const track = tracks.find((t) => t.key === i.trackKey);
+  if (!track) throw new AppError("not_found", "Track not found");
+  const base = slugKey(i.title).replace(/-/g, "_") || "step";
+  let key = `${track.key.replace(/-/g, "_")}.${base}`, n = 2;
+  while (siblings.some((s) => s.key === key)) key = `${track.key.replace(/-/g, "_")}.${base}_${n++}`;
+  const draft = validateTemplate({
+    id: newId("step"), key, trackKey: track.key, stepType: i.stepType, title: i.title, summary: i.summary || undefined,
+    blocks: [newBlock("richText", newId("blk"))], scope: { level: "global", mode: "add" },
+    order: Math.max(0, ...siblings.map((s) => s.order)) + 1, version: 1, status: "draft", dependencies: [], sources: [],
+  });
+  if (!draft.ok) throw new AppError("validation_failed", draft.problems.join("; "));
+  const saved = await guides.saveDraft(draft.template, ctx.actor.userId);
+  await ctx.write("step_template.create", { type: "step_template", id: saved.id }, { after: { key: saved.key, trackKey: saved.trackKey } }, i.reason);
+  return saved;
+});
+export async function createStep(fd: FormData) { await runForm(createStepAct, fd, "/admin/steps", (t) => `/admin/steps/${t.id}`); }
 
 const Id = z.object({ id: z.string() });
 const impactAct = adminAction(P.stepsEdit, { schema: Id, resource: (i) => ({ type: "step_template", id: i.id }) }, async (_ctx, i) => getGuides().impact(i.id));

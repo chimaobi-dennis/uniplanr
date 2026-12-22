@@ -8,7 +8,7 @@ import { Badge, Flash, PageHeader, Table, btn, btnPrimary, sp1, type SP } from "
 
 export default async function ScholarshipsPage({ searchParams }: { searchParams: SP }) {
   const [, q] = await Promise.all([guardPage(P.scholarshipsEdit), searchParams]);
-  const list = listScholarships();
+  const list = await listScholarships();
   const dups = findDuplicateSchemes(list.map((l) => ({ id: l.scholarship.id, name: l.scholarship.name })));
   const now = new Date();
   return (

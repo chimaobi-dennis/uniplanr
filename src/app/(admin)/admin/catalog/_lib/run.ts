@@ -13,4 +13,5 @@ export const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v
 
 import { randomUUID } from "node:crypto";
 /** Fresh id for "new X" links (server-side). */
-export const newId = (prefix: string) => `${prefix}_${randomUUID().slice(0, 8)}`;
+/** Real UUIDs so ids are valid for the Prisma catalogue as well as the in-memory one. */
+export const newId = (_prefix?: string) => randomUUID();

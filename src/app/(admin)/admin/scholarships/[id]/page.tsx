@@ -1,18 +1,17 @@
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
-import { getStore } from "../../catalog/_lib/store";
+import { getScholarshipAdmin, listScholarshipLinks, listUniversities } from "../../catalog/_lib/repo";
 import { publishProblems } from "../../catalog/_lib/scholarships";
 import { bulkLink, publishScholarship, saveScholarship } from "../actions";
 import { Badge, Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function ScholarshipEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const [, { id }, q] = await Promise.all([guardPage(P.scholarshipsEdit), params, searchParams]);
-  const s = getStore();
-  const e = s.scholarshipEditions.get(id);
-  const sc = e && s.scholarships.get(e.scholarshipId);
+  const [found, links, universities] = await Promise.all([getScholarshipAdmin(id), listScholarshipLinks(id), listUniversities()]);
+  const e = found?.edition;
+  const sc = found?.scholarship;
   const r = e?.requirements;
   const problems = e ? publishProblems(e) : [];
-  const links = s.scholarshipLinks.filter((l) => l.scholarshipEditionId === id);
   return (
     <main className="mx-auto max-w-4xl p-4">
       <PageHeader title={sc?.name ?? "New scholarship"} sub={e ? `Cycle ${e.cycle}` : "Draft"} actions={e && <Badge tone={e.reviewStatus === "published" ? "good" : "warn"}>{e.reviewStatus}</Badge>} />
@@ -63,7 +62,7 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
             <ul className="mb-3 text-sm">{links.slice(0, 20).map((l) => <li key={l.programEditionId}>{l.programEditionId} <span className="text-neutral-500">({l.scope}, source {l.source.url})</span></li>)}</ul>
             <form action={bulkLink} className="grid grid-cols-3 gap-2">
               <input type="hidden" name="scholarshipEditionId" value={id} />
-              <select name="universityId" className={input} aria-label="University"><option value="">Any university</option>{[...s.universities.values()].map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+              <select name="universityId" className={input} aria-label="University"><option value="">Any university</option>{universities.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
               <input name="field" placeholder="Field" className={input} aria-label="Field" />
               <input name="ids" placeholder="Edition ids (from CSV)" className={input} aria-label="Edition ids" />
               <input name="sourceUrl" required type="url" placeholder="Source URL for these links" className={input} aria-label="Source URL" />

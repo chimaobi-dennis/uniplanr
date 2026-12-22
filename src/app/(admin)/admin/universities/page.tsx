@@ -8,7 +8,7 @@ import { Badge, Card, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, typ
 
 export default async function UniversitiesPage({ searchParams }: { searchParams: SP }) {
   const [, q] = await Promise.all([guardPage(P.universitiesEdit), searchParams]);
-  const unis = listUniversities(), progs = listPrograms();
+  const [unis, progs] = await Promise.all([listUniversities(), listPrograms()]);
   return (
     <main className="mx-auto max-w-5xl p-4">
       <PageHeader title="Universities" actions={<Link className={btnPrimary} href={`/admin/universities/${newId("uni")}`}>New university</Link>} />

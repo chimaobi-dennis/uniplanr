@@ -1,23 +1,25 @@
 import { guardPage } from "@/modules/admin";
 import { P } from "./_lib/permissions";
-import { listEditionViews } from "./_lib/repo";
-import { getStore } from "./_lib/store";
+import { getEditionAdmin, listEditionViews } from "./_lib/repo";
 import { bulkStatus } from "./actions";
 import Link from "next/link";
 import { Badge, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "./_components/ui";
 
 export default async function CatalogPage({ searchParams }: { searchParams: SP }) {
-  const [ctx, q] = await Promise.all([guardPage(P.catalogRead), searchParams]);
+  const [ctx, q, all] = await Promise.all([guardPage(P.catalogRead), searchParams, listEditionViews()]);
   const status = sp1(q.status), review = sp1(q.review), text = sp1(q.q)?.toLowerCase();
   const own = ctx.actor.roles.includes("catalog_contributor") && !ctx.actor.roles.some((r) => ["catalog_manager", "admin", "owner"].includes(r));
-  const subs = getStore().submissions;
-  const rows = listEditionViews().filter((v) =>
+  // Contributors only see their own drafts (plus published ones): look up submitters just for them.
+  const submitters = new Map<string, string | undefined>();
+  if (own) await Promise.all(all.filter((v) => v.edition.reviewStatus !== "published").map(async (v) => submitters.set(v.edition.id, (await getEditionAdmin(v.edition.id))?.submission.submittedBy)));
+  const rows = all.filter((v) =>
     (!status || v.edition.status === status) && (!review || v.edition.reviewStatus === review) &&
     (!text || `${v.program.name} ${v.edition.programCode} ${v.university.name}`.toLowerCase().includes(text)) &&
-    (!own || subs.get(v.edition.id)?.submittedBy === ctx.actor.userId || v.edition.reviewStatus === "published"));
+    (!own || submitters.get(v.edition.id) === ctx.actor.userId || v.edition.reviewStatus === "published"));
   return (
     <main className="mx-auto max-w-6xl p-4">
       <PageHeader title="Programmes and editions" sub={`${rows.length} editions`} actions={<>
+        <Link className={btnPrimary} href="/admin/catalog/editions/new">New edition</Link>
         <Link className={btn} href="/admin/catalog/programmes">Programmes</Link>
         <Link className={btn} href="/admin/catalog/staleness">Staleness board</Link>
         <Link className={btn} href="/admin/catalog/import">Import / export</Link>
