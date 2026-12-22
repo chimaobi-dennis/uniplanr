@@ -10,13 +10,14 @@ import * as repo from "../catalog/_lib/repo";
 
 const reason = z.string().optional();
 const Save = z.object({
-  id: z.string(), title: z.string().min(1), body: z.string(), tags: z.string().default(""), countries: z.string().default(""), tracks: z.string().default(""),
+  id: z.string(), title: z.string().min(1), body: z.string(), tags: z.string().default(""), countries: z.string().default(""), tracks: z.string().default(""), levels: z.string().default(""),
   sourceUrl: z.string().url().optional().or(z.literal("")), lastVerified: z.string().optional(), reverifyAfterDays: z.coerce.number().int().positive().default(180), reason,
 });
 const csv = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
 const saveAct = adminAction(P.knowledgeEdit, { schema: Save, resource: (i) => ({ type: "knowledge_entry", id: i.id }) }, async (ctx, i) => {
+  const prevAud = ((await getKnowledge().getEntry(i.id))?.appliesTo.audiences ?? []).filter((a) => !a.startsWith("level:"));
   const entry = KnowledgeEntrySchema.parse({
-    id: i.id, title: i.title, body: i.body, tags: csv(i.tags), appliesTo: { countries: csv(i.countries), tracks: csv(i.tracks), audiences: [] },
+    id: i.id, title: i.title, body: i.body, tags: csv(i.tags), appliesTo: { countries: csv(i.countries).map((c) => c.toUpperCase()), tracks: csv(i.tracks), audiences: [...(prevAud), ...csv(i.levels).map((l) => `level:${l}`)] },
     sourceUrl: i.sourceUrl || undefined, lastVerified: i.lastVerified ? new Date(i.lastVerified).toISOString() : undefined, reverifyAfterDays: i.reverifyAfterDays, owner: ctx.actor.userId, status: "draft", version: 1,
   });
   const prev = await getKnowledge().getEntry(i.id);

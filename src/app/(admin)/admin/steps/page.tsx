@@ -1,75 +1,230 @@
-import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
+import Link from "next/link";
 import { guardPage } from "@/modules/admin";
 import { getGuides } from "@/modules/guides";
-import { P } from "../catalog/_lib/permissions";
-import { stepsWithoutSource } from "../catalog/_lib/steps";
-import { createStep, createTrack, generateSteps, importLegacy } from "./actions";
-import Link from "next/link";
-import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { P } from "../catalog/_lib/permissions";
+import { listEditionViews, listScholarships, listUniversities, getScholarshipAdmin } from "../catalog/_lib/repo";
+import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
+import { copyCountrySteps, createStep, createTrack, draftCountryWithAi, generateSteps, importLegacy } from "./actions";
+import { HELP, JourneyRows, ScopeFields, countryName, selectCls } from "./_components/journey";
+import { countryMatrix, isCountryScopedTrack, LEVEL_LABEL, mapForScope, missingCountryTracks, type Lineage, type ScopeLevel, type ScopeSel } from "./_lib/scope";
+import { previewScholarshipPlan } from "./_lib/scholarship-plan";
+
+const LEVELS: ScopeLevel[] = ["global", "destination", "university", "program_edition", "scholarship"];
+const STEP_TYPES = ["information", "document", "form", "payment", "registration", "program", "admission", "verification", "appointment", "research", "decision"];
 
 export default async function StepsPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
   const guides = getGuides();
-  const [, q, tracks, templates] = await Promise.all([guardPage(P.stepsEdit), searchParams, guides.listTracks(), guides.listTemplates()]);
-  const nosrc = new Set(stepsWithoutSource(templates));
+  const [, q, tracksRaw, templates, universities, editions, schols] = await Promise.all([
+    guardPage(P.stepsEdit), searchParams, guides.listTracks(), guides.listTemplates(), listUniversities(), listEditionViews(), listScholarships(),
+  ]);
+  const tracks = [...tracksRaw].sort((a, b) => a.order - b.order);
+  const view = sp1(q.view) === "countries" ? "countries" : sp1(q.view) === "tools" ? "tools" : "map";
+  const trackKey = sp1(q.track) && tracks.some((t) => t.key === sp1(q.track)) ? sp1(q.track)! : tracks[0]?.key ?? "admission";
+  const level = (LEVELS as string[]).includes(sp1(q.scope) ?? "") ? (sp1(q.scope) as ScopeLevel) : "global";
+
+  // pickers
+  const countries = [...new Set([...universities.map((u) => u.country), ...templates.flatMap((t) => (t.scope.level === "destination" && t.scope.country ? [t.scope.country] : []))])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
+  const uniById = new Map(universities.map((u) => [u.id, u]));
+  const editionOpts = editions.map((v) => ({ id: v.edition.id, label: `${v.program.name} · ${v.university.name} · ${v.edition.academicYear} ${v.edition.intakeTerm}`, universityId: v.university.id, country: v.university.country }));
+  const schOpts = schols.flatMap((l) => l.editions.map((e) => ({ id: e.id, label: `${l.scholarship.name} · ${e.cycle}`, scholarship: l.scholarship, edition: e })));
+  const names: Record<string, string> = {};
+  for (const c of countries) names[c] = countryName(c);
+  for (const u of universities) names[u.id] = u.name;
+  for (const e of editionOpts) names[e.id] = e.label;
+  for (const s of schOpts) names[s.id] = s.label;
+
+  const country = sp1(q.country), university = sp1(q.university), edition = sp1(q.edition), scholarship = sp1(q.scholarship);
+  const sel: ScopeSel = level === "destination" ? { level, country } : level === "university" ? { level, targetId: university } : level === "program_edition" ? { level, targetId: edition } : level === "scholarship" ? { level, targetId: scholarship } : { level };
+  const selReady = level === "global" || !!(level === "destination" ? country : sel.targetId);
+  const parents: Lineage = level === "university" ? { country: uniById.get(university ?? "")?.country } : level === "program_edition" ? { country: editionOpts.find((e) => e.id === edition)?.country, universityId: editionOpts.find((e) => e.id === edition)?.universityId } : {};
+  const rows = selReady ? mapForScope(templates, trackKey, sel, parents) : [];
+  const nosrcCount = rows.filter((r) => r.template.sources.length === 0).length;
+  const track = tracks.find((t) => t.key === trackKey);
+  const back = `/admin/steps?track=${trackKey}&scope=${level}${country ? `&country=${country}` : ""}${university ? `&university=${university}` : ""}${edition ? `&edition=${edition}` : ""}${scholarship ? `&scholarship=${scholarship}` : ""}`;
+
+  // student preview (explicit lineage)
+  const pvCountry = sp1(q.pvCountry), pvUni = sp1(q.pvUniversity), pvEd = sp1(q.pvEdition);
+  const pvSel: ScopeSel = pvEd ? { level: "program_edition", targetId: pvEd } : pvUni ? { level: "university", targetId: pvUni } : { level: "destination", country: pvCountry };
+  const pvEditionOpt = editionOpts.find((e) => e.id === pvEd);
+  const pvParents: Lineage = { country: pvEditionOpt?.country ?? uniById.get(pvUni ?? "")?.country ?? pvCountry, universityId: pvEditionOpt?.universityId ?? pvUni };
+  const pvOn = !!(pvCountry || pvUni || pvEd);
+  const preview = pvOn ? mapForScope(templates, trackKey, pvSel, pvParents, { studentOnly: true }) : [];
+
+  // scholarship plan preview
+  const schPick = level === "scholarship" && scholarship ? schOpts.find((s) => s.id === scholarship) : undefined;
+  const plan = schPick ? previewScholarshipPlan({ scholarship: schPick.scholarship, edition: (await getScholarshipAdmin(schPick.id))?.edition ?? schPick.edition, templates, tracks, country: parents.country }) : null;
+
+  // countries overview
+  const cells = view === "countries" ? countryMatrix(templates, tracks, countries) : [];
+  const missing = missingCountryTracks(cells, tracks);
+  const aiReady = process.env.MODULE_AI === "real";
+  const tabHref = (v: string) => `/admin/steps?view=${v}${v === "map" ? `&track=${trackKey}` : ""}`;
+  const tab = (v: string, label: string) => <Link key={v} href={tabHref(v)} className={`rounded px-3 py-1.5 text-sm ${view === v ? "bg-neutral-900 text-white" : "border border-neutral-300 bg-white"}`}>{label}</Link>;
+
   return (
     <main className="mx-auto max-w-6xl p-4">
-      <PageHeader title="Step builder" sub="Tracks and steps are data. AI output is always a draft." />
+      <PageHeader title="Steps: the student journey" sub="Each track is a journey. Steps can be global, or specific to a country, university, programme edition or scholarship." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {sp1(q.imported) && <p className="mb-3 rounded bg-green-50 px-3 py-2 text-sm">Imported {sp1(q.imported)} legacy steps as drafts ({sp1(q.dropped)} legacy/credential fields dropped).</p>}
-      {sp1(q.generated) && <p className="mb-3 rounded bg-green-50 px-3 py-2 text-sm">{sp1(q.generated)} draft steps generated. Review each before publishing.</p>}
-      {tracks.sort((a, b) => a.order - b.order).map((t) => (
-        <Card key={t.id} title={`${t.name}${t.gating.entitlement ? ` · needs ${t.gating.entitlement}` : ""}`}>
-          <Table head={["Order", "Step", "Type", "Scope", "Version", "Status", "Source"]}>
-            {templates.filter((x) => x.trackKey === t.key).sort((a, b) => a.order - b.order).map((x) => (
-              <tr key={x.id}><td className="px-2 py-2">{x.order}</td><td className="px-2 py-2"><Link className="underline" href={`/admin/steps/${x.id}`}>{x.title}</Link></td><td className="px-2 py-2">{x.stepType}</td><td className="px-2 py-2">{x.scope.level}/{x.scope.mode}</td><td className="px-2 py-2">v{x.version}</td>
-                <td className="px-2 py-2"><Badge tone={x.status === "published" ? "good" : "warn"}>{x.status}</Badge></td><td className="px-2 py-2">{nosrc.has(x.key) ? <Badge tone="warn">no source</Badge> : "ok"}</td></tr>
+      {sp1(q.generated) && <p className="mb-3 rounded bg-green-50 px-3 py-2 text-sm">{sp1(q.generated)} draft steps generated{sp1(q.to) ? ` for ${countryName(sp1(q.to)!)}` : ""}. Review each before publishing.</p>}
+      {sp1(q.copied) && <p className="mb-3 rounded bg-green-50 px-3 py-2 text-sm">Copied {sp1(q.copied)} steps to {countryName(sp1(q.to) ?? "")} as drafts. Edit and publish each one.</p>}
+      <nav className="mb-4 flex gap-2" aria-label="Steps views">{[tab("map", "Journey map"), tab("countries", "Countries overview"), tab("tools", "New step, track and import")]}</nav>
+      <p className="mb-4 text-sm text-neutral-700">{HELP.model}</p>
+
+      {view === "map" && (
+        <>
+          <form method="get" className="mb-4 flex flex-wrap items-end gap-3 rounded border border-neutral-200 bg-white p-3">
+            <input type="hidden" name="view" value="map" />
+            <Field label="Track"><select name="track" defaultValue={trackKey} className={selectCls}>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select></Field>
+            <Field label="Scope" hint={HELP.scope}><select name="scope" defaultValue={level} className={selectCls}>{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}</select></Field>
+            <Field label="Country (if scope = Country)"><select name="country" defaultValue={country ?? ""} className={selectCls}><option value="">Choose…</option>{countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select></Field>
+            <Field label="University (if scope = University)"><select name="university" defaultValue={university ?? ""} className={selectCls}><option value="">Choose…</option>{universities.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+            <Field label="Programme edition (if scope = Programme edition)"><select name="edition" defaultValue={edition ?? ""} className={selectCls}><option value="">Choose…</option>{editionOpts.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}</select></Field>
+            <Field label="Scholarship (if scope = Scholarship)"><select name="scholarship" defaultValue={scholarship ?? ""} className={selectCls}><option value="">Choose…</option>{schOpts.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></Field>
+            <SubmitButton className={btnPrimary}>Show journey</SubmitButton>
+            <Link className={btn} href="/admin/steps?view=tools#new-track">New track</Link>
+          </form>
+
+          <Card title={`${track?.name ?? trackKey} · ${LEVEL_LABEL[level]}${level === "destination" && country ? `: ${countryName(country)}` : level !== "global" && sel.targetId ? `: ${names[sel.targetId] ?? sel.targetId}` : ""}`}>
+            {!selReady ? <p className="text-sm text-neutral-600">Choose the {LEVEL_LABEL[level].toLowerCase()} above to see its journey.</p> : rows.length === 0 ? <p className="text-sm text-neutral-700">{HELP.empty}</p> : (
+              <>
+                <JourneyRows rows={rows} sel={sel} back={back} names={names} canEdit />
+                {nosrcCount > 0 && <p className="mt-2 text-xs text-amber-800">{nosrcCount} step(s) here have no source link.</p>}
+              </>
+            )}
+            <p className="mt-3 text-xs text-neutral-600">{HELP.mode} {HELP.publish}</p>
+          </Card>
+
+          {selReady && (
+            <Card title={`Add a step here (${LEVEL_LABEL[level]}${level === "destination" && country ? `: ${countryName(country)}` : ""})`}>
+              <form action={createStep} className="grid grid-cols-4 gap-2">
+                <input type="hidden" name="trackKey" value={trackKey} />
+                <ScopeFields sel={sel} back={back} />
+                <Field label="Title"><input name="title" required minLength={2} className={input} /></Field>
+                <Field label="Type"><select name="stepType" className={input} defaultValue="information">{STEP_TYPES.map((x) => <option key={x}>{x}</option>)}</select></Field>
+                <Field label="Summary (optional)"><input name="summary" className={input} /></Field>
+                <div className="flex items-end"><SubmitButton className={btnPrimary}>Create draft step</SubmitButton></div>
+              </form>
+              {isCountryScopedTrack(trackKey) && level !== "destination" && <p className="mt-2 text-xs text-amber-800">{track?.name} steps belong to a destination country. Choose Scope = Country above, or use the form under “New step” which defaults to Country.</p>}
+            </Card>
+          )}
+
+          {plan && schPick && (
+            <Card title={`Scholarship plan preview: ${schPick.label}`}>
+              <p className="mb-2 text-xs text-neutral-600">What a student gets when they add this scholarship: steps generated from its requirements, with Scholarships-track templates (global, country, scholarship) applied on top. Real resolver, staff preview.</p>
+              {plan.gaps.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-red-800">{plan.gaps.map((g) => <li key={g.code}>{g.message}</li>)}</ul>}
+              {plan.rows.length === 0 ? <p className="text-sm text-neutral-700">No steps would be generated. Fill the requirements first.</p> : (
+                <ol className="space-y-1 text-sm">{plan.rows.map((r, n) => <li key={r.step.instanceKey} className="flex items-center gap-2"><span className="w-6 text-neutral-500">{n + 1}</span><span className="flex-1">{r.step.template.title}</span><Badge tone={r.source === "generated" ? "neutral" : "warn"}>{r.tag}</Badge></li>)}</ol>
+              )}
+              <p className="mt-2 text-xs text-neutral-600">Note: University and funder scopes are not applied to scholarship plans by the resolver yet; use Global, Country or Scholarship scope.</p>
+            </Card>
+          )}
+
+          <Card title="Preview as a student">
+            <form method="get" className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="view" value="map" /><input type="hidden" name="track" value={trackKey} />
+              <Field label="Country"><select name="pvCountry" defaultValue={pvCountry ?? ""} className={selectCls}><option value="">Any</option>{countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select></Field>
+              <Field label="University"><select name="pvUniversity" defaultValue={pvUni ?? ""} className={selectCls}><option value="">Any</option>{universities.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+              <Field label="Programme edition"><select name="pvEdition" defaultValue={pvEd ?? ""} className={selectCls}><option value="">Any</option>{editionOpts.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}</select></Field>
+              <SubmitButton className={btn}>Preview</SubmitButton>
+            </form>
+            {pvOn && (preview.length === 0 ? <p className="mt-3 text-sm text-neutral-700">A student with this selection would see no published {track?.name ?? trackKey} steps. {isCountryScopedTrack(trackKey) ? "Publish country steps to fix this." : ""}</p> : (
+              <ol className="mt-3 list-decimal space-y-1 pl-6 text-sm">{preview.map((r) => <li key={r.key}>{r.template.title} <span className="text-xs text-neutral-500">({r.from === "global" ? "global" : names[r.template.scope.targetId ?? r.template.scope.country ?? ""] ?? LEVEL_LABEL[r.from]})</span></li>)}</ol>
             ))}
-          </Table>
-        </Card>
-      ))}
-      <div className="mb-4 grid grid-cols-2 gap-4">
-        <Card title="New step">
-          <Form action={createStep} className="space-y-2">
-            <select name="trackKey" required className={input} aria-label="Track" defaultValue="">{[<option key="" value="" disabled>Track…</option>, ...tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)]}</select>
-            <Field label="Title"><input name="title" required minLength={2} className={input} /></Field>
-            <Field label="Type"><select name="stepType" className={input} defaultValue="information">{["information", "document", "form", "payment", "registration", "program", "admission", "verification", "appointment", "research", "decision"].map((x) => <option key={x}>{x}</option>)}</select></Field>
-            <Field label="Summary (optional)"><input name="summary" className={input} /></Field>
-            <SubmitButton className={btnPrimary}>Create draft step</SubmitButton>
-            <p className="text-xs text-neutral-600">Opens the builder. The step stays a draft until a manager publishes it.</p>
-          </Form>
-        </Card>
-        <Card title="New track">
-          <Form action={createTrack} className="space-y-2">
-            <Field label="Name"><input name="name" required minLength={2} className={input} placeholder="Residence permit" /></Field>
-            <Field label="Key (optional)" hint="lower-case letters, digits, - or _"><input name="key" className={input} /></Field>
-            <Field label="Needs entitlement (optional)"><input name="entitlement" className={input} placeholder="scholarshipMatching" /></Field>
-            <label className="block text-sm"><input type="checkbox" name="requiresAcceptedOffer" /> Unlocks once an offer is accepted</label>
-            <SubmitButton className={btnPrimary}>Create track</SubmitButton>
-          </Form>
-        </Card>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <Card title="Generate with AI (draft only)">
-          <Form action={generateSteps} className="space-y-2">
-            <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
-            <Field label="Prompt"><textarea name="prompt" rows={3} required minLength={5} className={input} placeholder="Create the residence-permit track for non-EU students" /></Field>
-            <Field label="Source URL (optional)"><input name="sourceUrl" type="url" className={input} /></Field>
-            <Field label="Or paste source text"><textarea name="sourceText" rows={3} className={input} /></Field>
-            <SubmitButton className={btnPrimary}>Generate drafts</SubmitButton>
-          </Form>
-        </Card>
-        <Card title="Import legacy step JSON">
-          <Form action={importLegacy} className="space-y-2">
-            <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
-            <textarea name="json" rows={6} required className={`${input} font-mono`} aria-label="Legacy JSON" />
-            <p className="text-xs text-neutral-600">Livewire handlers are dropped. Portal-login (externalAccount) blocks and credential fields are never imported.</p>
-            <SubmitButton className={btn}>Import as drafts</SubmitButton>
-          </Form>
-        </Card>
-      </div>
+            <p className="mt-2 text-xs text-neutral-600">Published steps only, most specific scope wins, hidden steps removed: this is the list the student sees.</p>
+          </Card>
+        </>
+      )}
+
+      {view === "countries" && (
+        <>
+          {missing.length > 0 && <div role="alert" className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{missing.map((m) => <p key={m.country + m.trackKey}>Missing {tracks.find((t) => t.key === m.trackKey)?.name.toLowerCase()} steps for {countryName(m.country)}. <Link className="underline" href={`/admin/steps?view=map&track=${m.trackKey}&scope=destination&country=${m.country}`}>Add them</Link></p>)}</div>}
+          {countries.length === 0 ? <p className="text-sm text-neutral-700">No destination countries yet. Countries appear once a university is added in the catalogue. {HELP.model}</p> : (
+            <Table head={["Country", ...tracks.map((t) => t.name), "Draft with AI"]}>
+              {countries.map((c) => (
+                <tr key={c}>
+                  <td className="px-2 py-2 font-medium">{countryName(c)}</td>
+                  {tracks.map((t) => { const cell = cells.find((x) => x.country === c && x.trackKey === t.key)!; return (
+                    <td key={t.key} className="px-2 py-2"><Link className="underline" href={`/admin/steps?view=map&track=${t.key}&scope=destination&country=${c}`}>{cell.own} own · {cell.visible} shown</Link><br />
+                      <Badge tone={cell.status === "published" ? "good" : cell.status === "draft" ? "warn" : "bad"}>{cell.status}</Badge>{cell.drafts > 0 && cell.status === "published" && <span className="ml-1 text-xs text-neutral-500">+{cell.drafts} draft</span>}</td>); })}
+                  <td className="px-2 py-2">
+                    {aiReady ? (
+                      <form action={draftCountryWithAi} className="flex gap-1"><input type="hidden" name="country" value={c} /><input type="hidden" name="back" value="/admin/steps?view=countries" />
+                        <select name="trackKey" defaultValue={tracks.find((t) => isCountryScopedTrack(t.key))?.key} className={`${input} max-w-28`} aria-label={`Track for ${countryName(c)}`}>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select><SubmitButton className={btn}>Draft</SubmitButton></form>
+                    ) : <span className="text-xs text-neutral-600">AI not configured</span>}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          )}
+          <Card title="Copy steps from another country">
+            <form action={copyCountrySteps} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="back" value="/admin/steps?view=countries" />
+              <Field label="From"><select name="from" required className={selectCls}><option value="">Choose…</option>{countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select></Field>
+              <Field label="To" hint="Any ISO country code"><input name="to" required maxLength={2} pattern="[A-Za-z]{2}" placeholder="NL" className={`${input} max-w-24 uppercase`} /></Field>
+              <Field label="Track (optional)"><select name="trackKey" className={selectCls}><option value="">All tracks</option>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select></Field>
+              <SubmitButton className={btnPrimary}>Copy as drafts</SubmitButton>
+            </form>
+            <p className="mt-2 text-xs text-neutral-600">Copies the country-specific steps as drafts (sources cleared: re-verify each against the new country&apos;s official page). Steps the target already has are skipped. {HELP.publish}</p>
+          </Card>
+        </>
+      )}
+
+      {view === "tools" && (
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-4">
+            <Card title="New step">
+              <form action={createStep} className="space-y-2">
+                <select name="trackKey" required className={input} aria-label="Track" defaultValue={trackKey}>{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
+                <Field label="Title"><input name="title" required minLength={2} className={input} /></Field>
+                <Field label="Type"><select name="stepType" className={input} defaultValue="information">{STEP_TYPES.map((x) => <option key={x}>{x}</option>)}</select></Field>
+                <Field label="Scope" hint="Visa and residence tracks default to Country and need one. Otherwise Global is fine."><select name="scopeLevel" className={input} defaultValue={isCountryScopedTrack(trackKey) ? "destination" : "global"}>{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}</select></Field>
+                <Field label="Country (when scope = Country)"><select name="country" className={input} defaultValue=""><option value="">Choose…</option>{countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select></Field>
+                <Field label="University / edition / scholarship (when scope needs one)"><select name="targetId" className={input} defaultValue=""><option value="">Choose…</option>
+                  <optgroup label="Universities">{universities.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</optgroup>
+                  <optgroup label="Programme editions">{editionOpts.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}</optgroup>
+                  <optgroup label="Scholarships">{schOpts.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</optgroup></select></Field>
+                <Field label="Summary (optional)"><input name="summary" className={input} /></Field>
+                <input type="hidden" name="back" value="/admin/steps?view=tools" />
+                <SubmitButton className={btnPrimary}>Create draft step</SubmitButton>
+                <p className="text-xs text-neutral-600">Opens the builder. {HELP.publish}</p>
+              </form>
+            </Card>
+            <div id="new-track"><Card title="New track">
+              <form action={createTrack} className="space-y-2">
+                <Field label="Name"><input name="name" required minLength={2} className={input} placeholder="Residence permit" /></Field>
+                <Field label="Key (optional)" hint="lower-case letters, digits, - or _"><input name="key" className={input} /></Field>
+                <Field label="Needs entitlement (optional)"><input name="entitlement" className={input} placeholder="scholarshipMatching" /></Field>
+                <label className="block text-sm"><input type="checkbox" name="requiresAcceptedOffer" /> Unlocks once an offer is accepted</label>
+                <SubmitButton className={btnPrimary}>Create track</SubmitButton>
+              </form>
+            </Card></div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Card title="Generate with AI (draft only)">
+              {!aiReady && <p className="mb-2 text-xs text-amber-800">AI not configured: generation will fail until a provider key and model are set.</p>}
+              <form action={generateSteps} className="space-y-2">
+                <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
+                <Field label="Prompt"><textarea name="prompt" rows={3} required minLength={5} className={input} placeholder="Create the residence-permit track for non-EU students" /></Field>
+                <Field label="Source URL (optional)"><input name="sourceUrl" type="url" className={input} /></Field>
+                <Field label="Or paste source text"><textarea name="sourceText" rows={3} className={input} /></Field>
+                <SubmitButton className={btnPrimary}>Generate drafts</SubmitButton>
+              </form>
+            </Card>
+            <Card title="Import legacy step JSON">
+              <form action={importLegacy} className="space-y-2">
+                <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
+                <textarea name="json" rows={6} required className={`${input} font-mono`} aria-label="Legacy JSON" />
+                <p className="text-xs text-neutral-600">Livewire handlers are dropped. Portal-login (externalAccount) blocks and credential fields are never imported.</p>
+                <SubmitButton className={btn}>Import as drafts</SubmitButton>
+              </form>
+            </Card>
+          </div>
+        </>
+      )}
     </main>
   );
 }
