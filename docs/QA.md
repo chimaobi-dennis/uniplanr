@@ -69,3 +69,7 @@ Verified in a merged run: #12 WS-M documents slot meter now agrees with settings
 
 ## Re-check when integration/m0 moves
 `git merge integration/m0`, run `npm run e2e:strict`, remove `knownIssue(...)` lines that now pass. At the time of writing integration/m0 equals main (no module merged).
+
+## Base URL must be `localhost`, not `127.0.0.1`
+
+Next 16 dev blocks `/_next` resources requested from a non-allowed origin, so on `http://127.0.0.1:3100` React never hydrates (buttons have no React props, clicks do nothing, HMR websocket fails). This was the root cause of the "Mark done does nothing" (WS-I) and documents-start-page hang (WS-M) symptoms — not their bugs. The config now uses `http://localhost:3100`; if you must use 127.0.0.1, set `allowedDevOrigins: ["127.0.0.1"]` in next.config.ts.
