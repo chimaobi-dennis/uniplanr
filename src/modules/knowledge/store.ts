@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-import { KnowledgeEntrySchema, type KnowledgeEntry, type KnowledgeSearchHit } from "@/contracts";
-=======
 import { KnowledgeEntrySchema, type KnowledgeEntry, type KnowledgeSearchHit } from "@/contracts/knowledge";
->>>>>>> claude/guides-knowledge-839b5f
 
 const DAY = 86400000;
 
