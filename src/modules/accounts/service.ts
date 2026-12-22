@@ -52,11 +52,21 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
   // every write to users or sessions bumps, so a login, 2FA step, role change or logout later in the same request is never answered from the cache.
   const epoch = cache(() => ({ n: 0 }));
   const bump = () => { epoch().n++; };
-  const store: AccountsStore = {
-    ...deps.store,
-    users: { ...deps.store.users, async save(u) { bump(); await deps.store.users.save(u); bump(); }, async remove(id) { bump(); await deps.store.users.remove(id); bump(); }, async claimTwoFactorSecret(id, secret) { bump(); const r = await deps.store.users.claimTwoFactorSecret(id, secret); bump(); return r; } },
-    sessions: { ...deps.store.sessions, async save(x) { bump(); await deps.store.sessions.save(x); bump(); }, async revokeForUser(id) { bump(); await deps.store.sessions.revokeForUser(id); bump(); }, async removeForUser(id) { bump(); await deps.store.sessions.removeForUser(id); bump(); } },
-  };
+  // `deps.store` may be a lazy proxy (real.ts resolves the live store on every access, because this service is created before configureAccounts swaps
+  // the in-memory store for Prisma). So nothing here may copy or spread it: every access goes back through `deps.store`, and writes bump the epoch.
+  const WRITES = { users: new Set(["save", "remove", "claimTwoFactorSecret"]), sessions: new Set(["save", "revokeForUser", "removeForUser"]) };
+  const section = <K extends "users" | "sessions">(name: K): AccountsStore[K] => new Proxy({} as AccountsStore[K], {
+    get: (_t, k) => {
+      const live = deps.store[name] as unknown as Record<PropertyKey, unknown>;
+      const v = live[k];
+      if (typeof v !== "function" || !WRITES[name].has(String(k))) return v;
+      return async (...a: unknown[]) => { bump(); try { return await (v as (...x: unknown[]) => unknown).apply(live, a); } finally { bump(); } };
+    },
+  });
+  const store: AccountsStore = new Proxy({} as AccountsStore, {
+    get: (_t, k) => (k === "users" ? usersView : k === "sessions" ? sessionsView : (deps.store as unknown as Record<PropertyKey, unknown>)[k]),
+  });
+  const usersView = section("users"), sessionsView = section("sessions");
   const registry = deps.registry ?? createRegistry();
   const participants = registry.participants;
   for (const p of deps.participants ?? []) participants.push(p);
@@ -332,8 +342,16 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       await rate("login", rlKey);
       const user = await store.users.byEmail(e);
       const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-      if (!user || !user.passwordHash || !ok || user.status !== "active") throw new AppError("unauthenticated", "Incorrect email or password");
-      if (isStaff(user.roles) && !user.emailVerifiedAt) throw new AppError("unauthenticated", "Incorrect email or password");
+      // The person always sees the same message (no account enumeration); the server log says which check failed. Never the password, hash or email.
+      const refuse = (reason: string): never => {
+        console.warn(`[auth] login refused: reason=${reason} user=${user ? "found" : "missing"} status=${user?.status ?? "-"} hash=${user?.passwordHash ? user.passwordHash.slice(0, 4) : "none"} passwordLength=${password.length} emailLength=${e.length} emailHasAt=${e.includes("@")}`);
+        throw new AppError("unauthenticated", "Incorrect email or password");
+      };
+      if (!user) return refuse("unknown_email");
+      if (!user.passwordHash) return refuse("no_password_set");
+      if (!ok) return refuse("password_mismatch");
+      if (user.status !== "active") return refuse("account_not_active");
+      if (isStaff(user.roles) && !user.emailVerifiedAt) return refuse("staff_email_not_verified");
       await limiter.reset(`login:${rlKey}`);
       // Upgrade legacy $2y$/$2a$ hashes to $2b$ on successful login.
       if (needsRehash(user.passwordHash)) { user.passwordHash = await hashPasswordUnchecked(password); await store.users.save(user); }

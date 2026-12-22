@@ -109,3 +109,15 @@ Mechanical, behaviour-preserving only. `npm run check` stays green (1690 tests, 
 - **Impersonation**: capped at 30 minutes, needs a reason, audited, accounts refuses staff targets; always-visible banner with "Return to admin" (restores the staff session) on every page while it lasts; the action now sends the admin to the student view.
 - Write coverage: `server/__tests__/admin-writes.pglite.test.ts` (users, coupons) and `admin-keys.pglite.test.ts` (register model, save keys) run each write once on the pooler-like search_path and check the audit chain. `smoke:routes` is unchanged (it crawls pages; server actions need action ids), so create-plan, add-programme and edit-step are covered by their module tests, not on the pooler.
 - Merged `claude/admin-steps-scope-7d4526` (steps and knowledge rework); its forms were converted to the shared Form; `smoke:routes` passes with the new routes.
+
+## Owner could not sign in on production (round 9)
+
+**Cause.** The per-request session cache (02edb3a) made `createAccountsService` copy `deps.store` with `{ ...deps.store, users: {...}, sessions: {...} }`. In production the accounts service is created while the store is still the in-memory one; `configureAccounts()` swaps in Prisma afterwards, and `createAccountsReal` passes a lazy Proxy for exactly that reason. Spreading the proxy copied the empty in-memory store, so every login looked up the email in an empty store and answered "Incorrect email or password" (the log line showed `reason=unknown_email user=missing`). It worked at 6c622c2 (before the cache) and broke from 02edb3a on. Passwords and hashes were never the problem.
+
+**Reproduced** on the real stack (PGlite, Prisma + pg adapter, production build, all modules real, owner seeded with a bcrypt-12 hash and an encrypted 2FA secret) through the login form: failed before, reaches `/2fa` after.
+
+**Fix.** `src/modules/accounts/service.ts` wraps the store with Proxies that read `deps.store` on every access and only bump the cache epoch around writes. No copy of the store is made.
+
+**Logging.** A refused login now logs `[auth] login refused: reason=<unknown_email|no_password_set|password_mismatch|account_not_active|staff_email_not_verified>` with only the hash prefix and the password length (never the password, hash or email). The person still sees one generic message.
+
+**Test.** `owner.test.ts`: a service built before the store is configured, an existing owner with 2FA, case-different email, wrong password and unknown email; fails on the old code, passes now.

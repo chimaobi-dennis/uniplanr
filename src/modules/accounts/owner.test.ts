@@ -72,4 +72,28 @@ describe("owner seeding on the real schema", () => {
     expect(session.roles).toEqual(expect.arrayContaining(["owner"]));
     expect(session.twoFactorVerified).toBe(true);
   });
+
+  it("a service built before the real store is configured still logs in an existing owner with 2FA (lazy store, as in createAccountsReal)", async () => {
+    // Production: the accounts service is created while the store is still the in-memory one; configureAccounts() swaps in Prisma later.
+    // Anything that copies the store at creation time (spreading it) keeps the empty in-memory one and every login says "Incorrect email or password".
+    const prisma = createPrismaStore(t.db, { secretBox: createAesSecretBox(Buffer.alloc(32, 8).toString("base64")) });
+    const { createMemoryStore } = await import("./memory-store");
+    let live: unknown = createMemoryStore();
+    const lazy = new Proxy({} as typeof prisma, { get: (_t, k) => (live as Record<PropertyKey, unknown>)[k] });
+    const logs: string[] = [];
+    const warn = console.warn; console.warn = (m: unknown) => { logs.push(String(m)); };
+    const svc = createAccountsService({ store: lazy, ctx: createMemoryContext(), mailer: createFakeMailer(), sms: createFakeSms(), bot: allowAllBotCheck, limiter: createMemoryRateLimiter() });
+    try {
+      const r = await seedOwner(prisma, { email: "owner-lazy@example.test", password: "Lazy-pass-12345!" });
+      const u = (await prisma.users.byId(r.id))!; u.twoFactorSecret = "JBSWY3DPEHPK3PXP"; u.twoFactorEnabledAt = new Date().toISOString(); await prisma.users.save(u);
+      live = prisma; // configureAccounts() ran after the service was created
+      expect((await svc.login({ email: "Owner-Lazy@Example.Test", password: "Lazy-pass-12345!" })).status).toBe("two_factor_required");
+      // Failures are told apart in the server log (never the password, hash or email).
+      await expect(svc.login({ email: "owner-lazy@example.test", password: "wrong-password-1" })).rejects.toMatchObject({ message: "Incorrect email or password" });
+      await expect(svc.login({ email: "nobody@example.test", password: "whatever-pass-1" })).rejects.toMatchObject({ message: "Incorrect email or password" });
+    } finally { console.warn = warn; }
+    expect(logs.some((l) => l.includes("reason=password_mismatch"))).toBe(true);
+    expect(logs.some((l) => l.includes("reason=unknown_email"))).toBe(true);
+    expect(logs.join(" ")).not.toMatch(/Lazy-pass|wrong-password|owner-lazy@|nobody@/);
+  }, 60_000);
 });
