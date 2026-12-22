@@ -28,7 +28,7 @@ export async function requireStudent(next = "/dashboard"): Promise<{ userId: str
     const actor = await (await apis()).accounts.requireUser();
     return { userId: actor.userId, actor };
   } catch (e) {
-    if (e instanceof AppError && e.code === "unauthenticated") redirect(`/login?next=${encodeURIComponent(next)}`);
+    if ((e as { code?: string } | null)?.code === "unauthenticated" || (e instanceof AppError && e.code === "unauthenticated")) redirect(`/login?next=${encodeURIComponent(next)}`);
     throw e;
   }
 }
