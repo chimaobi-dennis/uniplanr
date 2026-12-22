@@ -1,0 +1,305 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`templates > renders "abandonment" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>You started a plan and did not finish. Pick it up whenever you are ready.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Your plan is waiting.",
+    "title": "Pick up where you left off",
+  },
+  "sms": "",
+  "subject": "Continue your application plan",
+  "text": "Hi Ada,
+
+You started a plan and did not finish. Pick it up whenever you are ready.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "advisor_note" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Your advisor wrote: Please upload your transcript</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Please upload your transcript",
+    "title": "Advisor note",
+  },
+  "sms": "",
+  "subject": "A note from your advisor",
+  "text": "Hi Ada,
+
+Your advisor wrote: Please upload your transcript
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "deadline_approaching" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Submit portal form is due on 3 January 2026 at 13:00 (Africa/Lagos) (3 day(s) left). Finish it in time and submit it yourself on the official portal.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Due 3 January 2026 at 13:00 (Africa/Lagos).",
+    "title": "Submit portal form due in 3 day(s)",
+  },
+  "sms": "Uniplanr: Submit portal form is due in 3 day(s) (3 January 2026 at 13:00 (Africa/Lagos)). Reply STOP to opt out.",
+  "subject": "3 day(s) left: Submit portal form",
+  "text": "Hi Ada,
+
+Submit portal form is due on 3 January 2026 at 13:00 (Africa/Lagos) (3 day(s) left). Finish it in time and submit it yourself on the official portal.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "deadline_changed" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>The deadline for Submit portal form changed to 3 January 2026 at 13:00 (Africa/Lagos). We updated your reminders.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "New date: 3 January 2026 at 13:00 (Africa/Lagos).",
+    "title": "Deadline changed: Submit portal form",
+  },
+  "sms": "",
+  "subject": "Deadline changed: Submit portal form",
+  "text": "Hi Ada,
+
+The deadline for Submit portal form changed to 3 January 2026 at 13:00 (Africa/Lagos). We updated your reminders.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "deadline_overdue" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Submit portal form was due on 3 January 2026 at 13:00 (Africa/Lagos) and is 2 day(s) overdue. Check the official portal: some institutions still accept late applications.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Was due 3 January 2026 at 13:00 (Africa/Lagos).",
+    "title": "Submit portal form is overdue",
+  },
+  "sms": "Uniplanr: Submit portal form is 2 day(s) overdue. Check the portal. Reply STOP to opt out.",
+  "subject": "Overdue: Submit portal form",
+  "text": "Hi Ada,
+
+Submit portal form was due on 3 January 2026 at 13:00 (Africa/Lagos) and is 2 day(s) overdue. Check the official portal: some institutions still accept late applications.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "payment_reminder" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Your Uniplanr subscription payment is still pending. This is about your Uniplanr plan only, not university fees.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Complete your Uniplanr plan payment.",
+    "title": "Payment pending",
+  },
+  "sms": "Uniplanr: your plan payment is pending. Reply STOP to opt out.",
+  "subject": "Payment pending for your Uniplanr plan",
+  "text": "Hi Ada,
+
+Your Uniplanr subscription payment is still pending. This is about your Uniplanr plan only, not university fees.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "plan_created" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Your plan for MSc Data Science is ready, with every step and deadline in your time zone.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Open your plan for MSc Data Science.",
+    "title": "Your plan is ready",
+  },
+  "sms": "",
+  "subject": "Your plan is ready",
+  "text": "Hi Ada,
+
+Your plan for MSc Data Science is ready, with every step and deadline in your time zone.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "profile_completion" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>A complete profile gives you more accurate programme matches.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "More detail means better matches.",
+    "title": "Complete your profile",
+  },
+  "sms": "",
+  "subject": "Finish your profile for better matches",
+  "text": "Hi Ada,
+
+A complete profile gives you more accurate programme matches.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "reactivation" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Your plan is still here and your deadlines are still running.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Come back and check your deadlines.",
+    "title": "Your plan is waiting",
+  },
+  "sms": "",
+  "subject": "We saved your plan",
+  "text": "Hi Ada,
+
+Your plan is still here and your deadlines are still running.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "receipt" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Thanks. Receipt R-1 for SEK 300 (Pro plan).</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Receipt R-1: SEK 300",
+    "title": "Payment received",
+  },
+  "sms": "",
+  "subject": "Receipt for your Uniplanr plan",
+  "text": "Hi Ada,
+
+Thanks. Receipt R-1 for SEK 300 (Pro plan).
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "recommendations" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>We found programmes that fit your profile. Take a look.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "See this week's matches.",
+    "title": "New programme picks",
+  },
+  "sms": "",
+  "subject": "Programmes picked for you this week",
+  "text": "Hi Ada,
+
+We found programmes that fit your profile. Take a look.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "requirement_changed" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>A requirement for MSc Data Science changed: IELTS 6.5 now required. Review your plan.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "IELTS 6.5 now required",
+    "title": "Requirement changed",
+  },
+  "sms": "",
+  "subject": "A requirement changed for MSc Data Science",
+  "text": "Hi Ada,
+
+A requirement for MSc Data Science changed: IELTS 6.5 now required. Review your plan.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "step_stalled" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>You have not made progress on Submit portal form for a while. A small next step today keeps you on track.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Pick it up where you left off.",
+    "title": "Submit portal form is waiting",
+  },
+  "sms": "",
+  "subject": "Still working on Submit portal form?",
+  "text": "Hi Ada,
+
+You have not made progress on Submit portal form for a while. A small next step today keeps you on track.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "verify" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Confirm your email address so we can send you deadline reminders.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Confirm your email to receive reminders.",
+    "title": "Verify your email",
+  },
+  "sms": "",
+  "subject": "Please verify your email",
+  "text": "Hi Ada,
+
+Confirm your email address so we can send you deadline reminders.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "visa_appointment" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Your appointment is on 3 January 2026 at 13:00 (Africa/Lagos) at Lagos VAC. Bring your documents and arrive early.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "3 January 2026 at 13:00 (Africa/Lagos) Lagos VAC",
+    "title": "Appointment: Submit portal form",
+  },
+  "sms": "Uniplanr: appointment 3 January 2026 at 13:00 (Africa/Lagos) Lagos VAC. Reply STOP to opt out.",
+  "subject": "Visa appointment: Submit portal form",
+  "text": "Hi Ada,
+
+Your appointment is on 3 January 2026 at 13:00 (Africa/Lagos) at Lagos VAC. Bring your documents and arrive early.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
+
+exports[`templates > renders "welcome" (snapshot) and passes the copy policy 1`] = `
+{
+  "html": "<p>Hi Ada,</p>
+<p>Welcome. Tell us where you want to study and we will build a dated step-by-step plan for you.</p>
+<p>Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.</p>",
+  "inapp": {
+    "body": "Tell us your goals and we will build your plan.",
+    "title": "Welcome to Uniplanr",
+  },
+  "sms": "",
+  "subject": "Welcome to Uniplanr, Ada",
+  "text": "Hi Ada,
+
+Welcome. Tell us where you want to study and we will build a dated step-by-step plan for you.
+
+Uniplanr guides you through each step. You submit your own applications and pay any university fees directly to the university.",
+}
+`;
