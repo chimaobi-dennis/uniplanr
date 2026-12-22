@@ -10,7 +10,7 @@ npm run e2e:strict                # E2E_STRICT=1: known-issue tests run for real
 E2E_BASE_URL=https://staging.example npm run e2e   # against a running deployment (no webServer)
 ```
 The webServer runs with `E2E_AUTH=1 MODULE_ACCOUNTS=real MODULE_ALL=fake` (accounts is the real cookie service with in-memory store; every other module is its fake) and `APP_URL`/`NEXT_PUBLIC_APP_URL` = the base URL. Visitors start with analytics consent declined (storageState in `playwright.config.ts`) so the banner does not cover the page; `consent.e2e.ts` uses an empty state.
-If Playwright reports "Process from config.webServer was not able to start" right after a previous run, wait a few seconds and retry (the previous `next dev` still holds `.next/dev/lock`).
+`next dev` on this Next version may exit once with an upgrade-reminder notice; Playwright then reports "webServer was not able to start". Re-run. Base URL is 127.0.0.1 (not localhost) so IPv6 resolution cannot refuse connections. If Playwright reports "Process from config.webServer was not able to start" right after a previous run, wait a few seconds and retry (the previous `next dev` still holds `.next/dev/lock`).
 
 ## Helpers (`tests/e2e/helpers`)
 - `auth.ts`: `signInAs(context, role, baseURL)` sets cookie `uniplanr-e2e-session=<role>` (WS-B hook); `seedUser`, `readOutbox`, `waitForMail` use `/api/e2e/seed-user` and `/api/e2e/outbox`.
@@ -59,6 +59,13 @@ Status as of the last run. "Fixed" means a peer reported a fix on its own branch
 - Notifications outbox + clock (WS-K).
 - WS-J2 pages: `/admin/catalog` (programme + edition create), `/admin/steps` (step builder), ingestion review.
 - WS-L: `/pricing`, checkout, webhooks. WS-M: documents start/slot consumption (branch claude/documents-ea540f conflicts with chat on merge: `src/modules/chat/api.ts`).
+
+## Fix status reported by owners (not yet verified in a merged run)
+#1 WS-J1 moved admin to /admin/* (claude/admin-core-72acf6). #3 WS-0 `globalSingleton` on ws-0/foundations db91bcf; accounts uses it (43c7233). #4/#5 WS-B 227409f (`peekActor()` for renders). #7 WS-H 220ca3b. #8/#9 WS-C. #14 WS-H 25f1e98 (/programs); `[slug]` Suspense notice is deliberate (keeps unknown slug a 404). Seed hook `POST /api/e2e/seed-profile` exists (WS-B) and is used by `journey-plan.e2e.ts`.
+New: #15 WS-I Prisma-under-fake crash fixed (6c92ca4) and portal anonymous redirect verified in a merged run. #16 fixed (WS-I 14256b8): seeded profile now yields a plan; `journey-plan.e2e.ts` passes (4 tracks, steps, reload). Open #18 WS-I: marking the first admission step done leaves progress at 0/2. WS-J2 URLs: /admin/catalog, /admin/steps, /admin/ingestion on claude/admin-catalogue-7d4526 (no "create track" form yet); those tests are still fixme.
+A merge of all of the above except billing/ai-gateway needs `@ai-sdk/anthropic`, `@openrouter/ai-sdk-provider`, `ai` installed (student/documents import src/modules/ai).
+
+Verified in a merged run: #12 WS-M documents slot meter now agrees with settings (fake delegates to billing). New: #17 WS-M fake documents does not know catalogue edition ids (ed_ds_ht2027), so /documents/start crashes with an unhandled not_found AppError; slot-consumption test (`documents.e2e.ts`) is a known issue until the fake resolves editions via the catalogue.
 
 ## Re-check when integration/m0 moves
 `git merge integration/m0`, run `npm run e2e:strict`, remove `knownIssue(...)` lines that now pass. At the time of writing integration/m0 equals main (no module merged).

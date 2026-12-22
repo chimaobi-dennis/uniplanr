@@ -36,3 +36,22 @@ export async function waitForMail(request: APIRequestContext, to: string, templa
   }
   throw new Error(`no mail to ${to}${template ? ` (${template})` : ""} in outbox`);
 }
+
+/** Synthetic profile close to the accounts fixture: Nigerian bachelor in computer science, GPA 4.2/5, IELTS 7, wants autumn 2027. */
+export const SEED_PROFILE = {
+  personal: { displayName: "E2E Student", nationality: "NG", residenceCountry: "NG", timeZone: "Africa/Lagos" },
+  academic: {
+    highestDegree: { level: "bachelor", field: "computer_science", country: "NG", completionYear: 2025, expected: false },
+    grade: { scale: "gpa_5", value: 4.2 },
+    coursework: [{ subject: "mathematics", credits: 21 }],
+    languageTests: [{ test: "ielts_academic", overall: 7, year: 2026, planned: false }],
+    workExperience: "2-3",
+  },
+  preferences: { desiredDegreeType: "master", interestKeywords: ["data", "machine learning"], desiredFields: ["computer_science"], studyEnvironments: [], targetIntake: "HT_2027" },
+};
+
+/** POST /api/e2e/seed-profile (WS-B): writes a profile for the current session user (cookie on `request`'s context). */
+export async function seedProfile(request: APIRequestContext, profile: object = SEED_PROFILE) {
+  const res = await request.post("/api/e2e/seed-profile", { data: { profile } });
+  if (res.status() !== 201) throw new Error(`seed-profile failed: ${res.status()} ${await res.text()}`);
+}
