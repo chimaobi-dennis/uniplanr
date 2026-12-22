@@ -1,4 +1,12 @@
-import { notImplemented } from "../_shared/select";
 import type { IngestionApi } from "./api";
-// TODO(WS-D): replace with the real implementation.
-export function createIngestionReal(): IngestionApi { return notImplemented("ingestion"); }
+import { createIngestionService, type IngestionService } from "./service";
+
+let current: IngestionService | null = null;
+
+export function setIngestionService(s: IngestionService): void { current = s; }
+export function getIngestionService(): IngestionService {
+  return (current ??= createIngestionService());
+}
+
+/** Real mode: the configured service (Prisma store when the composition root supplied a db), else in-memory. */
+export function createIngestionReal(): IngestionApi { return getIngestionService(); }

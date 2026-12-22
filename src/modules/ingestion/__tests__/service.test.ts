@@ -30,7 +30,7 @@ describe("IngestionService", () => {
     await expect(s.approve(a.id, "u1")).rejects.toMatchObject({ code: "ALREADY_DECIDED" });
     await expect(s.reject(b.id, "u1", " ")).rejects.toBeInstanceOf(IngestionError);
     await s.reject(b.id, "u1", "wrong");
-    expect(s.rejectReason(b.id)).toBe("wrong");
+    expect(await s.rejectReason(b.id)).toBe("wrong");
   });
   it("prepareNextIntake returns diff/match/discontinued items with expected + anomalies", async () => {
     const s = createIngestionService();
