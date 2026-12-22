@@ -7,14 +7,15 @@
  */
 import type { Role } from "@/contracts";
 import { createAuditWriter } from "./audit";
+import { createAiConfigRepo, createProviderConfigRepo, createSecretBox } from "./config-repos";
 import type { ResourceFacts } from "./can";
 import { pickPort, type AccountsPort, type AiAdminPort, type BillingAdminPort, type ChatReadPort, type DocumentsAdvisorPort, type ExternalPorts } from "./ports";
 import { getAdminRuntime } from "./runtime";
 import { createSqlAuditStore, type SqlTx } from "./sql-audit";
 import type { AdminSession } from "./guard";
 
-export interface AdminDeps { db: unknown | null; apis: object; now?: () => Date }
-export interface ConfigureResult { audit: "sql" | "memory"; facts: "sql" | "memory"; session: "accounts" | "dev"; ports: string[]; missing: string[] }
+export interface AdminDeps { db: unknown | null; apis: object; now?: () => Date; /** base64 32-byte key for provider credentials; defaults to CRYPTO_MASTER_KEY. Without it keys cannot be stored. */ secretKey?: string }
+export interface ConfigureResult { audit: "sql" | "memory"; facts: "sql" | "memory"; session: "accounts" | "dev"; ports: string[]; missing: string[]; settings: "sql" | "memory"; credentials: "encrypted" | "unavailable" }
 
 const isSql = (db: unknown): db is SqlTx => !!db && typeof (db as SqlTx).$queryRawUnsafe === "function" && typeof (db as SqlTx).$transaction === "function";
 
@@ -31,16 +32,28 @@ function sqlFacts(db: SqlTx): ResourceFacts {
   };
 }
 
-export function configureAdmin(deps: AdminDeps): ConfigureResult {
+export async function configureAdmin(deps: AdminDeps): Promise<ConfigureResult> {
   const rt = getAdminRuntime();
   const apis = deps.apis as Record<string, unknown>;
-  const out: ConfigureResult = { audit: "memory", facts: "memory", session: "dev", ports: [], missing: [] };
+  const out: ConfigureResult = { audit: "memory", facts: "memory", session: "dev", ports: [], missing: [], settings: "memory", credentials: "unavailable" };
 
   if (isSql(deps.db)) {
     rt.use({ audit: createAuditWriter(createSqlAuditStore(deps.db), () => (deps.now?.() ?? new Date()).toISOString()) });
     // facts are read by guardDeps.facts (same object): replace its methods in place
     Object.assign(rt.facts, sqlFacts(deps.db));
     out.audit = "sql"; out.facts = "sql";
+    const box = createSecretBox(deps.secretKey ?? process.env.CRYPTO_MASTER_KEY);
+    const repos = { ai: createAiConfigRepo(deps.db), providers: createProviderConfigRepo(deps.db, box) };
+    rt.use({ ext: { repos } });
+    out.settings = "sql"; out.credentials = box ? "encrypted" : "unavailable";
+    if (!box) out.missing.push("CRYPTO_MASTER_KEY (provider keys cannot be saved)");
+    // Load persisted provider settings into the service state so validation sees what is really configured.
+    const saved = await repos.providers.list().catch(() => []);
+    for (const p of rt.state.providers) {
+      const r = saved.filter((x) => x.provider === p.key).sort((a, b) => Number(b.enabled) - Number(a.enabled))[0];
+      p.keys = p.keys.map((k) => ({ name: k.name, set: false })); p.enabled = false; p.mode = "test"; p.lastTestAt = undefined; p.lastTestOk = undefined;
+      if (r) { p.enabled = r.enabled; p.mode = r.mode; p.priority = r.priority; p.lastTestAt = r.lastTestAt; p.lastTestOk = r.lastTestOk; p.keys = p.keys.map((k) => { const f = r.keys.find((x) => x.name === k.name); return { name: k.name, set: !!f?.set, last4: f?.last4 }; }); }
+    }
   } else out.missing.push("db (audit log and assignments stay in memory)");
 
   const accounts = apis.accounts as (AccountsPort & { getSession?: () => Promise<AdminSession | null> }) | undefined;

@@ -45,6 +45,7 @@ export function createBillingAdminService(s: AdminState, ext: () => ExternalPort
       if (input.value.length < 8) throw new AppError("validation_failed", "Key looks too short", { details: { field: "value" } });
       // Real: WS-L encrypts and stores (write-only); locally we keep only metadata.
       await ext().billing?.setProviderKeys?.(ctx.actor.userId, p.key, p.mode, { [input.name]: input.value });
+      await ext().repos?.providers.setKey({ provider: p.key, mode: p.mode, name: input.name, value: input.value, actor: ctx.actor.userId });
       k.set = true; k.last4 = input.value.slice(-4); k.updatedAt = ctx.at;
       await ctx.write("billing.provider.key.set", { type: "payment_provider", id: p.key }, { after: { field: input.name, set: true } }, input.reason); // never the value
     },
@@ -53,6 +54,7 @@ export function createBillingAdminService(s: AdminState, ext: () => ExternalPort
       if ((input.enabled ?? p.enabled) && p.keys.some((k) => !k.set)) throw new AppError("conflict", "Set every key before enabling this provider");
       if (input.mode === "live" && !p.webhookVerifiedAt) throw new AppError("conflict", "Verify the webhook before switching to live");
       await ext().billing?.updateProviderSettings?.(ctx.actor.userId, { provider: p.key, mode: input.mode ?? p.mode, enabled: input.enabled ?? p.enabled, priority: input.priority ?? p.priority, countries: p.countries, currencies: p.currencies });
+      await ext().repos?.providers.saveSettings({ provider: p.key, mode: input.mode ?? p.mode, enabled: input.enabled ?? p.enabled, priority: input.priority ?? p.priority, countries: p.countries, currencies: p.currencies, methods: p.methods });
       Object.assign(p, { enabled: input.enabled ?? p.enabled, mode: input.mode ?? p.mode, priority: input.priority ?? p.priority });
       await ctx.write("billing.provider.configure", { type: "payment_provider", id: p.key }, { before, after: { enabled: p.enabled, mode: p.mode, priority: p.priority } }, input.reason);
     },
@@ -60,6 +62,7 @@ export function createBillingAdminService(s: AdminState, ext: () => ExternalPort
       const p = provider(k); p.lastTestAt = ctx.at;
       const real = await ext().billing?.testConnection?.(k);
       p.lastTestOk = real ? !!real.ok : p.keys.every((x) => x.set);
+      await ext().repos?.providers.recordTest(k, p.mode, !!p.lastTestOk);
       await ctx.write("billing.provider.test", { type: "payment_provider", id: k }, { after: { ok: p.lastTestOk } });
       return { ok: p.lastTestOk };
     },

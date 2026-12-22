@@ -2,7 +2,7 @@ import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole, aiConsole } from "@/modules/admin";
 import { TaskKeys } from "@/contracts";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Stat, Submit, Table, Td, statusTone, usd, when, one, type SP } from "../../_ui";
-import { draftRoute, killSwitch, promoteRoute, rollbackRoute, setModelStatus, testModel, testProvider } from "./actions";
+import { addModel, draftRoute, killSwitch, promoteRoute, rollbackRoute, setModelStatus, testModel, testProvider } from "./actions";
 
 const TABS = ["models", "routes", "spend", "health", "providers", "settings"] as const;
 const perM = (micro: number) => `$${(micro / 1e6).toFixed(2)}/M`;
@@ -53,6 +53,16 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
             </tr>
           ))}
         </Table>
+      )}
+      {tab === "models" && can("ai.models.edit") && ai.addModel && (
+        <div className="mt-4 max-w-xl"><ActionForm title="Register a model" action={addModel}>
+          <Select label="Provider" name="providerKey" options={providers.map((p) => p.key)} />
+          <Field label="Provider model id (as the vendor names it)" name="providerModelId" required />
+          <Field label="Display name" name="displayName" required />
+          <Field label="Input price, micro-USD per million tokens" name="inMicro" required />
+          <Field label="Output price, micro-USD per million tokens" name="outMicro" required />
+          <ReasonField />
+        </ActionForm></div>
       )}
       {tab === "routes" && (
         <div className="grid gap-4">

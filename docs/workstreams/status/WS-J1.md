@@ -15,6 +15,13 @@
 - `/admin` hides the public site header/footer with a scoped CSS rule in the admin layout (interim, see Asks).
 - Tests: `sql-audit.test.ts` and `configure.test.ts` run on PGlite + stubs shaped like the peer signatures. Never touched a real database or network.
 
+## Persistence round (settings repos)
+- `config-repos.ts`: SQL repos over schema-v2 tables for AI providers/models/task routes (+ `ai_settings`, spend/health from `ai_usage`) and `payment_provider_config`. Route versions promote/roll back in one transaction. Provider credentials are one JSON blob sealed with AES-256-GCM (`iv|tag|ciphertext`, `key_id` = `master-1`) under `CRYPTO_MASTER_KEY` (or `AdminDeps.secretKey`); write-only, only `set`+`last4` are ever read back; without a key storing credentials is refused.
+- `configureAdmin(deps)` is now async: with `deps.db` it creates the repos, hydrates provider state from the DB, and the console save paths (provider keys/settings/test, AI model register/enable, route draft/promote/rollback, kill switch) write through. If `apis.ai.admin`/`apis.billing.admin` exist they take precedence.
+- Billing (WS-L) reading the same rows must use the same blob layout, or have us call its vault: tell me if it differs.
+- Tests: `config-repos.test.ts` (PGlite, trimmed copies of the tables; restart round trip, no secret in rows/audit).
+- Limits: hydration happens at configure time (multi-instance deployments see other instances' changes after restart); a new model starts `disabled`; no seed data (provider rows are created with `upsertProvider`, no UI for that yet); `testModel` on the DB path only audits (golden runs belong to WS-N).
+
 ## Not done / unverified
 - Peer branches are not merged here: adapters are written against the announced signatures and tested with stubs. Verify against the real builds once the container merges them.
 - Needs DB change (WS-A): `audit_log` gets `actor_ref TEXT, prev_hash TEXT, hash TEXT, kind TEXT NOT NULL DEFAULT 'write', ip TEXT` (`SQL_DDL_EXTRA` in `sql-audit.ts`); keep the append-only trigger.
