@@ -29,6 +29,7 @@
     "@t3-oss/env-nextjs": "^0.13.11",
     "ai": "^7.1.17",
     "dotenv": "^18.0.8",
+    "inngest": "^4.28.1",
     "lucide-react": "^1.70.0",
     "next": "16.4.2",
     "node-html-parser": "^9.0.22",
