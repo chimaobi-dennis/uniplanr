@@ -2346,3 +2346,26 @@ model EtlQuarantine {
   @@index([entity, reason])
   @@map("etl_quarantine")
 }
+
+/// One row per Inngest function run, for the admin jobs monitor.
+model JobRun {
+  id         BigInt    @id @default(autoincrement())
+  name       String
+  status     String /// running | ok | skipped | failed
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+  durationMs Int?      @map("duration_ms")
+  result     Json?
+  error      String?
+
+  @@index([name, startedAt(sort: Desc)])
+  @@map("job_run")
+}
+
+/// Idempotency claims for scheduled work: the first writer of a key wins, across instances and restarts.
+model JobClaim {
+  key       String   @id
+  claimedAt DateTime @default(now()) @map("claimed_at") @db.Timestamptz
+
+  @@map("job_claim")
+}

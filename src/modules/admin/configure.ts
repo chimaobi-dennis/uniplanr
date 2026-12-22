@@ -12,6 +12,10 @@ import type { ResourceFacts } from "./can";
 import { pickPort, type AccountsPort, type AiAdminPort, type BillingAdminPort, type ChatReadPort, type DocumentsAdvisorPort, type ExternalPorts } from "./ports";
 import { getAdminRuntime } from "./runtime";
 import { createSqlBillingOverrides } from "./services/billing-sql";
+import { createSqlCommsOverrides } from "./services/comms-sql";
+import { PrismaRuleRepo, PrismaSettingsRepo, PrismaTemplateRepo, notificationsState } from "@/modules/notifications";
+import { createSqlSystemOverrides } from "./services/system-sql";
+import { configureSystemSettings } from "../_shared/system-settings";
 import { createSqlAdvisorOverrides } from "./services/advisors-sql";
 import { createSqlDashboardOverrides } from "./services/dashboard-sql";
 import { createRealBillingOverrides } from "./services/billing-real";
@@ -51,6 +55,10 @@ export async function configureAdmin(deps: AdminDeps): Promise<ConfigureResult> 
     Object.assign(rt.users, createSqlUserOverrides(deps.db, () => rt.ext));
     Object.assign(rt.billing, createSqlBillingOverrides(deps.db));
     Object.assign(rt.dashboard, createSqlDashboardOverrides(deps.db));
+    Object.assign(rt.system, createSqlSystemOverrides(deps.db));
+    configureSystemSettings(deps.db);
+    Object.assign(rt.comms, createSqlCommsOverrides(deps.db, { templates: new PrismaTemplateRepo(deps.db as never), rules: new PrismaRuleRepo(deps.db as never), settings: new PrismaSettingsRepo(deps.db as never) },
+      () => { try { return notificationsState().providers.email as never; } catch { return undefined; } }));
     Object.assign(rt.advisors, createSqlAdvisorOverrides(deps.db, () => rt.users as never, () => rt.ext));
     const box = createSecretBox(deps.secretKey ?? process.env.CRYPTO_MASTER_KEY);
     const repos = { ai: createAiConfigRepo(deps.db), providers: createProviderConfigRepo(deps.db, box) };

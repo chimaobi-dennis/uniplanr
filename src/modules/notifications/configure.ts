@@ -1,5 +1,6 @@
 import type { Entitlements } from "@/contracts";
 import { globalSingleton } from "../_shared/singleton";
+import { isFeatureEnabled } from "../_shared/system-settings";
 import type { Receipt } from "./adapters";
 import type { NotificationsApi } from "./api";
 import { DEFAULT_ALERTS, DEFAULT_LIMITS, DEFAULT_QUIET_HOURS, defaultRules, type OffsetRuleConfig } from "./config";
@@ -46,7 +47,11 @@ const hour = (hhmm: string | null | undefined, d: number) => (hhmm && /^\d{2}:\d
 function billingPorts(deps: ConfigureDeps, now: () => Date): { entitlements: EntitlementsPort; usage: UsagePort } {
   const b = deps.apis?.billing;
   return {
-    entitlements: { getChannels: async (u) => (b ? (await b.getEntitlements(u)).channels : freeChannels()) },
+    entitlements: { getChannels: async (u) => {
+      const ch = b ? (await b.getEntitlements(u)).channels : freeChannels();
+      // Operators can switch SMS off for everyone from the admin console (feature flag `sms.reminders`).
+      return ch.sms && !(await isFeatureEnabled("sms.reminders", u)) ? { ...ch, sms: false } : ch;
+    } },
     usage: {
       async recordSmsUsage(a) {
         if (!b) return;

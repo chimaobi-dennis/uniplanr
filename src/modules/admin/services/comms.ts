@@ -9,8 +9,9 @@ export const extractVars = (...parts: string[]) => [...new Set(parts.flatMap((p)
 
 export function createCommsService(s: AdminState) {
   return {
-    templates: () => s.templates,
-    template: (key: string) => s.templates.find((t) => t.key === key) ?? null,
+    source: "demo" as "demo" | "real",
+    templates: (): T.EmailTemplate[] | Promise<T.EmailTemplate[]> => s.templates,
+    template: (key: string): T.EmailTemplate | null | Promise<T.EmailTemplate | null> => s.templates.find((t) => t.key === key) ?? null,
     async saveTemplate(ctx: AdminContext, input: { key: string; name: string; subject: string; body: string; channel: T.EmailTemplate["channel"] }) {
       const vars = extractVars(input.subject, input.body);
       if (input.channel === "sms" && input.body.length > 480) throw new AppError("validation_failed", "SMS body over 480 characters (3 segments)", { details: { field: "body" } });
@@ -19,7 +20,7 @@ export function createCommsService(s: AdminState) {
       if (ex) Object.assign(ex, next); else s.templates.push(next);
       await ctx.write("email.template.save", { type: "email_template", id: input.key }, { before, after: next });
     },
-    preview(key: string, vars: Record<string, string>) {
+    preview(key: string, vars: Record<string, string>): { subject: string; body: string } | Promise<{ subject: string; body: string }> {
       const t = s.templates.find((x) => x.key === key); if (!t) throw new AppError("not_found", "Template not found");
       const sample = Object.fromEntries(t.vars.map((v) => [v, vars[v] ?? `<${v}>`]));
       return { subject: renderTemplate(t.subject, sample), body: renderTemplate(t.body, sample) };
@@ -29,25 +30,25 @@ export function createCommsService(s: AdminState) {
       s.queue.unshift({ id: `q${s.queue.length + 1}`, to: input.to, templateKey: input.key, channel: "email", status: "queued", attempts: 0, at: ctx.at });
       await ctx.write("email.test_send", { type: "email_template", id: input.key }, { after: { to: input.to } });
     },
-    rules: () => s.rules,
+    rules: (): T.EmailRule[] | Promise<T.EmailRule[]> => s.rules,
     async setRule(ctx: AdminContext, input: { key: string; enabled?: boolean; cadence?: string }) {
       const r = s.rules.find((x) => x.key === input.key); if (!r) throw new AppError("not_found", "Rule not found");
       const before = { enabled: r.enabled, cadence: r.cadence }; if (input.enabled != null) r.enabled = input.enabled; if (input.cadence) r.cadence = input.cadence;
       await ctx.write("email.rule.update", { type: "email_rule", id: r.key }, { before, after: { enabled: r.enabled, cadence: r.cadence } });
     },
-    queue: (f: { status?: T.QueueItem["status"]; channel?: "email" | "sms" } = {}) => s.queue.filter((q) => (!f.status || q.status === f.status) && (!f.channel || q.channel === f.channel)),
+    queue: (f: { status?: T.QueueItem["status"]; channel?: "email" | "sms" } = {}): T.QueueItem[] | Promise<T.QueueItem[]> => s.queue.filter((q) => (!f.status || q.status === f.status) && (!f.channel || q.channel === f.channel)),
     async retry(ctx: AdminContext, id: string) {
       const q = s.queue.find((x) => x.id === id); if (!q) throw new AppError("not_found", "Item not found");
       if (q.status !== "failed" && q.status !== "bounced") throw new AppError("conflict", "Only failed or bounced items can be retried");
       q.status = "queued"; q.attempts += 1; q.error = undefined;
       await ctx.write("email.queue.retry", { type: "queue_item", id });
     },
-    stats() {
+    stats(): { sent: number; failed: number; failurePct: number; smsCostMicroUsd: number } | Promise<{ sent: number; failed: number; failurePct: number; smsCostMicroUsd: number }> {
       const sent = s.queue.filter((q) => q.status === "sent" || q.status === "delivered").length;
       const failed = s.queue.filter((q) => q.status === "failed" || q.status === "bounced").length;
       return { sent, failed, failurePct: Math.round((failed / Math.max(1, sent + failed)) * 1000) / 10, smsCostMicroUsd: s.queue.reduce((a, q) => a + (q.costMicroUsd ?? 0), 0) };
     },
-    settings: () => s.comms,
+    settings: (): T.CommsSettings | Promise<T.CommsSettings> => s.comms,
     async saveSettings(ctx: AdminContext, patch: Partial<T.CommsSettings>) {
       const before = { ...s.comms }; Object.assign(s.comms, patch);
       await ctx.write("email.settings.save", { type: "settings", id: "comms" }, { before, after: s.comms });
@@ -61,21 +62,22 @@ export function createCommsService(s: AdminState) {
 
 export function createSystemService(s: AdminState) {
   return {
-    flags: () => s.flags,
+    source: "demo" as "demo" | "real",
+    flags: (): T.FeatureFlag[] | Promise<T.FeatureFlag[]> => s.flags,
     async setFlag(ctx: AdminContext, input: { key: string; enabled: boolean; rolloutPct: number }) {
       const f = s.flags.find((x) => x.key === input.key); if (!f) throw new AppError("not_found", "Flag not found");
       if (input.rolloutPct < 0 || input.rolloutPct > 100) throw new AppError("validation_failed", "Rollout is 0-100", { details: { field: "rolloutPct" } });
       const before = { enabled: f.enabled, rolloutPct: f.rolloutPct }; f.enabled = input.enabled; f.rolloutPct = input.rolloutPct; f.updatedAt = ctx.at; f.updatedBy = ctx.actor.userId;
       await ctx.write("system.flag.set", { type: "feature_flag", id: f.key }, { before, after: { enabled: f.enabled, rolloutPct: f.rolloutPct } });
     },
-    site: () => s.site,
+    site: (): T.SiteSettings | Promise<T.SiteSettings> => s.site,
     async saveSite(ctx: AdminContext, patch: Partial<T.SiteSettings>) {
       // No secrets are editable here (LEGACY_PARITY M16).
       const before = { ...s.site }; Object.assign(s.site, patch);
       await ctx.write("system.settings.save", { type: "settings", id: "site" }, { before, after: s.site });
     },
-    jobs: () => s.jobs,
-    async retryJob(ctx: AdminContext, id: string) {
+    jobs: (): T.JobRow[] | Promise<T.JobRow[]> => s.jobs,
+    async retryJob(ctx: AdminContext, id: string, _trigger?: (name: string) => Promise<void>) {
       const j = s.jobs.find((x) => x.id === id); if (!j) throw new AppError("not_found", "Job not found");
       j.status = "queued"; j.retries += 1; j.error = undefined;
       await ctx.write("system.job.retry", { type: "job", id });

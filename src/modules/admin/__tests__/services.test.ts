@@ -234,7 +234,7 @@ describe("billing, providers and AI console", () => {
     const rt = as("adm_1", ["admin"]);
     const ctx = await authorize("email.templates.edit");
     await expect(rt.comms.saveTemplate(ctx, { key: "x", name: "x", subject: "", body: "a".repeat(500), channel: "sms" })).rejects.toBeInstanceOf(AppError);
-    expect(rt.comms.preview("deadline.alert", { programme: "MSc X" }).subject).toContain("MSc X");
+    expect((await rt.comms.preview("deadline.alert", { programme: "MSc X" })).subject).toContain("MSc X");
     await expect(rt.comms.retry(ctx, rt.state.queue.find((q) => q.status === "delivered")!.id)).rejects.toBeInstanceOf(AppError);
   });
 });

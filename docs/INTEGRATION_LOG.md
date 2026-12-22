@@ -184,3 +184,14 @@ Verified in code: access control was already real (`sqlFacts` answers "is this s
 - Pages now await the service and no longer read `rt.state` (student page, bulk page, user content viewer).
 - The billing PGlite harness applies every migration, because the regenerated client selects the new column.
 - Test: `src/server/__tests__/admin-advisors.pglite.test.ts`.
+
+## Flags, site settings, email console and jobs monitor on the real database (round 17)
+
+Verified in code: feature flags, site settings, email templates and rules, the send queue and the jobs list were all in-memory fixtures. Three seeded flags (`chat.streaming`, `scholarships.track`, `sms.reminders`) had no reader anywhere, `maintenanceMode` was read by nothing, the jobs list was four invented rows, and the Inngest run log was per process.
+
+- `_shared/system-settings.ts`: cached reader (10 s) over `setting` (`system.flags`, `system.site`). Only flags some code reads are offered (`FLAG_DEFS`): `sms.reminders` now gates SMS in the notifications entitlements. The other two seeded flags are gone (nothing listens to them; `chat.streaming` has no non-streaming path).
+- Maintenance mode is enforced in `src/proxy.ts`: students get a 503 notice; `/admin`, sign-in, 2FA, reset and `/api` stay reachable so staff can switch it off. Other site fields (retention days, email verification, IP allow list) are stored but not enforced yet, and the form says so.
+- Migration `20261222001100_job_runs`: `job_run` and `job_claim`. Inngest functions record every run (ok, skipped, failed) and claim slots in the database, so claims survive restarts and a second instance. The admin jobs list shows the real last run and failures in 24 h per known job (never-run jobs show `queued`, not ok). Retry sends the Inngest event; without Inngest keys it says jobs are not configured.
+- `services/comms-sql.ts`: templates are the built-in set overlaid with `email_template` rows through the notifications module's own repositories, so the next send renders what was saved. Saves are checked against the copy policy, known variables, and email-only. Rules store cadence offsets in `email_rule` (catch-up windows survive an edit), settings map to the notifications limits, alert ratio and quiet hours. Queue and stats come from `notification_delivery`; retry re-queues failed and bounced items for the next tick. "New template" is hidden (unknown keys are refused). Test send uses the configured Brevo adapter and refuses when none is configured. Provider test reports configuration instead of always saying ok.
+- Pages show a "demo data" badge in fake mode.
+- Tests: `admin-system.pglite.test.ts`, `admin-comms.pglite.test.ts`.
