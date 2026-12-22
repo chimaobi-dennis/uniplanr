@@ -2,6 +2,9 @@ import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { getScholarshipAdmin, listScholarshipLinks, listUniversities } from "../../catalog/_lib/repo";
+import Link from "next/link";
+import { getGuides } from "@/modules/guides";
+import { planGaps, previewScholarshipPlan } from "../../steps/_lib/scholarship-plan";
 import { publishProblems } from "../../catalog/_lib/scholarships";
 import { bulkLink, publishScholarship, saveScholarship } from "../actions";
 import { Badge, Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
@@ -15,6 +18,9 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
   const sc = found?.scholarship;
   const r = e?.requirements;
   const problems = e ? publishProblems(e) : [];
+  const guides = getGuides();
+  const plan = e && sc ? previewScholarshipPlan({ scholarship: sc, edition: e, templates: await guides.listTemplates({ trackKey: "scholarships" }), tracks: await guides.listTracks() }) : null;
+  const gaps = e ? planGaps(e) : [];
   return (
     <main className="mx-auto max-w-4xl p-4">
       <PageHeader title={sc?.name ?? "New scholarship"} sub={e ? `Cycle ${e.cycle}` : "Draft"} actions={e && <Badge tone={e.reviewStatus === "published" ? "good" : "warn"}>{e.reviewStatus}</Badge>} />
@@ -57,6 +63,11 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
       </form>
       {e && (
         <>
+          <Card title="Preview this scholarship's plan">
+            <p className="mb-2 text-xs text-neutral-600">Steps a student gets when they add this scholarship: generated from the requirements above, with Scholarships-track templates on top. <Link className="underline" href={`/admin/steps?view=map&track=scholarships&scope=scholarship&scholarship=${id}`}>Open in the journey map</Link> to override or add steps for this scholarship only.</p>
+            {gaps.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-red-800">{gaps.map((g) => <li key={g.code}>{g.message}</li>)}</ul>}
+            {plan && plan.rows.length > 0 ? <ol className="space-y-1 text-sm">{plan.rows.map((r, n) => <li key={r.step.instanceKey} className="flex items-center gap-2"><span className="w-6 text-neutral-500">{n + 1}</span><span className="flex-1">{r.step.template.title}</span><Badge tone={r.source === "generated" ? "neutral" : "warn"}>{r.tag}</Badge></li>)}</ol> : <p className="text-sm text-neutral-700">No steps yet. Save the requirements first.</p>}
+          </Card>
           <Card title="Publish">
             {problems.length > 0 ? <ul className="mb-2 list-disc pl-5 text-sm text-red-800">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : <p className="mb-2 text-sm text-green-800">Ready for review.</p>}
             <form action={publishScholarship}><input type="hidden" name="id" value={id} /><SubmitButton className={btn} disabled={problems.length > 0}>Approve and publish (manual)</SubmitButton></form>

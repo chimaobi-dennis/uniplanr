@@ -2,6 +2,8 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
 import { getIngestion } from "@/modules/ingestion";
+import { getGuides } from "@/modules/guides";
+import { planFromProposal } from "../../../steps/_lib/scholarship-plan";
 import { P } from "../../../catalog/_lib/permissions";
 import { decideItem } from "../../actions";
 import { Badge, Card, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../../catalog/_components/ui";
@@ -12,6 +14,8 @@ export default async function ReviewItemPage({ params, searchParams }: { params:
   const [, { id }, q, { items }] = await Promise.all([guardPage(P.ingestionRead), params, searchParams, getIngestion().listReviewItems({}, { limit: 200 })]);
   const item = items.find((i) => i.id === id);
   if (!item) notFound();
+  const guides = getGuides();
+  const plan = planFromProposal({ kind: item.kind, subjectType: item.subject.type, subjectLabel: item.subject.label, proposed: item.proposed, evidence: item.evidence, templates: await guides.listTemplates({ trackKey: "scholarships" }), tracks: await guides.listTracks() });
   const show = (v: unknown) => (v === undefined ? "-" : typeof v === "string" ? v : JSON.stringify(v));
   return (
     <main className="mx-auto max-w-6xl p-4">
@@ -24,6 +28,14 @@ export default async function ReviewItemPage({ params, searchParams }: { params:
           <tbody>{item.diffs.map((d) => <tr key={d.path} className="border-t border-neutral-200"><td className="py-1 font-mono">{d.path}</td><td className="py-1">{show(d.before)}</td><td className="py-1">{show(d.after)}</td><td>{d.expected && <Badge tone="good">expected</Badge>}</td></tr>)}</tbody></table>
         {item.diffs.length === 0 && <p className="text-sm text-neutral-600">No field diffs (new record).</p>}
       </Card>
+      {plan && (
+        <Card title="If you approve: the student plan this scholarship produces">
+          {plan.gaps.length > 0 ? <ul className="mb-2 list-disc pl-5 text-sm text-red-800" role="alert">{plan.gaps.map((g) => <li key={g.code}>{g.message}</li>)}</ul> : <p className="mb-2 text-sm text-green-800">No gaps: deadline, documents, apply link and source are all present.</p>}
+          {plan.rows.length === 0 ? <p className="text-sm text-neutral-700">No steps would be generated, so students who add this scholarship get an empty plan.</p> : (
+            <ol className="space-y-1 text-sm">{plan.rows.map((r, n) => <li key={r.step.instanceKey} className="flex items-center gap-2"><span className="w-6 text-neutral-500">{n + 1}</span><span className="flex-1">{r.step.template.title}</span><Badge tone={r.source === "generated" ? "neutral" : "warn"}>{r.tag}</Badge></li>)}</ol>
+          )}
+        </Card>
+      )}
       <div className="grid grid-cols-2 gap-4">
         <Card title="Source (with quotes)">
           {item.evidence.length === 0 && <p className="text-sm text-neutral-600">No source attached: do not approve without one.</p>}

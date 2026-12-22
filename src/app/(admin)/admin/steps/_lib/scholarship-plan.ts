@@ -1,4 +1,4 @@
-import type { Scholarship, ScholarshipEdition, StepTemplate, Track } from "@/contracts";
+import { ScholarshipRequirementsSchema, type Scholarship, type ScholarshipEdition, type SourceRef, type StepTemplate, type Track } from "@/contracts";
 import { resolveTemplates, scholarshipSubplan, type ResolvedStep, type ScholarshipRequirements } from "@/modules/guides";
 
 /** Contract requirements (what ingestion extracts) -> the sub-plan generator's input. Nothing is invented: absent stays absent. */
@@ -51,4 +51,25 @@ export function previewScholarshipPlan(i: { scholarship: Pick<Scholarship, "name
     return { step, source: generatedRow ? "generated" : "template", tag: generatedRow ? "Generated from requirements" : `Template · ${sc.level === "destination" ? `country ${sc.country ?? ""}` : sc.level} · ${sc.mode}` };
   });
   return { rows, gaps: planGaps(i.edition), issues: res.issues };
+}
+
+/**
+ * Review-queue item -> the plan it would produce once approved. Tolerant of the proposal shape (requirements may sit at the top
+ * level, under `requirements`, or under `edition.requirements`). Returns null when the item is not a scholarship record.
+ */
+export function planFromProposal(i: { kind: string; subjectType: string; subjectLabel: string; proposed: unknown; evidence: SourceRef[]; templates: StepTemplate[]; tracks: Track[] }): (PlanPreview & { name: string; parsed: boolean }) | null {
+  const isSch = i.kind === "scholarship_draft" || i.subjectType === "scholarship" || i.subjectType === "scholarship_edition";
+  if (!isSch) return null;
+  const p = (i.proposed ?? {}) as Record<string, unknown>;
+  const ed = (p.edition ?? {}) as Record<string, unknown>;
+  const raw = p.requirements ?? ed.requirements ?? p;
+  const sourcesRaw = (Array.isArray(p.sources) ? p.sources : Array.isArray(ed.sources) ? ed.sources : []) as SourceRef[];
+  const sources = sourcesRaw.length ? sourcesRaw : i.evidence;
+  const parsed = ScholarshipRequirementsSchema.safeParse(raw);
+  const name = typeof p.name === "string" ? p.name : i.subjectLabel;
+  if (!parsed.success) {
+    return { name, parsed: false, rows: [], issues: [], gaps: [{ code: "unknown_mode", message: "The extracted values do not read as scholarship requirements yet: fix the JSON before approving, or the student plan will be empty." }, ...(sources.length ? [] : [{ code: "no_source" as const, message: "No source link: steps cannot cite where the requirement came from." }])] };
+  }
+  const edition = { id: String(ed.id ?? "preview"), requirements: parsed.data, sources };
+  return { ...previewScholarshipPlan({ scholarship: { name }, edition, templates: i.templates, tracks: i.tracks }), name, parsed: true };
 }

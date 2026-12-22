@@ -40,3 +40,14 @@
 - After merging WS-H, call `revalidateCatalog({editionId, programSlug})` (src/app/(catalog)/_lib/revalidate.ts) from the publish paths: `publishEdition` and `bulkStatus` in `src/app/(admin)/admin/catalog/actions.ts`, and the programme/university saves. Not wired yet because that file is not on this branch.
 
 - Moved under /admin/* (route-group collision fix from WS-J1); step builder is dynamic-imported, page data fetched in parallel, loading.tsx per area.
+
+## Steps and Knowledge rework (branch claude/admin-steps-scope-7d4526)
+
+- Steps page is a journey map: Track + Scope picker (Global, Country, University, Programme edition, Scholarship). Each step is tagged Inherited from X (read-only, with Override and Hide here), Added here, Overridden here or Hidden. Override and hide create DRAFT templates at that scope (same key, `overridesTemplateKey`); publishing stays a manager action.
+- "Preview as a student" (country, university, edition): published only, most specific wins, hides removed. Pure logic in `steps/_lib/scope.ts`.
+- Countries overview: countries x tracks with own/shown counts and draft/published/missing; "Missing visa steps for X" warnings; copy steps between countries (drafts, sources cleared); "Draft with AI" per country, or "AI not configured".
+- Visa/residence/permit tracks default to Country and require one (`isCountryScopedTrack`).
+- Scholarship plans: `steps/_lib/scholarship-plan.ts` runs the real `resolveTemplates` over `scholarshipSubplan` plus stored Scholarships-track templates. Shown on the scholarship page, in the map (scope = Scholarship), and on ingestion review items (with gap flags: no deadline, no documents, no apply link, no source).
+- Knowledge: intro ("Facts the chat assistant uses. Not student steps"), country/level/track tags (level stored as `level:<x>` in `appliesTo.audiences`), country/track/level/status filters, related steps both ways (derived from tags, nothing stored).
+- Tests (PGlite and memory): scope resolution, actions, scholarship sub-plan + scoped override in a real guide.
+- Known engine gaps (WS-F): the resolver applies only Global, Country and Scholarship scopes to scholarship steps (University scope never matches there); the student plan keys scholarship steps by the scholarship EDITION id, so a scholarship-scoped template must target the edition id; at equal specificity an override needs a higher version than the generated step to win.

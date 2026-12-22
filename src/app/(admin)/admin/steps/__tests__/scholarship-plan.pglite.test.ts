@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ScholarshipEditionSchema, ScholarshipSchema, StepTemplateSchema } from "@/contracts";
+/* Integration test across catalog + guides on one PGlite database: it needs the Prisma repository and the PGlite harness, which are internals by design. */
+/* eslint-disable no-restricted-imports */
 import { createCatalogPrisma } from "@/modules/catalog/prisma";
 import { startTestDb } from "@/modules/catalog/__tests__/pg";
-import { createGuidesReal, sqlFromPrisma, type GuidesRealApi } from "@/modules/guides";
+import { createGuidesReal, sqlFromPrisma } from "@/modules/guides";
 import { planGaps, previewScholarshipPlan } from "../_lib/scholarship-plan";
 import { mapForScope } from "../_lib/scope";
 
@@ -21,7 +23,7 @@ const edition = ScholarshipEditionSchema.parse({
   },
 });
 
-let api: GuidesRealApi;
+let api: ReturnType<typeof createGuidesReal>;
 let db: Awaited<ReturnType<typeof startTestDb>>;
 const noEvents = { async emitPublished() {}, async emitChanged() {}, async emitScholarshipExpired() {} };
 

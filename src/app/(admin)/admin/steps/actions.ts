@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { AppError, ResolveContextSchema, StepTemplateSchema, StepTypeSchema, TrackKeySchema, TrackSchema, type StepTemplate, type Track } from "@/contracts";
+import { AppError, CountryCodeSchema, ResolveContextSchema, StepTemplateSchema, StepTypeSchema, TrackKeySchema, TrackSchema, type StepTemplate, type Track } from "@/contracts";
 import { adminAction } from "@/modules/admin";
 import { getAi, GatewayError } from "@/modules/ai";
 import { bootstrap } from "@/composition";
@@ -8,6 +8,7 @@ import { getGuides } from "@/modules/guides";
 import { getKnowledge } from "@/modules/knowledge";
 import { P } from "../catalog/_lib/permissions";
 import { newId, runForm } from "../catalog/_lib/run";
+import { isCountryScopedTrack, scopeRefOf, type ScopeLevel } from "./_lib/scope";
 import { asDraftFromAi, findDependencyCycle, legacyStepToTemplate, newBlock, stripLegacy, validateTemplate, type LegacyStep } from "../catalog/_lib/steps";
 
 const reason = z.string().optional();
@@ -50,26 +51,107 @@ const createTrackAct = adminAction(P.stepsEdit, { schema: CreateTrack }, async (
 });
 export async function createTrack(fd: FormData) { await runForm(createTrackAct, fd, "/admin/steps"); }
 
-const CreateStep = z.object({ trackKey: z.string().min(1, "Choose a track"), title: z.string().min(2, "Title required"), stepType: StepTypeSchema.default("information"), summary: z.string().optional(), reason });
+/** Where a form came from, so errors and success land back on the same journey map (never an open redirect). */
+const backOf = (fd: FormData, fallback = "/admin/steps") => { const b = String(fd.get("back") ?? ""); return b.startsWith("/admin/steps") && !b.startsWith("//") ? b.split("&ok=")[0]!.split("&error=")[0]! : fallback; };
+const LEVELS = ["global", "destination", "university", "program_edition", "scholarship"] as const;
+const ScopeInput = { scopeLevel: z.enum(LEVELS).optional(), country: z.string().optional(), targetId: z.string().optional() };
+/** Build a StepScope from form input. Visa/residence tracks default to Country and require one; other levels require their target. */
+function buildScope(trackKey: string, i: { scopeLevel?: ScopeLevel; country?: string; targetId?: string }, mode: "add" | "override" | "hide" = "add") {
+  const level: ScopeLevel = i.scopeLevel && !(i.scopeLevel === "global" && isCountryScopedTrack(trackKey)) ? i.scopeLevel : isCountryScopedTrack(trackKey) ? "destination" : "global";
+  if (level === "global") return { level, mode } as const;
+  if (level === "destination") {
+    const c = CountryCodeSchema.safeParse((i.country ?? "").toUpperCase());
+    if (!c.success) throw new AppError("validation_failed", isCountryScopedTrack(trackKey) ? "Visa and residence steps belong to a destination country: choose one." : "Choose the country this step applies to.");
+    return { level, country: c.data, mode } as const;
+  }
+  if (!i.targetId) throw new AppError("validation_failed", `Choose the ${level === "university" ? "university" : level === "scholarship" ? "scholarship" : "programme edition"} this step applies to.`);
+  return { level, targetId: i.targetId, mode } as const;
+}
+
+const CreateStep = z.object({ trackKey: z.string().min(1, "Choose a track"), title: z.string().min(2, "Title required"), stepType: StepTypeSchema.default("information"), summary: z.string().optional(), ...ScopeInput, reason });
 const createStepAct = adminAction(P.stepsEdit, { schema: CreateStep }, async (ctx, i) => {
   const guides = getGuides();
   const [tracks, siblings] = await Promise.all([guides.listTracks(), guides.listTemplates({ trackKey: i.trackKey })]);
   const track = tracks.find((t) => t.key === i.trackKey);
   if (!track) throw new AppError("not_found", "Track not found");
+  const scope = buildScope(track.key, i);
   const base = slugKey(i.title).replace(/-/g, "_") || "step";
   let key = `${track.key.replace(/-/g, "_")}.${base}`, n = 2;
   while (siblings.some((s) => s.key === key)) key = `${track.key.replace(/-/g, "_")}.${base}_${n++}`;
   const draft = validateTemplate({
     id: newId("step"), key, trackKey: track.key, stepType: i.stepType, title: i.title, summary: i.summary || undefined,
-    blocks: [newBlock("richText", newId("blk"))], scope: { level: "global", mode: "add" },
+    blocks: [newBlock("richText", newId("blk"))], scope,
+    // per-programme / per-scholarship scopes need the matching repeat so the resolver evaluates them there
+    ...(scope.level === "program_edition" || scope.level === "university" ? { repeat: "per_program" } : scope.level === "scholarship" ? { repeat: "per_scholarship" } : {}),
     order: Math.max(0, ...siblings.map((s) => s.order)) + 1, version: 1, status: "draft", dependencies: [], sources: [],
   });
   if (!draft.ok) throw new AppError("validation_failed", draft.problems.join("; "));
   const saved = await guides.saveDraft(draft.template, ctx.actor.userId);
-  await ctx.write("step_template.create", { type: "step_template", id: saved.id }, { after: { key: saved.key, trackKey: saved.trackKey } }, i.reason);
+  await ctx.write("step_template.create", { type: "step_template", id: saved.id }, { after: { key: saved.key, trackKey: saved.trackKey, scope: saved.scope } }, i.reason);
   return saved;
 });
-export async function createStep(fd: FormData) { await runForm(createStepAct, fd, "/admin/steps", (t) => `/admin/steps/${t.id}`); }
+export async function createStep(fd: FormData) { await runForm(createStepAct, fd, backOf(fd), (t) => `/admin/steps/${t.id}`); }
+
+// ───── override / hide a step at the scope being viewed (always a DRAFT; a manager publishes) ─────
+const Derive = z.object({ id: z.string(), mode: z.enum(["override", "hide"]), ...ScopeInput, reason });
+const deriveAct = adminAction(P.stepsEdit, { schema: Derive, resource: (i) => ({ type: "step_template", id: i.id }) }, async (ctx, i) => {
+  const guides = getGuides();
+  const all = await guides.listTemplates();
+  const src = all.find((t) => t.id === i.id);
+  if (!src) throw new AppError("not_found", "Step not found");
+  const scope = buildScope(src.trackKey, { ...i, scopeLevel: i.scopeLevel ?? "global" }, i.mode);
+  if (scope.level === "global") throw new AppError("validation_failed", "Choose a country, university, programme edition or scholarship to override or hide this step for.");
+  const ref = scopeRefOf(scope);
+  const existing = all.find((t) => t.key === src.key && t.scope.level === scope.level && scopeRefOf(t.scope) === ref);
+  if (existing) return { template: existing, created: false };
+  const clone = validateTemplate({ ...src, id: newId("step"), scope: { ...scope, overridesTemplateKey: src.key }, version: 1, status: "draft", effectiveFrom: undefined });
+  if (!clone.ok) throw new AppError("validation_failed", clone.problems.join("; "));
+  const saved = await guides.saveDraft(clone.template, ctx.actor.userId);
+  await ctx.write(i.mode === "hide" ? "step_template.hide_here" : "step_template.override_here", { type: "step_template", id: saved.id }, { after: { key: saved.key, scope: saved.scope, basedOn: src.id } }, i.reason);
+  return { template: saved, created: true };
+});
+export async function overrideStep(fd: FormData) { await runForm(deriveAct, fd, backOf(fd), (d) => (String(fd.get("mode")) === "override" ? `/admin/steps/${d.template.id}` : backOf(fd))); }
+
+// ───── country tools: copy from another country, draft with AI ─────
+const Copy = z.object({ from: z.string(), to: z.string(), trackKey: z.string().optional(), reason });
+const copyAct = adminAction(P.stepsEdit, { schema: Copy }, async (ctx, i) => {
+  const from = CountryCodeSchema.safeParse(i.from.toUpperCase()), to = CountryCodeSchema.safeParse(i.to.toUpperCase());
+  if (!from.success || !to.success) throw new AppError("validation_failed", "Choose a country to copy from and a country to copy to.");
+  if (from.data === to.data) throw new AppError("validation_failed", "Choose two different countries.");
+  const guides = getGuides();
+  const all = await guides.listTemplates(i.trackKey ? { trackKey: i.trackKey } : undefined);
+  const mine = all.filter((t) => t.scope.level === "destination" && t.scope.country === from.data);
+  const existing = new Set(all.filter((t) => t.scope.level === "destination" && t.scope.country === to.data).map((t) => t.key));
+  let copied = 0;
+  for (const t of mine) {
+    if (existing.has(t.key)) continue;
+    const c = validateTemplate({ ...t, id: newId("step"), scope: { ...t.scope, country: to.data }, version: 1, status: "draft", effectiveFrom: undefined, sources: [] });
+    if (!c.ok) continue;
+    await guides.saveDraft(c.template, ctx.actor.userId); copied++;
+  }
+  await ctx.write("step_template.copy_country", { type: "country", id: to.data }, { after: { from: from.data, to: to.data, copied, track: i.trackKey ?? "all" } }, i.reason);
+  return { copied, to: to.data };
+});
+export async function copyCountrySteps(fd: FormData) { await runForm(copyAct, fd, backOf(fd, "/admin/steps?view=countries"), (d) => `/admin/steps?view=countries&copied=${d.copied}&to=${d.to}`); }
+
+const CountryAi = z.object({ country: z.string(), trackKey: z.string(), reason });
+const countryAiAct = adminAction(P.stepsEdit, { schema: CountryAi }, async (ctx, i) => {
+  bootstrap();
+  const c = CountryCodeSchema.safeParse(i.country.toUpperCase());
+  if (!c.success) throw new AppError("validation_failed", "Choose a country.");
+  const name = new Intl.DisplayNames(["en"], { type: "region" }).of(c.data) ?? c.data;
+  const hits = await getKnowledge().searchKnowledge(`${name} ${i.trackKey}`, { limit: 8 }).catch(() => []);
+  const knowledge = hits.map((h) => ({ id: h.entryId, title: h.title, body: h.snippet, sourceUrl: h.sourceUrl }));
+  const run = await aiRun<{ templates: unknown[] }>("steps.generate", { trackKey: i.trackKey, prompt: `Create the ${i.trackKey} steps an international student needs for studying in ${name}. Only what the knowledge entries and official sources support.`, knowledge }, ctx.actor.userId);
+  const drafts: StepTemplate[] = [];
+  for (const t of run.output.templates ?? []) {
+    const p = StepTemplateSchema.safeParse(t);
+    if (p.success) drafts.push(await getGuides().saveDraft({ ...asDraftFromAi(p.data, []), id: newId("step"), trackKey: i.trackKey, scope: { level: "destination", country: c.data, mode: "add" } }, ctx.actor.userId));
+  }
+  await ctx.write("step_template.ai_country", { type: "country", id: c.data }, { after: { drafts: drafts.length, track: i.trackKey, model: run.meta.modelId } });
+  return { drafts: drafts.length, country: c.data };
+});
+export async function draftCountryWithAi(fd: FormData) { await runForm(countryAiAct, fd, backOf(fd, "/admin/steps?view=countries"), (d) => `/admin/steps?view=countries&generated=${d.drafts}&to=${d.country}`); }
 
 const Id = z.object({ id: z.string() });
 const impactAct = adminAction(P.stepsEdit, { schema: Id, resource: (i) => ({ type: "step_template", id: i.id }) }, async (_ctx, i) => getGuides().impact(i.id));
@@ -110,7 +192,7 @@ export async function importLegacy(fd: FormData) { await runForm(legacyAct, fd, 
 async function aiRun<O>(task: "steps.generate" | "steps.improve", input: unknown, userId: string) {
   try { return await getAi().run<O>(task, input, { userId, plan: "premium" }); }
   catch (e) {
-    if (e instanceof GatewayError) throw new AppError(e.code === "BUDGET_EXCEEDED" ? "budget_exhausted" : "ai_disabled", `AI is not available for this task (${e.code}). Configure a provider key and model under AI in the admin console.`);
+    if (e instanceof GatewayError) throw new AppError(e.code === "BUDGET_EXCEEDED" ? "budget_exhausted" : "ai_disabled", `AI not configured (${e.code}). Add a provider key and model under AI in the admin console, then try again.`);
     throw e;
   }
 }
