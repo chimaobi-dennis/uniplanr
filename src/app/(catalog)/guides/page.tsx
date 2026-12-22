@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 async function Posts() {
   await connection();
-  const posts = listPublicPosts();
+  const posts = await listPublicPosts();
   if (posts.length === 0) return <p className="mt-8 text-muted">No guides are published yet. Meanwhile, <Link className="underline" href="/programs">browse programmes</Link>.</p>;
   return (
     <ul className="mt-8 grid gap-5 sm:grid-cols-2">

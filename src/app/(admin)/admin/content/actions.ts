@@ -4,17 +4,18 @@ import { AppError } from "@/contracts";
 import { adminAction } from "@/modules/admin";
 import { P } from "../catalog/_lib/permissions";
 import { runForm } from "../catalog/_lib/run";
+import { getContentStore } from "@/modules/catalog";
 import { getStore, type BlogPost } from "../catalog/_lib/store";
 import { postChecks } from "../catalog/_lib/content";
 
 const reason = z.string().optional();
 const Save = z.object({ id: z.string(), slug: z.string(), title: z.string().min(1), body: z.string(), category: z.string().default("general"), imageUrl: z.string().optional(), publishAt: z.string().optional(), reason });
 const saveAct = adminAction(P.contentEdit, { schema: Save, resource: (i) => ({ type: "post", id: i.id }) }, async (ctx, i) => {
-  const prev = getStore().posts.get(i.id);
+  const prev = await getContentStore().getPost(i.id);
   if (prev?.status === "published") throw new AppError("conflict", "Published posts are edited via a new draft.");
   const post: BlogPost = { id: i.id, slug: i.slug, title: i.title, body: i.body, category: i.category, imageUrl: i.imageUrl || undefined, status: "draft", publishAt: i.publishAt ? new Date(i.publishAt).toISOString() : undefined, checks: [] };
   post.checks = postChecks(post);
-  getStore().posts.set(i.id, post);
+  await getContentStore().savePost(post);
   await ctx.write(prev ? "post.update" : "post.create", { type: "post", id: i.id }, { before: prev, after: post }, i.reason);
   return post;
 });
@@ -22,12 +23,12 @@ export async function savePost(fd: FormData) { await runForm(saveAct, fd, `/admi
 
 const Pub = z.object({ id: z.string(), reason });
 const pubAct = adminAction(P.contentPublish, { schema: Pub, resource: (i) => ({ type: "post", id: i.id }) }, async (ctx, i) => {
-  const p = getStore().posts.get(i.id);
+  const p = await getContentStore().getPost(i.id);
   if (!p) throw new AppError("not_found", "Post not found");
   const checks = postChecks(p);
   if (checks.length) throw new AppError("validation_failed", checks.join("; "));
   const next: BlogPost = { ...p, status: p.publishAt && new Date(p.publishAt) > new Date() ? "scheduled" : "published", checks: [] };
-  getStore().posts.set(i.id, next);
+  await getContentStore().savePost(next);
   await ctx.write("post.publish", { type: "post", id: i.id }, { after: { status: next.status } }, i.reason);
   return next;
 });

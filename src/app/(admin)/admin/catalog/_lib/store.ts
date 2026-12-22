@@ -1,28 +1,25 @@
 import type { KnowledgeEntry } from "@/contracts";
 import { randomUUID } from "node:crypto";
 
-export interface UniFile { id: string; universityId: string; name: string; kind: "logo" | "cover" | "document"; url: string }
+export type { BlogPost, UniFile } from "@/modules/catalog";
+import { resetContentMemory } from "@/modules/catalog";
 export interface DocumentTypeRow { key: string; label: string; wordLimit?: number; pageLimit?: number; aiAssistance: "allowed" | "forbidden" | "unspecified"; template?: string }
-export interface BlogPost { id: string; slug: string; title: string; body: string; category: string; status: "draft" | "scheduled" | "published"; publishAt?: string; imageUrl?: string; checks: string[] }
 
 /**
- * Admin-side state for things that have NO catalogue table yet (university files, knowledge version history, document types,
- * writing templates, blog posts). The catalogue itself (universities, programmes, editions, periods, scholarships) lives in
+ * Admin-side state for things that have NO catalogue table yet (knowledge version history, document types, writing templates).
+ * Blog posts and university files persist via `getContentStore()` in `@/modules/catalog`. The catalogue itself (universities, programmes, editions, periods, scholarships) lives in
  * `@/modules/catalog` (Prisma in real mode). Replace these with WS-A repositories as they land (status Asks).
  */
 export interface CatalogAdminStore {
-  files: UniFile[];
   knowledgeIds: Set<string>;
   knowledgeVersions: Map<string, KnowledgeEntry[]>;
   documentTypes: Map<string, DocumentTypeRow>;
   writingTemplates: Map<string, { key: string; title: string; body: string; documentType: string }>;
-  posts: Map<string, BlogPost>;
   nextId(prefix: string): string;
 }
 
 export function createStore(): CatalogAdminStore {
   const store: CatalogAdminStore = {
-    files: [],
     knowledgeIds: new Set(),
     knowledgeVersions: new Map(),
     documentTypes: new Map([
@@ -30,7 +27,6 @@ export function createStore(): CatalogAdminStore {
       ["cv", { key: "cv", label: "CV", pageLimit: 2, aiAssistance: "allowed" as const }],
     ]),
     writingTemplates: new Map(),
-    posts: new Map(),
     nextId: () => randomUUID(),
   };
   return store;
@@ -41,5 +37,6 @@ export function getStore(): CatalogAdminStore {
   return (g.__j2Store ??= createStore());
 }
 export function resetStore(): CatalogAdminStore {
+  resetContentMemory();
   return (g.__j2Store = createStore());
 }

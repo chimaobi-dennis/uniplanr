@@ -2,7 +2,7 @@ import { guardPage } from "@/modules/admin";
 import { newId } from "../catalog/_lib/run";
 import { P } from "../catalog/_lib/permissions";
 import { listPosts } from "../catalog/_lib/repo";
-import { getStore } from "../catalog/_lib/store";
+import { getContentStore } from "@/modules/catalog";
 import { postChecks } from "../catalog/_lib/content";
 import { publishPost, savePost } from "./actions";
 import Link from "next/link";
@@ -11,8 +11,7 @@ import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, s
 export default async function ContentPage({ searchParams }: { searchParams: SP }) {
   const ctx = await guardPage(P.contentEdit);
   const q = await searchParams;
-  const posts = listPosts();
-  const cur = getStore().posts.get(sp1(q.post) ?? "");
+  const [posts, cur] = await Promise.all([listPosts(), getContentStore().getPost(sp1(q.post) ?? "")]);
   const id = cur?.id ?? `${newId("post")}`;
   const canPublish = ctx.actor.roles.some((r) => ["catalog_manager", "admin", "owner"].includes(r));
   return (

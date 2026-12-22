@@ -4,6 +4,7 @@ import type { CatalogService } from "./api";
 import { fromEventBus } from "./events";
 import { createCatalogFake } from "./fake";
 import { createCatalogMemory, seedState, sharedMemoryState } from "./memory";
+import { createContentPrisma, setContentStore } from "./content-store";
 import { createCatalogPrisma } from "./prisma";
 import { createCatalogReal, setCatalogImpl } from "./real";
 
@@ -12,6 +13,8 @@ export type { CatalogAdminApi, CodeHistoryRow, EditionSubmission, PortalTemplate
 export { createCatalogFake } from "./fake";
 export { createCatalogMemory, seedState } from "./memory";
 export { createCatalogPrisma } from "./prisma";
+export { createContentMemory, createContentPrisma, getContentStore, resetContentMemory, setContentStore } from "./content-store";
+export type { BlogPost, CatalogContentStore, UniFile } from "./content-store";
 export { fixtureAdmissionPeriods, fixtureEditions, fixturePrograms, fixtureUniversities } from "./fixtures";
 
 /** Public reads + admin writes. Fake mode: process-wide in-memory state seeded from fixtures. Real mode: whatever `configureCatalog` installed. */
@@ -32,6 +35,7 @@ export function configureCatalog(deps: ModuleDeps): void {
     ? createCatalogPrisma(deps.db as Parameters<typeof createCatalogPrisma>[0], { events, now: deps.now })
     : createCatalogMemory({ state: sharedMemoryState(), events, now: deps.now });
   setCatalogImpl(impl);
+  setContentStore(deps.db ? createContentPrisma(deps.db as Parameters<typeof createContentPrisma>[0]) : null);
 }
 
 /** Test seam: install any implementation (e.g. Prisma on PGlite) as the real catalogue. */
