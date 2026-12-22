@@ -32,3 +32,15 @@ describe("e2eSeedUser", () => {
     await expect(e2eSeedUser({ email: "bad", roles: ["root"] })).rejects.toThrow();
   });
 });
+
+describe("shared state across bundle copies", () => {
+  it("a second copy of the module (dev bundler duplication) sees the same store and outbox", async () => {
+    const { vi } = await import("vitest");
+    const a = await import("./real");
+    vi.resetModules();
+    const b = await import("./real");
+    expect(b).not.toBe(a);
+    expect(b.realStore()).toBe(a.realStore());
+    expect(b.getMailers()).toBe(a.getMailers());
+  });
+});
