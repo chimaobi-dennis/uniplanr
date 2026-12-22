@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { createContainer, type Container } from "../container";
 import { buildHealth } from "../health";
-import { MAX_WEBHOOK_BYTES, createDedupe, handleBrevoWebhook, handlePaymentWebhook, parseBrevoEvents } from "../webhooks";
+import { twilioSignature } from "@/modules/notifications";
+import { MAX_WEBHOOK_BYTES, createDedupe, handleBrevoWebhook, handlePaymentWebhook, handleTwilioWebhook, parseBrevoEvents } from "../webhooks";
 
 async function container(hooks: { billing?: object; notifications?: object } = {}, modes: "fake" | "real" = "fake"): Promise<Container> {
   const c = await createContainer({ env: { NODE_ENV: "test", MODULE_ALL: "fake" }, skipGuard: true });
@@ -123,5 +124,26 @@ describe("webhook flood guard", () => {
     expect(handleWebhook).toHaveBeenCalledTimes(300);
     const other = await handlePaymentWebhook(c, "stripe", new Request("https://app.test/api/webhooks/stripe", { method: "POST", body: "{}", headers: { "x-forwarded-for": "198.51.100.5" } }), createDedupe());
     expect(other.status).toBe(200); // another source is unaffected
+  });
+});
+
+describe("Twilio webhook", () => {
+  const env = { TWILIO_AUTH_TOKEN: "tok", APP_URL: "https://app.test" };
+  const URL_ = "https://app.test/api/webhooks/twilio";
+  const signed = (params: Record<string, string>, token = "tok") => new Request(URL_, { method: "POST", body: new URLSearchParams(params).toString(), headers: { "content-type": "application/x-www-form-urlencoded", "x-twilio-signature": twilioSignature(URL_, params, token) } });
+  it("is closed until configured, and refuses an unsigned or wrongly signed request before reading anything", async () => {
+    const c = await container();
+    expect((await handleTwilioWebhook(c, signed({ From: "+1", Body: "STOP" }), {})).status).toBe(503);
+    expect((await handleTwilioWebhook(c, new Request(URL_, { method: "POST", body: "From=%2B1&Body=STOP" }), env)).status).toBe(400);
+    expect((await handleTwilioWebhook(c, signed({ From: "+1", Body: "STOP" }, "wrong"), env)).status).toBe(400);
+  });
+  it("a signed STOP reaches the notifications service as an inbound message; a status callback becomes a receipt", async () => {
+    const handleSmsInbound = vi.fn(async () => undefined), applyReceipts = vi.fn(async () => undefined);
+    const c = await container({ notifications: { handleSmsInbound, applyReceipts } });
+    const r1 = await handleTwilioWebhook(c, signed({ From: "+2348012345678", Body: "STOP", MessageSid: "SM9" }), env);
+    expect(r1.status).toBe(200); expect(await r1.text()).toBe("<Response/>");
+    expect(handleSmsInbound).toHaveBeenCalledWith("+2348012345678", "STOP");
+    await handleTwilioWebhook(c, signed({ MessageSid: "SM1", MessageStatus: "delivered" }), env);
+    expect(applyReceipts).toHaveBeenCalledWith([expect.objectContaining({ provider: "twilio", providerMessageId: "SM1", status: "delivered" })]);
   });
 });

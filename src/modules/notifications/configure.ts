@@ -146,4 +146,6 @@ export const getTransactionalMailer = () => notificationsState().providers.maile
 export const getSmsPort = () => notificationsState().providers.sms;
 /** Brevo webhook bridge: the route maps events with brevoEventsToReceipts and calls this. */
 export const applyReceipts = (r: Receipt[]) => notificationsState().applyReceipts(r);
+/** Inbound SMS from a provider webhook (STOP / START / HELP are handled by the service). */
+export const handleSmsInbound = (from: string, text: string) => notificationsState().api.handleSmsInbound(from, text);
 export const notificationsMode = () => notificationsState().mode;

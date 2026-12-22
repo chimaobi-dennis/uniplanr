@@ -3,6 +3,7 @@ import type { Container } from "./container";
 import type { ProviderReceipt } from "./ports";
 import { logger } from "@/lib/log/logger";
 import { POLICIES, rateLimiter, tooManyRequests } from "@/lib/rate-limit";
+import { parseTwilioWebhook, verifyTwilioSignature } from "@/modules/notifications";
 
 export const PAYMENT_PROVIDERS = ["stripe", "paystack", "flutterwave", "remita"] as const;
 export type PaymentProviderName = (typeof PAYMENT_PROVIDERS)[number];
@@ -96,4 +97,28 @@ export async function handleBrevoWebhook(c: Container, req: Request, env: Record
   if (!apply) return c.modes.notifications === "fake" ? json(202, { ok: true, applied: 0, reason: "notifications_fake" }) : json(503, { ok: false, error: "receipts_unavailable" });
   await apply(receipts); // downstream ranks statuses, so replays and out-of-order events are harmless
   return json(200, { ok: true, applied: receipts.length });
+}
+
+/**
+ * Twilio webhook (inbound replies and delivery status), one URL: set it as the messaging service's inbound URL and as the status callback.
+ * The signature covers the exact public URL (`APP_URL` + path) and every form field, so a request that was not signed by Twilio with our
+ * auth token is refused before anything is read from it. Replies are answered with an empty TwiML document.
+ */
+export async function handleTwilioWebhook(c: Container, req: Request, env: Record<string, string | undefined> = process.env): Promise<Response> {
+  const token = env.TWILIO_AUTH_TOKEN, base = env.APP_URL;
+  if (!token || !base) return json(503, { ok: false, error: "twilio_webhook_not_configured" });
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const rl = await rateLimiter().consume(`webhook:twilio:${ip}`, POLICIES.webhook.limit, POLICIES.webhook.windowMs);
+  if (!rl.allowed) return tooManyRequests(rl);
+  const raw = await readRaw(req);
+  if (raw === null) return json(413, { ok: false, error: "payload_too_large" });
+  const params = Object.fromEntries(new URLSearchParams(raw).entries());
+  if (!verifyTwilioSignature(`${base.replace(/\/$/, "")}/api/webhooks/twilio`, params, req.headers.get("x-twilio-signature"), token)) return json(400, { ok: false, error: "bad_signature" });
+  const parsed = parseTwilioWebhook(params, new Date());
+  if (parsed.inbound) {
+    const inbound = c.hooks.notifications.handleSmsInbound;
+    if (inbound) await inbound(parsed.inbound.from, parsed.inbound.body);
+  }
+  if (parsed.receipt) await c.hooks.notifications.applyReceipts?.([parsed.receipt]);
+  return new Response("<Response/>", { status: 200, headers: { "content-type": "text/xml; charset=utf-8", "cache-control": "no-store" } });
 }

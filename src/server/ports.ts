@@ -61,6 +61,8 @@ export interface ModuleHooks {
   handleWebhook?: (provider: string, req: { headers: Record<string, string | undefined>; rawBody: string }) => Promise<{ handled: boolean; action?: string; reason?: string }>;
   /** notifications: provider delivery receipts (Brevo events). */
   applyReceipts?: (receipts: ProviderReceipt[]) => Promise<void>;
+  /** notifications: inbound SMS (STOP / START / HELP) from a provider webhook. */
+  handleSmsInbound?: (from: string, text: string) => Promise<void>;
 }
 export interface ProviderReceipt {
   provider: string; providerMessageId: string; status: "delivered" | "opened" | "clicked" | "bounced" | "failed"; at: Date; error?: string;

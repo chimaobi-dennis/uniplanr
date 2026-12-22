@@ -78,6 +78,8 @@ Names only: values live in `.env.local` (git-ignored) and the Vercel project set
 | Variable | Needed by | Production | Notes |
 |---|---|---|---|
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | app | recommended | Error reporting is off unless the DSN is set; events are scrubbed of personal data. The auth token is only for source-map upload, which is not wired. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` (or `TWILIO_FROM`) | app | optional | Real SMS everywhere except Nigeria when Termii is set. Point the messaging service's inbound URL and status callback at `APP_URL/api/webhooks/twilio`; STOP replies arrive there. |
+| `TERMII_API_KEY`, `TERMII_SENDER_ID`, `TERMII_CHANNEL` | app | optional | Real SMS for Nigeria (`generic` or `dnd`). Termii does not deliver replies, so opt-out there is in-app only. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | app | optional | Shared rate-limit store. Without both, limits use the database table `rate_limit_bucket`. |
 | `LOG_LEVEL` | app | optional | `debug`, `info` (default), `warn`, `error`. |
 | `NEXT_PUBLIC_POSTHOG_KEY` | analytics | optional | |
