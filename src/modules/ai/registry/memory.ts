@@ -18,6 +18,16 @@ export class InMemoryAiRegistry implements AiRegistryRepository {
   async getProvider(id: string) { const p = this.providers.get(id); return p ? clone(p) : null; }
   async upsertProvider(p: ProviderRecord) { this.providers.set(p.id, clone(p)); }
 
+  private creds = new Map<string, { ciphertext: string; keyId: string }>();
+  readonly providerTests = new Map<string, { ok: boolean; at: string }>();
+  async setProviderCredential(id: string, c: { ciphertext: string; keyId: string } | null) { if (c) this.creds.set(id, { ...c }); else this.creds.delete(id); }
+  async getProviderCredential(id: string) { const c = this.creds.get(id); return c ? { ...c } : null; }
+  async recordProviderTest(id: string, ok: boolean, at: string) { this.providerTests.set(id, { ok, at }); }
+  async purgeExpiredDebugSamples(now: string) {
+    // In-memory samples carry no expiry column; keep the newest 200 as the retention bound.
+    const n = Math.max(0, this.samples.length - 200); this.samples.splice(0, n); void now; return n;
+  }
+
   async listModels() { return [...this.models.values()].map(clone); }
   async getModel(id: string) { const m = this.models.get(id); return m ? clone(m) : null; }
   async upsertModel(m: ModelRecord) { this.models.set(m.id, clone(m)); }
@@ -49,6 +59,7 @@ export class InMemoryAiRegistry implements AiRegistryRepository {
     if (!target) throw new Error(`route ${taskKey} v${version} not found`);
     for (const r of this.routes) if (r.taskKey === taskKey && r.status === "active") r.status = "superseded";
     target.status = "active";
+    target.activatedAt = new Date().toISOString();
   }
 
   async appendUsage(u: UsageRecord) { this.usage.push(clone(u)); }

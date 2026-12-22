@@ -1,15 +1,34 @@
 /**
  * Public API of the AI gateway (WS-N). Other modules import ONLY from here.
  *
- *   ai.registerHandler("notify.personalize", { promptVersion: "v1", inputSchema, outputSchema, build })   // once, at module load
- *   const { output, usage, model } = await ai.run("notify.personalize", input, { userId, plan })
- *   for await (const ev of ai.stream("chat.light", input, ctx)) ...
+ *   ai.registerHandler("notify.personalize", { promptVersion, inputSchema, outputSchema, build })   // once, at module load
+ *   const { output, usage, model } = await ai.run("notify.personalize", input, { userId, plan })      // native result
+ *   getAi().run(task, input, { userId, plan })                                                         // contract AiApi ({output, meta})
  */
+import { selectModule } from "../_shared/select";
+import { createAiFake } from "./fake";
+import { createAiReal } from "./real";
 import { createEnvAdapterResolver } from "./adapters/ai-sdk";
-import { createGateway, type Gateway, type GatewayDeps } from "./gateway";
+import { createAdapterResolver } from "./credentials";
+import { createAiAdmin } from "./admin";
+import { jsonlGoldenSource, type GoldenSource } from "./admin";
+import { keyringFromEnv } from "@/lib/crypto";
+import type { GatewayDeps, BudgetPort } from "./gateway";
 import { InMemoryAiRegistry } from "./registry/memory";
+import { SqlAiRegistry } from "./registry/sql";
+import { sqlFromPrisma } from "./registry/sql-port";
+import type { AiRegistryRepository } from "./registry/repository";
 import { seedRegistry } from "./seed";
+import { getGateway, installGateway, registerHandler, whenReady } from "./state";
+import type { UsageRecord } from "./types";
 
+export type { AiApi, AiRunResult, AiStreamEvent } from "./api";
+export { createAiFake } from "./fake";
+export { fixtureTasks } from "./fixtures";
+export { createAiReal } from "./real";
+/** Resolve the contract API (MODULE_AI=fake|real). */
+export const getAi = selectModule("ai", { fake: () => createAiFake(), real: () => createAiReal() });
+export { getGateway };
 export { createGateway, costMicroUsd } from "./gateway";
 export type { Gateway, GatewayDeps, TaskHandler, BudgetPort, StreamEvent, RunOptions } from "./gateway";
 export { createAiAdmin, jsonlGoldenSource, openRouterModelsSchema } from "./admin";
@@ -23,38 +42,75 @@ export type { AiRegistryRepository, UsageFilter } from "./registry/repository";
 export { validateRouteConfig } from "./registry/validate";
 export { FakeProvider } from "./adapters/fake";
 export { createEnvAdapterResolver } from "./adapters/ai-sdk";
+export { createAdapterResolver, sealProviderKey } from "./credentials";
+export { SqlAiRegistry, idFor } from "./registry/sql";
+export { sqlFromPrisma, sqlFromPglite } from "./registry/sql-port";
+export type { SqlPort } from "./registry/sql-port";
 export type { ProviderAdapter } from "./adapters/types";
 export { redact } from "./privacy";
 export { seedRegistry, SEED_MODELS, SEED_PROVIDERS } from "./seed";
 export * from "./types";
 
-let current: Gateway | null = null;
-let ready: Promise<void> = Promise.resolve();
-const registered: Array<Parameters<Gateway["registerHandler"]>> = [];
 
-/** Wire the production gateway (Prisma repo, env resolver, billing budget port). Call once at app start. */
-export function configureAi(deps: GatewayDeps): Gateway {
-  current = createGateway(deps);
-  for (const r of registered) current.registerHandler(...r); // handlers registered earlier survive reconfiguration
-  ready = Promise.resolve();
-  return current;
+/** Wire a custom gateway (tests, scripts). The composition root uses configureAi(deps). */
+export function configureGateway(deps: GatewayDeps) { return installGateway(deps); }
+
+/** Billing's BudgetPort has Date timestamps and non-null ids; map the gateway's UsageRecord onto it. */
+function budgetFromBilling(port: { checkBudget(q: { userId: string | null; plan: never; taskKey: string; estimatedCostMicroUsd: number }): Promise<{ allowed: boolean; reason?: string }>; recordUsage(u: never): Promise<void> }): BudgetPort {
+  return {
+    checkBudget: (q) => port.checkBudget(q as never),
+    recordUsage: (u: UsageRecord) => port.recordUsage({
+      id: u.id, at: new Date(u.at), taskKey: u.taskKey, modelId: u.modelId ?? "", providerId: u.providerId ?? "", userId: u.userId, plan: u.plan ?? "free",
+      inputTokens: u.inputTokens, outputTokens: u.outputTokens, costMicroUsd: u.costMicroUsd, latencyMs: u.latencyMs, success: u.success,
+      fallbackUsed: u.fallbackUsed, attempts: u.attempts, errorClass: u.errorClass ?? undefined, conversationId: undefined,
+    } as never),
+  };
 }
 
-/** The process-wide gateway. Defaults to an in-memory seeded registry with env-resolved providers (no keys => no models). */
-export function getAi(): Gateway {
-  if (!current) {
-    const repo = new InMemoryAiRegistry();
-    ready = seedRegistry(repo);
-    current = createGateway({ repo, resolveAdapter: createEnvAdapterResolver() });
-    for (const r of registered) current.registerHandler(...r);
+/** Subset of the composition root's ModuleDeps this module needs (structural: no import of src/server). */
+interface AiModuleDeps { db: unknown | null; apis: Record<string, unknown>; now: () => Date; logger?: GatewayDeps["logger"] }
+
+/**
+ * Called by the composition root (src/server/container.ts). With a database: Prisma-backed registry (seeded when empty);
+ * without: process-wide in-memory registry. Keys come from the env vars named by provider records (ANTHROPIC_API_KEY,
+ * OPENROUTER_API_KEY) or the encrypted key an admin pasted in the console; never logged.
+ */
+export async function configureAi(deps: AiModuleDeps): Promise<void> {
+  let repo: AiRegistryRepository;
+  if (deps.db) repo = new SqlAiRegistry(sqlFromPrisma(deps.db as Parameters<typeof sqlFromPrisma>[0]));
+  else repo = globalRepo();
+  const resolver = createAdapterResolver({ repo, keyring: () => { try { return keyringFromEnv(); } catch { return null; } } });
+  const billing = deps.apis.billing as { checkBudget?: unknown } | undefined;
+  let budget: BudgetPort | undefined;
+  if (billing && typeof billing.checkBudget === "function") {
+    const { createBudgetPort } = await import("../billing");
+    budget = budgetFromBilling(createBudgetPort(billing as never) as never);
   }
-  return current;
+  const ready = ensureSeeded(repo);
+  installGateway({ repo, resolveAdapter: resolver, budget, now: () => deps.now().getTime(), logger: deps.logger }, ready);
+  await ready;
+  adminHolder.resolver = resolver;
+}
+const adminHolder: { resolver?: ReturnType<typeof createAdapterResolver> } = {};
+
+import { globalSingleton } from "../_shared/singleton";
+const globalRepo = () => globalSingleton("ai.repo", () => new InMemoryAiRegistry());
+async function ensureSeeded(repo: AiRegistryRepository) {
+  if ((await repo.listProviders()).length === 0) await seedRegistry(repo); // first boot only: admins own the data afterwards
 }
 
-/** Facade so callers write `ai.run(...)` per the agreed signature. */
+/** Admin console services bound to the live gateway (WS-J1 calls these after its RBAC check). */
+export function getAiAdmin(golden: GoldenSource = jsonlGoldenSource("evals/ai/dataset.jsonl")) {
+  return createAiAdmin({
+    gateway: getGateway(), golden, resolveAdapter: adminHolder.resolver ?? createEnvAdapterResolver(),
+    keyring: () => { try { return keyringFromEnv(); } catch { return null; } },
+  });
+}
+
+/** Native facade: registerHandler once at module load, then ai.run / ai.stream. */
 export const ai = {
-  run: async <O = unknown>(...a: Parameters<Gateway["run"]>) => { const g = getAi(); await ready; return g.run<O>(...a); },
-  stream: async function* (...a: Parameters<Gateway["stream"]>) { const g = getAi(); await ready; yield* g.stream(...a); },
-  registerHandler: (...a: Parameters<Gateway["registerHandler"]>) => { registered.push(a); getAi().registerHandler(...a); },
-  listTasks: () => getAi().listTasks(),
+  run: async <O = unknown>(...a: Parameters<ReturnType<typeof getGateway>["run"]>) => { const g = getGateway(); await whenReady(); return g.run<O>(...a); },
+  stream: async function* (...a: Parameters<ReturnType<typeof getGateway>["stream"]>) { const g = getGateway(); await whenReady(); yield* g.stream(...a); },
+  registerHandler: registerHandler as <I, O>(taskKey: string, h: import("./gateway").TaskHandler<I, O>) => void,
+  listTasks: () => getGateway().listTasks(),
 };

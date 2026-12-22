@@ -34,6 +34,10 @@ export interface AiRegistryRepository {
   listProviders(): Promise<ProviderRecord[]>;
   getProvider(id: string): Promise<ProviderRecord | null>;
   upsertProvider(p: ProviderRecord): Promise<void>;
+  /** Write-only encrypted key (envelope JSON). Never returned by listProviders/getProvider. */
+  setProviderCredential(id: string, c: { ciphertext: string; keyId: string } | null): Promise<void>;
+  getProviderCredential(id: string): Promise<{ ciphertext: string; keyId: string } | null>;
+  recordProviderTest(id: string, ok: boolean, at: string): Promise<void>;
 
   listModels(): Promise<ModelRecord[]>;
   getModel(id: string): Promise<ModelRecord | null>;
@@ -60,6 +64,8 @@ export interface AiRegistryRepository {
 
   appendDebugSample(s: DebugSample): Promise<void>;
   listDebugSamples(): Promise<DebugSample[]>;
+  /** Delete samples past their expiry (retention). Returns how many were removed. */
+  purgeExpiredDebugSamples(now: string): Promise<number>;
   /** Audit trail for admin writes (WS-J may route this to the real audit log). */
   appendAudit(e: { at: string; actor: string; action: string; target: string; before?: unknown; after?: unknown }): Promise<void>;
   listAudit(): Promise<Array<{ at: string; actor: string; action: string; target: string; before?: unknown; after?: unknown }>>;

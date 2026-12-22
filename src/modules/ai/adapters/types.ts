@@ -35,8 +35,8 @@ export interface ProviderAdapter {
   generate(req: GenerateRequest): Promise<GenerateResult>;
   stream(req: GenerateRequest): AsyncIterable<StreamPart>;
   /** Cheap liveness probe for the health page; may be omitted. */
-  ping?(providerModelId: string, signal?: AbortSignal): Promise<void>;
+  ping?(providerModelId: string, retention: ProviderRecord["retention"]): Promise<void>;
 }
 
 /** Resolves a provider record to an adapter. The key is read from env by name here, nowhere else. */
-export type AdapterResolver = (provider: ProviderRecord) => ProviderAdapter | null;
+export type AdapterResolver = (provider: ProviderRecord) => ProviderAdapter | null | Promise<ProviderAdapter | null>;

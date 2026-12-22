@@ -29,6 +29,10 @@ class AiSdkAdapter implements ProviderAdapter {
     return { text: r.text, inputTokens: r.usage.inputTokens ?? 0, outputTokens: r.usage.outputTokens ?? 0 };
   }
 
+  async ping(providerModelId: string, retention: ProviderRecord["retention"]): Promise<void> {
+    await this.generate({ providerModelId, messages: [{ role: "user", content: "ping" }], maxOutputTokens: 8, timeoutMs: 15_000, retention });
+  }
+
   async *stream(req: GenerateRequest): AsyncIterable<StreamPart> {
     let streamError: unknown;
     const r = streamText({ ...this.opts(req), onError: ({ error }) => { streamError = error; } });
