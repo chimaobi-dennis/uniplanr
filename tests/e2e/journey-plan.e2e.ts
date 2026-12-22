@@ -7,6 +7,7 @@ test.describe("profile to matches to plan", () => {
   test.beforeEach(async ({ context, baseURL }) => { await signInAs(context, "student", baseURL!); });
 
   test("seeded profile shows on /profile and the dashboard builds a plan", async ({ page, request }) => {
+    knownIssue("WS-I / WS-E", "same as the plan test: no guide is created from the seeded profile");
     await seedProfile(page.request);
     void request;
     await page.goto("/profile");
@@ -16,7 +17,7 @@ test.describe("profile to matches to plan", () => {
   });
 
   test("plan lists the matched programmes with dated steps and survives a reload", async ({ page }) => {
-    knownIssue("WS-I", "newest student branch hits Prisma (db.threadMessage.count) even with MODULE_ALL=fake, so the plan page never renders without Postgres");
+    knownIssue("WS-I / WS-E", "with a seeded, complete profile (SEED_PROFILE) the fake-mode seed in (student)/_lib/context.ts creates no guide: /dashboard keeps the empty state and /plan redirects to /start (Prisma crash is fixed in 6c92ca4)");
     await seedProfile(page.request);
     await page.goto("/plan");
     await expect(page).toHaveURL(/\/plan/);

@@ -62,7 +62,7 @@ Status as of the last run. "Fixed" means a peer reported a fix on its own branch
 
 ## Fix status reported by owners (not yet verified in a merged run)
 #1 WS-J1 moved admin to /admin/* (claude/admin-core-72acf6). #3 WS-0 `globalSingleton` on ws-0/foundations db91bcf; accounts uses it (43c7233). #4/#5 WS-B 227409f (`peekActor()` for renders). #7 WS-H 220ca3b. #8/#9 WS-C. #14 WS-H 25f1e98 (/programs); `[slug]` Suspense notice is deliberate (keeps unknown slug a 404). Seed hook `POST /api/e2e/seed-profile` exists (WS-B) and is used by `journey-plan.e2e.ts`.
-New: #15 WS-I newest student branch queries Prisma under MODULE_ALL=fake (plan pages hang), so the plan journey is a known issue. WS-J2 URLs: /admin/catalog, /admin/steps, /admin/ingestion on claude/admin-catalogue-7d4526 (no "create track" form yet); those tests are still fixme.
+New: #15 WS-I Prisma-under-fake crash fixed (6c92ca4) and portal anonymous redirect verified in a merged run. Still open: #16 WS-I/WS-E a seeded complete profile yields no guide in fake mode (dashboard stays empty, /plan redirects to /start), so the plan journey stays a known issue. WS-J2 URLs: /admin/catalog, /admin/steps, /admin/ingestion on claude/admin-catalogue-7d4526 (no "create track" form yet); those tests are still fixme.
 A merge of all of the above except billing/ai-gateway needs `@ai-sdk/anthropic`, `@openrouter/ai-sdk-provider`, `ai` installed (student/documents import src/modules/ai).
 
 ## Re-check when integration/m0 moves
