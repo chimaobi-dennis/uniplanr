@@ -1,3 +1,5 @@
+import { globalSingleton } from "./singleton";
+
 /**
  * Module implementation selection: MODULE_<NAME>=fake|real.
  * `MODULE_ALL=fake|real` sets every module that has no explicit MODULE_<NAME> (used by `npm run check` so the production build can prerender against fakes).
@@ -13,11 +15,10 @@ export function moduleMode(name: string): ModuleMode {
 }
 
 export function selectModule<T>(name: string, impl: { fake: () => T; real: () => T }): () => T {
-  let cached: { mode: ModuleMode; value: T } | undefined;
   return () => {
     const mode = moduleMode(name);
-    if (!cached || cached.mode !== mode) cached = { mode, value: mode === "fake" ? impl.fake() : impl.real() };
-    return cached.value;
+    // Cached on globalThis so every route/action/page in a Next dev server shares one instance (and its in-memory state).
+    return globalSingleton(`module.${name}.${mode}`, () => (mode === "fake" ? impl.fake() : impl.real()));
   };
 }
 
