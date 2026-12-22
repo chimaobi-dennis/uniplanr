@@ -12,6 +12,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 export default async function IngestionPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
   const [, q, pending, views, periods, runs] = await Promise.all([guardPage(P.ingestionRead), searchParams, getIngestion().listReviewItems({ status: "pending" }, { limit: 200 }), listEditionViews(), listPeriods(), getIngestion().listJobs()]);
+  const run = sp1(q.run) ? runs.jobs.find((j) => j.id === sp1(q.run)) : undefined;
   const recent = [...runs.jobs].sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "")).slice(0, 20);
   const eds = views.map((v) => v.edition);
   const broken = eds.filter((e) => e.portal.linkHealth === "broken").length;
@@ -20,6 +21,13 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
     <main className="mx-auto max-w-5xl p-4">
       <PageHeader title="Ingestion" sub="Sources, runs, failures, costs and link health." actions={<Link className={btnPrimary} href="/admin/ingestion/review">Review queue ({pending.items.length})</Link>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
+      {run && (
+        <Card title={`Run result: ${run.kind.replace("_", " ")}`}>
+          <p className="mb-2 text-sm">{run.status === "queued" ? "Queued: waiting for a background worker." : `${run.counts?.extracted ?? 0} of ${run.counts?.fetched ?? 0} understood, ${run.counts?.queued ?? 0} queued for review, ${run.counts?.failed ?? 0} skipped.`}</p>
+          {run.notes && run.notes.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-neutral-700">{run.notes.map((n, k) => <li key={k}>{n}</li>)}</ul>}
+          <Link className="underline" href={`/admin/ingestion/review?job=${run.id}`}>Review the items from this run</Link>
+        </Card>
+      )}
       <div className="mb-4 grid grid-cols-4 gap-3">
         {[["Pending review", pending.items.length], ["With anomalies", pending.items.filter((i) => i.anomalies.length).length], ["Broken portal links", broken], ["Source changed", byKind.source_changed ?? 0]].map(([l, n]) => (
           <div key={l as string} className="rounded border border-neutral-200 p-3"><div className="text-2xl font-semibold">{n}</div><div className="text-xs text-neutral-600">{l}</div></div>

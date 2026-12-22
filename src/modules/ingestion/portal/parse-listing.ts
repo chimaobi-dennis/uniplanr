@@ -43,7 +43,13 @@ export interface ListingParseResult {
   totalCards: number;
 }
 
-export function parseListing(input: string): ListingParseResult {
+export interface ParseListingOptions {
+  /** Portal listings always carry an application code. University pages and manual pastes may not have one yet (codes are assigned per round). */
+  requireCode?: boolean;
+}
+
+export function parseListing(input: string, opts: ParseListingOptions = {}): ListingParseResult {
+  const requireCode = opts.requireCode ?? true;
   const root = parse(extractHtml(input));
   const cards = root.querySelectorAll("div.searchresultcard");
   const programs: RawProgram[] = [];
@@ -56,7 +62,7 @@ export function parseListing(input: string): ListingParseResult {
     const credits = /(\d+(?:[.,]\d+)?)\s*Credits/i.exec(header)?.[1];
     const uni = /Credits,\s*(.+?),\s*Location:/i.exec(header)?.[1] ?? "";
     const code = labelled(card, "Application code:");
-    if (!name || !code) {
+    if (!name || (requireCode && !code)) {
       skipped.push({ index, reason: !name ? "missing name" : "missing application code" });
       return;
     }

@@ -33,7 +33,7 @@ const startAct = adminAction(P.ingestionRun, { schema: Start }, async (ctx, i) =
   await ctx.write("ingestion.start", { type: "ingestion_job", id: job.id }, { after: { kind: i.kind, cap, status: job.status } }, i.reason);
   return job;
 });
-export async function startIngestion(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(startAct, fd, "/admin/ingestion"); }
+export async function startIngestion(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(startAct, fd, "/admin/ingestion", (job) => `/admin/ingestion?run=${job.id}`); }
 
 const Decide = z.object({ itemId: z.string(), decision: z.enum(["approve", "reject", "edit"]), proposed: z.string().optional(), why: z.string().optional(), reason });
 const decideAct = adminAction(P.catalogPublish, { schema: Decide, resource: (i) => ({ type: "review_item", id: i.itemId }) }, async (ctx, i) => {

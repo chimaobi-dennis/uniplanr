@@ -89,6 +89,8 @@ export const IngestionJobSchema = z.object({
   counts: z.object({ fetched: z.number().int(), extracted: z.number().int(), matched: z.number().int(), queued: z.number().int(), failed: z.number().int() }).partial().default({}),
   estimatedCostMicroUsd: z.number().int().optional(),
   costCapMicroUsd: z.number().int().optional(),
+  /** Plain-language results of the run (cards parsed and skipped, with reasons), shown on the run page. */
+  notes: z.array(z.string()).optional(),
   startedAt: InstantSchema.optional(),
   finishedAt: InstantSchema.optional(),
 });

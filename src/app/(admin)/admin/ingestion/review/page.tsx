@@ -13,7 +13,8 @@ export default async function ReviewQueue({ searchParams }: { searchParams: SP }
   await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.ingestionRead), searchParams]);
   const kind = sp1(q.kind) as never;
-  const { items } = await getIngestion().listReviewItems({ status: "pending", ...(kind ? { kind } : {}) }, { limit: 200 });
+  const jobId = sp1(q.job);
+  const { items } = await getIngestion().listReviewItems({ status: "pending", ...(kind ? { kind } : {}), ...(jobId ? { jobId } : {}) }, { limit: 200 });
   return (
     <main className="mx-auto max-w-6xl p-4">
       <PageHeader title="Review queue" sub={`${items.length} pending`} />

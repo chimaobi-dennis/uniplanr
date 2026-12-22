@@ -65,17 +65,17 @@ export class PrismaStore implements IngestionStore {
     const data = {
       kind: j.kind, status: JOB_TO_DB[j.status] ?? "queued",
       params: { sourceUrl: j.sourceUrl ?? null, admissionPeriodId: j.admissionPeriodId ?? null },
-      stats: { counts: j.counts ?? {}, contractStatus: j.status },
+      stats: { counts: j.counts ?? {}, contractStatus: j.status, notes: j.notes ?? [] },
       costEstimateMicros: big(j.estimatedCostMicroUsd), budgetCapMicros: big(j.costCapMicroUsd),
       startedAt: date(j.startedAt), finishedAt: date(j.finishedAt),
     };
     await this.db.ingestionJob.upsert({ where: { id: j.id }, create: { id: j.id, ...data }, update: data });
   }
   private jobFrom(r: Record<string, unknown>): IngestionJob {
-    const stats = (r.stats ?? {}) as { counts?: IngestionJob["counts"]; contractStatus?: IngestionJob["status"] };
+    const stats = (r.stats ?? {}) as { counts?: IngestionJob["counts"]; contractStatus?: IngestionJob["status"]; notes?: string[] };
     const params = (r.params ?? {}) as { sourceUrl?: string | null; admissionPeriodId?: string | null };
     return {
-      id: String(r.id), kind: r.kind as IngestionJob["kind"], status: stats.contractStatus ?? "queued", counts: stats.counts ?? {},
+      id: String(r.id), kind: r.kind as IngestionJob["kind"], status: stats.contractStatus ?? "queued", counts: stats.counts ?? {}, ...(stats.notes?.length ? { notes: stats.notes } : {}),
       sourceUrl: params.sourceUrl ?? undefined, admissionPeriodId: params.admissionPeriodId ?? undefined,
       estimatedCostMicroUsd: r.costEstimateMicros != null ? Number(r.costEstimateMicros) : undefined,
       costCapMicroUsd: r.budgetCapMicros != null ? Number(r.budgetCapMicros) : undefined,

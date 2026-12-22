@@ -15,7 +15,8 @@ export type Level = z.infer<typeof Level>;
 
 /** One row of the portal listing (identity + application data). */
 export const RawProgram = z.object({
-  programCode: z.string().min(1),
+  /** Empty when the portal has not assigned a code yet (codes are per round). */
+  programCode: z.string(),
   name: z.string().min(1),
   university: z.string(),
   level: Level,
@@ -34,6 +35,12 @@ export const RawProgram = z.object({
   totalTuitionSek: z.number().nullable(),
   universityUrl: z.string(),
   portalSelectionId: z.string(), // e.g. MASTERHT26-LTU-97396 (add-to-basket id)
+  /** ISO date of the application deadline, when the source states one (CSV / JSON and university pages). */
+  applicationDeadline: z.string().optional(),
+  /** Fields of study, when the source states them. */
+  fields: z.array(z.string()).optional(),
+  /** Currency of the tuition figures (SEK on the portal). */
+  currency: z.string().optional(),
 });
 export type RawProgram = z.infer<typeof RawProgram>;
 
