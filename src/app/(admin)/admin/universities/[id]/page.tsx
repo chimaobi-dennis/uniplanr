@@ -1,15 +1,14 @@
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
-import { getStore } from "../../catalog/_lib/store";
+import { getContentStore } from "@/modules/catalog";
 import { getUniversity, listEditionViews } from "../../catalog/_lib/repo";
 import { addUniversityFile, saveUniversity } from "../../catalog/actions";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function UniversityEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const [, { id }, q] = await Promise.all([guardPage(P.universitiesEdit), params, searchParams]);
-  const [u, views] = await Promise.all([getUniversity(id), listEditionViews()]);
+  const [u, views, files] = await Promise.all([getUniversity(id), listEditionViews(), getContentStore().listFiles(id)]);
   const eds = views.filter((v) => v.university.id === id).map((v) => v.edition);
-  const files = getStore().files.filter((f) => f.universityId === id);
   return (
     <main className="mx-auto max-w-4xl p-4">
       <PageHeader title={u?.name ?? "New university"} />

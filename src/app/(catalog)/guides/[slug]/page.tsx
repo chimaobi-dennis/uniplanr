@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Guide", alternates: { canonical: abs
 async function Post({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const { slug } = await params;
-  const post = getPublicPost(slug);
+  const post = await getPublicPost(slug);
   if (!post) notFound();
   // Body is plain text with blank-line paragraphs: rendered as text nodes, never as HTML.
   const paragraphs = post.body.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { AppError, type AdmissionPeriod, type KnowledgeEntry, type Program, type ProgramEdition, type ProgramEditionView, type Scholarship, type ScholarshipEdition, type ScholarshipProgramLink, type University } from "@/contracts";
-import { getCatalog, type PortalTemplates } from "@/modules/catalog";
+import { getCatalog, getContentStore, type PortalTemplates } from "@/modules/catalog";
 import { getKnowledge } from "@/modules/knowledge";
 import { assertCheckerIsNotMaker, assertPublicTransition, assertReviewTransition } from "./lifecycle";
 import { cloneForNextIntake } from "./rollforward";
@@ -122,4 +122,4 @@ export async function rollbackKnowledge(id: string, version: number, actor: { us
 }
 
 // ───────────── content ─────────────
-export const listPosts = (): BlogPost[] => [...st().posts.values()];
+export const listPosts = (): Promise<BlogPost[]> => getContentStore().listPosts();

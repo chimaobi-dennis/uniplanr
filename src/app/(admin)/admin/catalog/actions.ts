@@ -9,7 +9,7 @@ import { dryRunImport } from "./_lib/import";
 import * as repo from "./_lib/repo";
 import { getStore } from "./_lib/store";
 import { parseRequirementsForm } from "./_lib/requirements-form";
-import { getCatalog } from "@/modules/catalog";
+import { getCatalog, getContentStore } from "@/modules/catalog";
 
 const reason = z.string().optional();
 
@@ -146,7 +146,7 @@ export async function mergeUniversities(fd: FormData) { await runForm(mergeUniAc
 const FileIn = z.object({ universityId: z.string(), name: z.string().min(1), kind: z.enum(["logo", "cover", "document"]), url: z.string().url(), reason });
 const fileAct = adminAction(P.universitiesEdit, { schema: FileIn, resource: (i) => ({ type: "university", id: i.universityId }) }, async (ctx, i) => {
   const f = { id: getStore().nextId("file"), ...i };
-  getStore().files.push(f);
+  await getContentStore().addFile(f);
   await ctx.write("university.file_add", { type: "university", id: i.universityId }, { after: f });
   return f;
 });
