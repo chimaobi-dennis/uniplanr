@@ -1,12 +1,13 @@
 /**
  * Module implementation selection: MODULE_<NAME>=fake|real.
+ * `MODULE_ALL=fake|real` sets every module that has no explicit MODULE_<NAME> (used by `npm run check` so the production build can prerender against fakes).
  * Default: "fake" in development/test (so nothing blocks on another workstream), "real" in production.
  * Each module's index.ts calls `selectModule` once, lazily, so env changes in tests take effect via `resetModules`.
  */
 export type ModuleMode = "fake" | "real";
 
 export function moduleMode(name: string): ModuleMode {
-  const v = process.env[`MODULE_${name.toUpperCase()}`];
+  const v = process.env[`MODULE_${name.toUpperCase()}`] ?? process.env.MODULE_ALL;
   if (v === "fake" || v === "real") return v;
   return process.env.NODE_ENV === "production" ? "real" : "fake";
 }

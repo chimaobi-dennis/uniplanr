@@ -1,13 +1,6 @@
-import type { Actor, ChatToolName, ChatToolResult } from "@/contracts";
+import type { Actor, ChatEvent, ChatToolName, ChatToolResult } from "@/contracts";
 
-export type ChatEvent =
-  | { type: "conversation"; conversationId: string }
-  | { type: "text"; delta: string }
-  | { type: "tool_result"; tool: ChatToolName; result: ChatToolResult }
-  /** Non-model messages the UI may style: budget degrade, one upgrade offer, support handoff, refusals. */
-  | { type: "notice"; kind: "upgrade" | "degraded" | "handoff" | "refusal" | "confirm"; message: string }
-  | { type: "error"; code: string; retryable: boolean; message: string }
-  | { type: "done"; conversationId: string };
+export type { ChatEvent };
 export interface ConversationSummary { id: string; title: string; updatedAt: string }
 export interface TranscriptLine { role: "user" | "assistant"; text: string; at: string }
 export interface ChatApi {
