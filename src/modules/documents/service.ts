@@ -176,7 +176,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       const folder = await ensureFolder(userId, target);
       const t = now();
       const rec: ProjectRecord = {
-        project: { id: newId("doc"), userId, target, docType, status: "interview", revisionsUsed: 0, currentVersionId: null, isAiGenerated: false, createdAt: t, updatedAt: t },
+        project: { id: newId("doc"), userId, target, docType, status: "interview", revisionsUsed: 0, currentVersionId: null, isAiGenerated: false, createdAt: t, updatedAt: t, ...(opts?.promptId ? { promptId: opts.promptId } : {}), ...(opts?.appliedProgramEditionId ? { appliedProgramEditionId: opts.appliedProgramEditionId } : {}) },
         meta: newMeta({ promptId: opts?.promptId, folderId: folder.id, acknowledgedAiPolicy: opts?.acknowledgedAiPolicy ?? b.aiPolicy.level !== "restricted" }),
       };
       await repo.saveProject(rec); // NO slot consumed here

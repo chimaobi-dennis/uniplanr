@@ -44,7 +44,12 @@ export function createDocumentsReal(): DocumentsApi {
   const asActor = (userId: string) => ({ userId, anonymousId: null, roles: ["student"] }) as never;
   const deps: DocumentsDeps = {
     repo: need("repo", createMemoryRepo()), storage: need("storage", new MemoryStorage()), scanner: need("scanner", cleanScanner),
-    scholarships: need("scholarships", { async getScholarshipEdition() { return null; } }), // TODO(WS-D/WS-A): scholarship reader
+    scholarships: infra.scholarships ?? {
+      async getScholarshipEdition(id) {
+        const r = await getCatalog().getScholarshipEdition(id);
+        return r ? { scholarship: r.scholarship, edition: r.edition, funderMission: r.scholarship.funderMission } : null;
+      },
+    },
     // isAssigned(studentId, advisorId) is exported by WS-J1's admin module (claude/admin-core-72acf6); duck-typed until merged.
     advisors: infra.advisors ?? {
       async isAssigned(studentId, advisorId) {

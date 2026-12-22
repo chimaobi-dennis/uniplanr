@@ -8,7 +8,7 @@ import type {
 } from "./types";
 import type { LimitStatus } from "./limits";
 
-export interface StartOptions { promptId?: string; acknowledgedAiPolicy?: boolean }
+export interface StartOptions { promptId?: string; appliedProgramEditionId?: string; acknowledgedAiPolicy?: boolean }
 export interface StartInfo {
   requirement: DocumentRequirement;
   aiPolicy: { level: DocumentRequirement["aiAssistance"]; note?: string; mustAcknowledge: boolean; aiBlocked: boolean };
