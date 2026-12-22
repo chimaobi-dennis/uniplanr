@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { findStale, importLegacyKnowledge, isStale, KnowledgeStore, loadKnowledgeSeed } from "./index";
-import type { KnowledgeEntry } from "../../contracts/knowledge";
+import type { KnowledgeEntry } from "@/contracts/knowledge";
 
 const seed = loadKnowledgeSeed(join(process.cwd(), "content/knowledge"));
 const pub = (o: Partial<KnowledgeEntry> & { id: string; title: string; body: string }): KnowledgeEntry => ({

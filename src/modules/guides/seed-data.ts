@@ -1,8 +1,8 @@
-import tracksJson from "../../../content/step-templates/tracks.json";
-import admission from "../../../content/step-templates/admission.json";
-import scholarships from "../../../content/step-templates/scholarships.json";
-import visa from "../../../content/step-templates/visa.json";
-import preArrival from "../../../content/step-templates/pre-arrival.json";
+import tracksJson from "@/../content/step-templates/tracks.json";
+import admission from "@/../content/step-templates/admission.json";
+import scholarships from "@/../content/step-templates/scholarships.json";
+import visa from "@/../content/step-templates/visa.json";
+import preArrival from "@/../content/step-templates/pre-arrival.json";
 import { StepTemplateSchema, TrackSchema, type StepTemplate, type Track } from "./types";
 import { asUuid } from "./ids";
 

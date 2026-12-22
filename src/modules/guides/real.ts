@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { Entitlements } from "../../contracts/billing";
-import type { Guide as ContractGuide, ResolveContext as ContractResolveContext, Step, TemplateImpact } from "../../contracts/guide";
-import type { ProgramEditionView } from "../../contracts/program";
-import type { ScholarshipEdition } from "../../contracts/scholarship";
-import type { Scholarship } from "../../contracts/scholarship";
+import type { Entitlements } from "@/contracts/billing";
+import type { Guide as ContractGuide, ResolveContext as ContractResolveContext, Step, TemplateImpact } from "@/contracts/guide";
+import type { ProgramEditionView } from "@/contracts/program";
+import type { ScholarshipEdition } from "@/contracts/scholarship";
+import type { Scholarship } from "@/contracts/scholarship";
 import type { GuidesApi } from "./api";
 import { factsFromProfile } from "./facts";
 import {

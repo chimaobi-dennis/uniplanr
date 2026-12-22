@@ -1,4 +1,4 @@
-import type { ModuleDeps } from "../../server/ports";
+import type { ModuleDeps } from "@/server/ports";
 import { sqlFromPrisma } from "./sql";
 import { createGuidesReal, type GuidesRealApi } from "./real";
 

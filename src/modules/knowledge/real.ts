@@ -1,4 +1,4 @@
-import type { KnowledgeEntry } from "../../contracts/knowledge";
+import type { KnowledgeEntry } from "@/contracts/knowledge";
 import type { KnowledgeApi } from "./api";
 import { findStale, KnowledgeStore, type KnowledgeRepository } from "./store";
 

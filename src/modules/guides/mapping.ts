@@ -1,4 +1,4 @@
-import type { Guide as ContractGuide, Step as ContractStep, Track } from "../../contracts/guide";
+import type { Guide as ContractGuide, Step as ContractStep, Track } from "@/contracts/guide";
 import { isPast } from "./dates";
 import type { Guide, GuideStep } from "./guide";
 import { uuidFor, asUuid } from "./ids";

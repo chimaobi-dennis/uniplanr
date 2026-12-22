@@ -1,4 +1,4 @@
-import { KnowledgeEntrySchema, type KnowledgeEntry, type KnowledgeSearchHit } from "../../contracts/knowledge";
+import { KnowledgeEntrySchema, type KnowledgeEntry, type KnowledgeSearchHit } from "@/contracts/knowledge";
 
 const DAY = 86400000;
 

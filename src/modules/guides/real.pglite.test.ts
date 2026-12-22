@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { GuideSchema } from "../../contracts/guide";
+import { GuideSchema } from "@/contracts/guide";
 import { createGuidesReal, type GuidesRealApi } from "./real";
 import { SqlGuideRepository } from "./pg-guides";
 import { SqlTemplateRepository } from "./pg-templates";
@@ -23,7 +23,7 @@ function adapter(pg: PGlite): SqlDb {
 }
 
 let pg: PGlite, sql: SqlDb, api: GuidesRealApi;
-let features: Record<string, boolean | number> = { scholarshipMatching: false };
+const features: Record<string, boolean | number> = { scholarshipMatching: false };
 let clock = new Date("2027-01-01T10:00:00Z");
 
 const view = (id: string, application: string) => ({
@@ -48,7 +48,7 @@ beforeAll(async () => {
   api = createGuidesReal({
     sql, now: () => clock,
     catalog: { getEdition: async (id) => view(id, id === E1 ? "2027-01-15T22:59:00.000Z" : "2027-01-20T22:59:00.000Z"), getScholarshipEdition: async () => null },
-    billing: { getEntitlements: async () => ({ features }) },
+    billing: { getEntitlements: async () => ({ features: features as never }) },
   });
 });
 
@@ -125,7 +125,7 @@ describe("guides on the real schema (PGlite)", () => {
   it("template impact and publishing a new version updates open steps only", async () => {
     const t = new SqlTemplateRepository(sql);
     const head = (await t.listHeads()).find((x) => x.key === "adm.submit")!;
-    await api.saveDraft({ ...head, title: "Submit on the portal (edited)" });
+    await api.saveDraft({ ...head, title: "Submit on the portal (edited)" }, "admin");
     const imp = await api.impact(head.id);
     expect(imp).toMatchObject({ fromVersion: 1, toVersion: 2 });
     expect(imp.stepsToUpdate).toBeGreaterThanOrEqual(1);
@@ -153,4 +153,4 @@ describe("repositories", () => {
     await expect(repo.save({ id: "00000000-0000-4000-8000-0000000000ff", userId: "00000000-0000-4000-8000-0000000000aa", facts: {}, programmes: [], scholarshipIds: [], steps: [], events: [], gatedTracks: [], suggestAlternatives: false, createdAt: "", updatedAt: "" })).rejects.toThrow();
   });
 });
-void features;
+

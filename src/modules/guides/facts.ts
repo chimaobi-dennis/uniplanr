@@ -1,4 +1,4 @@
-import feeStatus from "../../../content/reference/fee-status.json";
+import feeStatus from "@/../content/reference/fee-status.json";
 import type { Facts } from "./conditions";
 import { setFact } from "./guide-util";
 import type { GuideStep } from "./guide";

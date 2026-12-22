@@ -7,8 +7,16 @@ Branch `claude/guides-knowledge-839b5f`. Merged `ws-0/foundations` (contracts) a
 - Data: `content/step-templates/*.json` (4 tracks, 21 templates), `content/knowledge/sweden-process.json` (12 entries, all `draft` + `unverified`; no fee/date numbers).
 - Tests: 33 unit tests; `npm run eval -- guides` 9/9 (plan generation + retrieval).
 
+## Real persistence (added after the migration plan)
+- `configureGuides(deps)` / `configureKnowledge(deps)` (exported from each `index.ts`) build the real modules; Prisma client from `deps.db` is wrapped as a SQL port (`$queryRawUnsafe`), memory repos when `deps.db` is null; state on `globalThis`. `MODULE_GUIDES=real` / `MODULE_KNOWLEDGE=real` then serve it.
+- Tables used: track, step_template, step_template_version, guide, guide_programme, guide_scholarship, guide_step, guide_event, knowledge_entry, knowledge_entry_version (read: student_profile, app_user). Deterministic UUIDs (`uuidFor`) for rows derived from keys. First use auto-seeds 4 tracks / 21 templates and 12 draft knowledge entries when empty (idempotent; `autoSeed:false` to disable).
+- Tested on PGlite with the real migrations (`real.pglite.test.ts` in both modules); NOT run against Supabase. Prisma raw-parameter typing (int8 vs int4, text[]) is the one thing only a live smoke test can confirm.
+- `guide_step.answers` carries a reserved `__meta` key (instance key, dependencies, withdrawn flag) because the table has no such columns; WS-A may add them later.
+- Seeded content depends on `content/reference/fee-status.json` (EU/EEA/CH list used to derive `profile.tuitionCategory` / `requiresResidencePermit`): marked unverified, owner must confirm.
+- GuidesApi gained `markDocumentReady`, `recordOutcome`, `acceptOffer`, `setRanking`, `addProgramme`; real API also has `listDeadlinesBetween(from,to)` (for WS-R's deadline scan). Portal programme limit is `undefined` until verified (`configureGuides(deps, {portalMaxProgrammes})`).
+
 ## Next
-- Adapter from engine Guide/GuideStep to contract `Guide`/`Step` and repositories on Prisma (after WS-A merge).
+- Live Supabase smoke test of the SQL repos (owner/WS-Z).
 - Owner review + verification of knowledge entries (needs `lastVerified` before publish); verify portal limit and fee rules.
 
 ## Blocked
