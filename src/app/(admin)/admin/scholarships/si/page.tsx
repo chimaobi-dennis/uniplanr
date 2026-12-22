@@ -4,6 +4,7 @@ import { P } from "../../catalog/_lib/permissions";
 import { listScholarships } from "../../catalog/_lib/repo";
 import { runSi } from "../actions";
 import { Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function SiWizard({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -19,7 +20,7 @@ export default async function SiWizard({ searchParams }: { searchParams: SP }) {
         <Field label="PDF URL (stored with its hash as the source)"><input name="pdfUrl" type="url" required className={input} /></Field>
         <Field label="Parsed rows (CSV: university,programme,code,credits,page)" hint="Rows come from the deterministic PDF parser; paste or edit them here."><textarea name="rows" rows={8} required className={`${input} font-mono`} /></Field>
         <Field label="Reason"><input name="reason" className={input} /></Field>
-        <div className="flex gap-2"><button className={btn}>Dry run</button><button name="publish" value="1" className={btnPrimary}>Publish links (only when no row is queued)</button></div>
+        <div className="flex gap-2"><SubmitButton className={btn}>Dry run</SubmitButton><SubmitButton name="publish" value="1" className={btnPrimary}>Publish links (only when no row is queued)</SubmitButton></div>
       </form>
     </main>
   );

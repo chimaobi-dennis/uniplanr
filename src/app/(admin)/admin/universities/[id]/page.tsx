@@ -5,6 +5,7 @@ import { getContentStore } from "@/modules/catalog";
 import { getUniversity, listEditionViews } from "../../catalog/_lib/repo";
 import { addUniversityFile, saveUniversity } from "../../catalog/actions";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function UniversityEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -27,7 +28,7 @@ export default async function UniversityEditor({ params, searchParams }: { param
         <Field label="Status"><select name="status" defaultValue={u?.status ?? "active"} className={input}><option>active</option><option>inactive</option></select></Field>
         <label className="mt-6 flex items-center gap-2 text-sm"><input type="checkbox" name="partnership" defaultChecked={u?.partnership} />Partnership (shown on Partnerships page)</label>
         <Field label="Reason"><input name="reason" className={input} /></Field>
-        <button className={btnPrimary}>Save</button>
+        <SubmitButton className={btnPrimary}>Save</SubmitButton>
       </form>
       {u && (
         <>
@@ -35,7 +36,7 @@ export default async function UniversityEditor({ params, searchParams }: { param
             <ul className="mb-2 text-sm">{files.map((f) => <li key={f.id}>{f.kind}: {f.name}</li>)}</ul>
             <form action={addUniversityFile} className="grid grid-cols-4 gap-2"><input type="hidden" name="universityId" value={id} />
               <input name="name" required placeholder="Name" className={input} aria-label="File name" /><select name="kind" className={input} aria-label="Kind"><option>logo</option><option>cover</option><option>document</option></select>
-              <input name="url" type="url" required placeholder="Storage URL" className={input} aria-label="URL" /><button className={btn}>Add</button></form>
+              <input name="url" type="url" required placeholder="Storage URL" className={input} aria-label="URL" /><SubmitButton className={btn}>Add</SubmitButton></form>
             <p className="mt-1 text-xs text-neutral-600">Files live in storage buckets, not on the web server disk.</p>
           </Card>
           <Card title="Linked editions"><Table head={["Edition", "Code", "Status"]}>{eds.map((e) => <tr key={e.id}><td className="px-2 py-2">{e.id}</td><td className="px-2 py-2">{e.programCode}</td><td className="px-2 py-2">{e.status}/{e.reviewStatus}</td></tr>)}</Table></Card>

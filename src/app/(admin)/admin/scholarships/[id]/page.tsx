@@ -5,6 +5,7 @@ import { getScholarshipAdmin, listScholarshipLinks, listUniversities } from "../
 import { publishProblems } from "../../catalog/_lib/scholarships";
 import { bulkLink, publishScholarship, saveScholarship } from "../actions";
 import { Badge, Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function ScholarshipEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -52,13 +53,13 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
           </div>
           <Field label="Reason"><input name="reason" className={input} /></Field>
         </Card>
-        <button className={btnPrimary}>Save draft</button>
+        <SubmitButton className={btnPrimary}>Save draft</SubmitButton>
       </form>
       {e && (
         <>
           <Card title="Publish">
             {problems.length > 0 ? <ul className="mb-2 list-disc pl-5 text-sm text-red-800">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : <p className="mb-2 text-sm text-green-800">Ready for review.</p>}
-            <form action={publishScholarship}><input type="hidden" name="id" value={id} /><button className={btn} disabled={problems.length > 0}>Approve and publish (manual)</button></form>
+            <form action={publishScholarship}><input type="hidden" name="id" value={id} /><SubmitButton className={btn} disabled={problems.length > 0}>Approve and publish (manual)</SubmitButton></form>
           </Card>
           <Card title={`Programme links (${links.length})`}>
             <ul className="mb-3 text-sm">{links.slice(0, 20).map((l) => <li key={l.programEditionId}>{l.programEditionId} <span className="text-neutral-500">({l.scope}, source {l.source.url})</span></li>)}</ul>
@@ -69,7 +70,7 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
               <input name="ids" placeholder="Edition ids (from CSV)" className={input} aria-label="Edition ids" />
               <input name="sourceUrl" required type="url" placeholder="Source URL for these links" className={input} aria-label="Source URL" />
               <input name="reason" required minLength={5} placeholder="Reason" className={input} aria-label="Reason" />
-              <button className={btn}>Link in bulk</button>
+              <SubmitButton className={btn}>Link in bulk</SubmitButton>
             </form>
           </Card>
         </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineLoading } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { ChatEvent } from "@/modules/chat";
@@ -90,7 +91,7 @@ export function ChatClient({ initialId, initialMessages = [], prefill }: { initi
             <label className="sr-only" htmlFor="chat-input">Message Uniplanr</label>
             <textarea id="chat-input" rows={1} maxLength={1000} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask Uniplanr anything…" className="min-h-11 flex-1 resize-none rounded-2xl border border-ink/20 px-4 py-2"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const t = draft; setDraft(""); void send(t); } }} />
-            <button type="submit" disabled={busy || !draft.trim()} className="rounded-full bg-brand px-5 font-medium text-ink disabled:opacity-50">Send</button>
+            <button type="submit" data-pending-managed disabled={busy || !draft.trim()} aria-busy={busy || undefined} className="rounded-full bg-brand px-5 font-medium text-ink disabled:opacity-50">{busy && <InlineLoading className="mr-2" />}Send</button>
           </form>
           <p className="text-xs text-muted">Uniplanr guides you; you apply on the official portal. Check official pages for final details.</p>
         </div>

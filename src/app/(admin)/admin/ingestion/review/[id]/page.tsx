@@ -5,6 +5,7 @@ import { getIngestion } from "@/modules/ingestion";
 import { P } from "../../../catalog/_lib/permissions";
 import { decideItem } from "../../actions";
 import { Badge, Card, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function ReviewItemPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -34,9 +35,9 @@ export default async function ReviewItemPage({ params, searchParams }: { params:
             <textarea name="proposed" rows={10} defaultValue={JSON.stringify(item.proposed, null, 2)} className={`${input} font-mono text-xs`} aria-label="Proposed values (JSON)" />
             <input name="why" className={input} placeholder="Reason (needed to reject)" aria-label="Reason" />
             <div className="flex gap-2">
-              <button name="decision" value="approve" className={btnPrimary}>Accept</button>
-              <button name="decision" value="edit" className={btn}>Save my edits</button>
-              <button name="decision" value="reject" className={btn}>Reject</button>
+              <SubmitButton name="decision" value="approve" className={btnPrimary}>Accept</SubmitButton>
+              <SubmitButton name="decision" value="edit" className={btn}>Save my edits</SubmitButton>
+              <SubmitButton name="decision" value="reject" className={btn}>Reject</SubmitButton>
             </div>
             <p className="text-xs text-neutral-600">Accepting records the decision. The edition is published separately by a manager.</p>
           </form>

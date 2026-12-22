@@ -7,6 +7,7 @@ import { publishEdition, saveEdition, sendBackEdition } from "../../actions";
 import { ROWS } from "../../_lib/requirements-form";
 import { Badge, Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../_components/ui";
 import type { Provenance } from "@/contracts";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 function Src({ name, p }: { name: string; p?: Provenance }) {
   return (
@@ -126,8 +127,8 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
           </Card>
           <Field label="Reason / note"><input name="reason" className={input} /></Field>
           <div className="flex gap-2">
-            <button name="mode" value="draft" className={btn}>Save draft</button>
-            <button name="mode" value="submit" className={btnPrimary}>Submit for review</button>
+            <SubmitButton name="mode" value="draft" className={btn}>Save draft</SubmitButton>
+            <SubmitButton name="mode" value="submit" className={btnPrimary}>Submit for review</SubmitButton>
           </div>
         </fieldset>
       </form>
@@ -135,8 +136,8 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
         <Card title="Review">
           <p className="mb-2 text-sm">Submitted by {submission.submittedBy ?? "unknown"}. A different person must approve. Publishing is always a manual action.</p>
           <form className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input name="reason" className={`${input} max-w-xs`} placeholder="Note" aria-label="Note" />
-            <button formAction={publishEdition} className={btnPrimary}>Approve and publish</button>
-            <button formAction={sendBackEdition} className={btn}>Send back</button></form>
+            <SubmitButton formAction={publishEdition} className={btnPrimary}>Approve and publish</SubmitButton>
+            <SubmitButton formAction={sendBackEdition} className={btn}>Send back</SubmitButton></form>
         </Card>
       )}
     </main>

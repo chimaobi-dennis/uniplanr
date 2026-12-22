@@ -6,6 +6,7 @@ import { listPrograms, listUniversities } from "../catalog/_lib/repo";
 import { mergeUniversities } from "../catalog/actions";
 import Link from "next/link";
 import { Badge, Card, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function UniversitiesPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -23,7 +24,7 @@ export default async function UniversitiesPage({ searchParams }: { searchParams:
           <select name="keepId" className={`${input} max-w-xs`} aria-label="Keep">{unis.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
           <select name="dropId" className={`${input} max-w-xs`} aria-label="Merge away">{unis.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
           <input name="reason" required minLength={5} className={`${input} max-w-xs`} placeholder="Reason" aria-label="Reason" />
-          <button className={btn}>Merge (second into first)</button>
+          <SubmitButton className={btn}>Merge (second into first)</SubmitButton>
         </form>
       </Card>
     </main>

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/modules/admin";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export function PageHeader({ title, desc, actions }: { title: string; desc?: string; actions?: ReactNode }) {
   return (
@@ -49,7 +50,7 @@ export function Select({ label, name, options, defaultValue, allowEmpty }: { lab
 export const ReasonField = ({ label = "Reason (kept in the audit log)" }: { label?: string }) => <Field label={label} name="reason" required placeholder="At least 5 characters" />;
 export const Hidden = ({ name, value }: { name: string; value: string | number }) => <input type="hidden" name={name} value={value} />;
 export const Submit = ({ children, danger }: { children: ReactNode; danger?: boolean }) => (
-  <button type="submit" className={`rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 ${danger ? "bg-red-600 text-white hover:bg-red-700 focus:ring-red-400" : "bg-ink text-white hover:bg-ink-soft focus:ring-brand"}`}>{children}</button>
+  <SubmitButton className={`rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 ${danger ? "bg-red-600 text-white hover:bg-red-700 focus:ring-red-400" : "bg-ink text-white hover:bg-ink-soft focus:ring-brand"}`}>{children}</SubmitButton>
 );
 export const LinkButton = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className="rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm font-medium hover:bg-black/5">{children}</Link>;
 /** Collapsible action form: keeps tables tidy and makes the action a deliberate click. */

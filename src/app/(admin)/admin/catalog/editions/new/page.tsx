@@ -4,6 +4,7 @@ import { P } from "../../_lib/permissions";
 import { listPeriods, listPrograms } from "../../_lib/repo";
 import { createEdition } from "../../actions";
 import { Card, Field, Flash, PageHeader, btnPrimary, input, sp1, type SP } from "../../_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function NewEditionPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -20,7 +21,7 @@ export default async function NewEditionPage({ searchParams }: { searchParams: S
           <Field label="Application deadline (optional)"><input type="datetime-local" name="applicationDeadline" className={input} /></Field>
           <Field label="Deadline time zone"><input name="tz" defaultValue="Europe/Stockholm" className={input} /></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>
-          <div className="col-span-2"><button className={btnPrimary}>Create draft edition</button></div>
+          <div className="col-span-2"><SubmitButton className={btnPrimary}>Create draft edition</SubmitButton></div>
         </form>
         {(programs.length === 0 || periods.length === 0) && <p className="mt-3 text-sm text-neutral-600">You need at least one programme and one admission period first (see Programmes and Periods).</p>}
       </Card>

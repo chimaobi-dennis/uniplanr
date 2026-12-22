@@ -477,9 +477,11 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       const c = await requireSessionUser();
       notImpersonating(c.rec);
       if (c.user.twoFactorEnabledAt) throw new AppError("conflict", "Two-factor is already enabled");
-      c.user.twoFactorSecret = newTotpSecret();
-      await store.users.save(c.user);
-      return { secret: c.user.twoFactorSecret, otpauthUrl: otpauthUrl(c.user.twoFactorSecret, c.user.email) };
+      // One secret per setup, however many times the page renders (re-render, wrong code, parallel requests): claimed atomically in the store.
+      const secret = await store.users.claimTwoFactorSecret(c.user.id, newTotpSecret());
+      if (!secret) throw new AppError("conflict", "Two-factor setup is not available for this account");
+      c.user.twoFactorSecret = secret;
+      return { secret, otpauthUrl: otpauthUrl(secret, c.user.email) };
     },
     async confirmTwoFactorSetup(code) {
       const c = await requireSessionUser();

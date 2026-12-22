@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Facets } from "../_lib/search";
 import type { CatalogQuery } from "../_lib/search";
 import { humanize } from "../_lib/format";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 const cls = "mt-1 w-full rounded-xl border border-ink/20 bg-white px-3 py-2 text-sm";
 
@@ -47,7 +48,7 @@ export function Filters({ q, facets }: { q: CatalogQuery; facets: Facets }) {
         <input name="scholarship" type="checkbox" value="1" defaultChecked={q.scholarship} className="size-4" /> Scholarship available
       </label>
       <div className="flex items-end gap-3 sm:col-span-2">
-        <button type="submit" className="rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Apply filters</button>
+        <SubmitButton className="rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Apply filters</SubmitButton>
         <Link href="/programs" className="text-sm underline underline-offset-2">Clear</Link>
       </div>
     </form>

@@ -10,7 +10,15 @@ const back = (path: string, msg: string, extra = ""): never => redirect(`${path}
 /** Duck-typed: in dev the AppError class can be loaded twice across Next layers, so `instanceof` is unreliable. */
 const isAppError = (e: unknown): e is { name: "AppError"; code: string; message: string } =>
   typeof e === "object" && e !== null && (e as { name?: unknown }).name === "AppError" && typeof (e as { code?: unknown }).code === "string";
-const msgOf = (e: unknown) => (isAppError(e) ? e.message : "Something went wrong. Please try again.");
+/** What the person is told. An unexpected error is logged server-side with its reason (never a secret) and, where it is a known server
+ *  misconfiguration, named in plain words instead of a generic message. */
+const msgOf = (e: unknown) => {
+  if (isAppError(e)) return e.message;
+  const message = e instanceof Error ? e.message : String(e);
+  console.error(`[auth] action failed: ${e instanceof Error ? e.name : "Error"}: ${message.slice(0, 300)}`);
+  if (/CRYPTO_MASTER_KEY/.test(message)) return "Two-factor is unavailable: CRYPTO_MASTER_KEY is missing or invalid on the server.";
+  return "Something went wrong on our side. Please try again; if it keeps happening, the details are in the server log.";
+};
 
 async function dest(r: { status: string }, next: string): Promise<string> {
   if (r.status === "two_factor_required") return `/2fa?next=${encodeURIComponent(next)}`;

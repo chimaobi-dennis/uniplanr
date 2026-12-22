@@ -6,6 +6,7 @@ import { P } from "../../catalog/_lib/permissions";
 import { publishTemplate } from "../actions";
 import { BuilderLoader } from "./builder-loader";
 import { Badge, Card, Flash, PageHeader, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function StepEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -26,7 +27,7 @@ export default async function StepEditor({ params, searchParams }: { params: Pro
             <input type="hidden" name="id" value={t.id} />
             <label className="text-sm"><input type="checkbox" name="addToExisting" /> Also add to existing plans (open steps only)</label>
             <input name="reason" required minLength={5} className={`${input} max-w-xs`} placeholder="Reason" aria-label="Reason" />
-            <button className={btnPrimary}>Publish (manual)</button>
+            <SubmitButton className={btnPrimary}>Publish (manual)</SubmitButton>
           </form>
         </Card>
       )}

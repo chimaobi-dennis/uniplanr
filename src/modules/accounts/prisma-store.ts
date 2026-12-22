@@ -77,6 +77,13 @@ export function createPrismaStore(db: Db, opts: { secretBox?: SecretBox } = {}):
           await setRoles(tx, u.id, u.roles);
         });
       },
+      async claimTwoFactorSecret(id, secret) {
+        if (!UUID.test(id)) return null;
+        // One conditional UPDATE: only the first of several concurrent requests wins; everyone then reads the stored value.
+        await db.user.updateMany({ where: { id, twoFactorSecretCiphertext: null, twoFactorEnabledAt: null }, data: { twoFactorSecretCiphertext: Buffer.from(box.seal(secret, `totp:${id}`)) as Uint8Array<ArrayBuffer>, twoFactorKeyId: box.keyId } });
+        const r = await db.user.findUnique({ where: { id }, select: { twoFactorSecretCiphertext: true } });
+        return r?.twoFactorSecretCiphertext ? box.open(r.twoFactorSecretCiphertext, `totp:${id}`) : null;
+      },
       async remove(id) { await db.user.deleteMany({ where: { id } }); },
     },
     sessions: {

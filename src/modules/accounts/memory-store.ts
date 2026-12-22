@@ -17,6 +17,11 @@ export function createMemoryStore(): AccountsStore & { _dump(): Record<string, u
       async byId(id) { const u = users.get(id); return u ? clone(u) : null; },
       async byEmail(email) { for (const u of users.values()) if (u.email === email.toLowerCase()) return clone(u); return null; },
       async save(u) { users.set(u.id, clone(u)); },
+      async claimTwoFactorSecret(id, secret) {
+        const u = users.get(id); if (!u) return null;
+        if (!u.twoFactorSecret && !u.twoFactorEnabledAt) u.twoFactorSecret = secret;
+        return u.twoFactorSecret ?? null;
+      },
       async remove(id) { users.delete(id); },
     },
     sessions: {

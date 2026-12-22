@@ -5,6 +5,7 @@ import { listEditionViews, listPeriods, getTemplates } from "../_lib/repo";
 import { newId } from "../_lib/run";
 import { runLinkCheck, savePeriod, saveTemplates } from "../actions";
 import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function PeriodsPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -27,7 +28,7 @@ export default async function PeriodsPage({ searchParams }: { searchParams: SP }
           <Field label="Year"><input name="year" type="number" required className={input} /></Field>
           <Field label="Status"><select name="status" className={input}><option>upcoming</option><option>open</option><option>closed</option></select></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>
-          <button className={btnPrimary}>Save period</button>
+          <SubmitButton className={btnPrimary}>Save period</SubmitButton>
         </form>
       </Card>
       <Card title={`Link templates (version ${tpl.version})`}>
@@ -36,14 +37,14 @@ export default async function PeriodsPage({ searchParams }: { searchParams: SP }
           <Field label="Find on portal (fallback)" hint="{program_code} {period_id}"><input name="search" defaultValue={tpl.search} className={input} /></Field>
           <Field label="Listing crawl" hint="{period_id}"><input name="listingCrawl" defaultValue={tpl.listingCrawl} className={input} /></Field>
           <Field label="Reason"><input name="reason" required minLength={5} className={input} /></Field>
-          <button className={btnPrimary}>Save templates</button>
+          <SubmitButton className={btnPrimary}>Save templates</SubmitButton>
         </form>
       </Card>
       <Card title="Link health">
         <Table head={["Edition", "Code", "Health"]}>
           {eds.map((e) => <tr key={e.id}><td className="px-2 py-2">{e.id}</td><td className="px-2 py-2 font-mono">{e.portal.programCode}</td><td className="px-2 py-2"><Badge tone={e.portal.linkHealth === "ok" ? "good" : e.portal.linkHealth === "broken" ? "bad" : "warn"}>{e.portal.linkHealth}</Badge></td></tr>)}
         </Table>
-        <form action={runLinkCheck} className="mt-3"><button className={btn}>Re-check links now</button></form>
+        <form action={runLinkCheck} className="mt-3"><SubmitButton className={btn}>Re-check links now</SubmitButton></form>
       </Card>
     </main>
   );

@@ -6,6 +6,7 @@ import { listEditionViews, listPeriods } from "../catalog/_lib/repo";
 import { startIngestion } from "./actions";
 import Link from "next/link";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function IngestionPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -30,7 +31,7 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
           <Field label="Pages to fetch (estimate)"><input name="pages" type="number" defaultValue={10} className={input} /></Field>
           <Field label="Cost cap (USD)"><input name="capUsd" type="number" defaultValue={25} className={input} /></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>
-          <button className={btnPrimary}>Start run</button>
+          <SubmitButton className={btnPrimary}>Start run</SubmitButton>
           <Link className={btn} href="/admin/ingestion/manual">Manual paste / upload fallback</Link>
         </form>
       </Card>

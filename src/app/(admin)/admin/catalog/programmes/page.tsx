@@ -6,6 +6,7 @@ import { listPrograms, listUniversities } from "../_lib/repo";
 import { findDuplicatePrograms } from "../_lib/staleness";
 import { mergePrograms, saveProgram } from "../actions";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function ProgrammesPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -28,7 +29,7 @@ export default async function ProgrammesPage({ searchParams }: { searchParams: S
           <Field label="Level"><select name="level" className={input}>{["bachelor", "master", "phd"].map((s) => <option key={s}>{s}</option>)}</select></Field>
           <Field label="Field"><input name="field" required className={input} /></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>
-          <button className={btnPrimary}>Create</button>
+          <SubmitButton className={btnPrimary}>Create</SubmitButton>
         </form>
       </Card>
       <Card title={`Possible duplicates (${dups.length})`}>
@@ -38,7 +39,7 @@ export default async function ProgrammesPage({ searchParams }: { searchParams: S
             <span>{a.name} ↔ {b.name}</span>
             <input type="hidden" name="keepId" value={a.id} /><input type="hidden" name="dropId" value={b.id} />
             <input name="reason" required minLength={5} placeholder="Reason" className={`${input} max-w-xs`} aria-label="Reason" />
-            <button className={btn}>Merge into first (history kept, slug redirects)</button>
+            <SubmitButton className={btn}>Merge into first (history kept, slug redirects)</SubmitButton>
           </form>
         ))}
       </Card>

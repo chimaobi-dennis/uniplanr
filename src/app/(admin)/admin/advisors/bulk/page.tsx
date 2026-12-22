@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { guardPage, getAdminRuntime } from "@/modules/admin";
 import { Badge, Card, Notice, PageHeader, ReasonField, Select, Table, Td, one, type SP } from "../../../_ui";
 import { bulkAssign } from "../actions";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 /** Bulk advisor assignment: pick students (plan / unassigned filter), preview with dry-run, then apply. */
 export default async function BulkAssignPage({ searchParams }: { searchParams: SP }) {
@@ -26,7 +27,7 @@ export default async function BulkAssignPage({ searchParams }: { searchParams: S
             <Select label="Mode" name="mode" options={[{ value: "preview", label: "Preview only (dry run)" }, { value: "apply", label: "Apply" }]} />
           </div>
           <ReasonField />
-          <button className="rounded-lg bg-ink px-3 py-2 text-white">Run</button>
+          <SubmitButton className="rounded-lg bg-ink px-3 py-2 text-white">Run</SubmitButton>
         </form>
         <p className="mt-3 text-sm text-muted">Filter: <a className="underline" href="?only=unassigned">unassigned</a> · <a className="underline" href="?only=all">all premium</a></p>
       </Card>

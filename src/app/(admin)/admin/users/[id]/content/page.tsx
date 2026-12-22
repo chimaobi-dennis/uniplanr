@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { authorize, getAdminRuntime, canRole, requireStaff } from "@/modules/admin";
 import { Badge, Card, Hidden, PageHeader, Table, Td, one, when, type SP } from "../../../../_ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 /**
  * Conversations and documents viewer. Staff must give a reason before any content is shown; the read is audited
@@ -55,7 +56,7 @@ export default async function UserContentPage({ params, searchParams }: { params
           <form className="flex max-w-lg items-end gap-2" method="get">
             <Hidden name="kind" value={kind} />
             <label className="block flex-1 text-sm"><span className="mb-1 block font-medium">Why do you need to view this? (audited)</span><input name="reason" required minLength={5} className="w-full rounded-lg border px-3 py-2" placeholder="e.g. support ticket 4521" /></label>
-            <button className="rounded-lg bg-ink px-3 py-2 text-white">View</button>
+            <SubmitButton className="rounded-lg bg-ink px-3 py-2 text-white">View</SubmitButton>
           </form>
           {reason.length > 0 && reason.length < 5 && <p className="mt-2 text-sm text-red-700">A reason of at least 5 characters is required.</p>}
         </Card>

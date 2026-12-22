@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { resendVerificationAction, verifyEmailAction } from "../actions";
 import { AuthCard, ErrorNote, Field, InfoNote, btnCls, one } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Verify your email – Uniplanr", robots: { index: false } };
 
@@ -16,12 +17,12 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
       {token ? (
         <form action={verifyEmailAction}>
           <input type="hidden" name="token" value={token} />
-          <button className={btnCls} type="submit">Confirm my email</button>
+          <SubmitButton className={btnCls}>Confirm my email</SubmitButton>
         </form>
       ) : (
         <form action={resendVerificationAction} className="space-y-4">
           <Field label="Send the link again to" name="email" type="email" autoComplete="email" />
-          <button className={btnCls} type="submit">Resend</button>
+          <SubmitButton className={btnCls}>Resend</SubmitButton>
         </form>
       )}
     </AuthCard>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { registerAction } from "../actions";
 import { AuthCard, BotWidget, ErrorNote, Field, btnCls, one } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Create your account – Uniplanr" };
 
@@ -19,7 +20,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
           <span>I accept the terms and the privacy policy.</span>
         </label>
         <BotWidget />
-        <button className={btnCls} type="submit">Create account</button>
+        <SubmitButton className={btnCls}>Create account</SubmitButton>
       </form>
       <p className="text-sm">Already registered? <Link className="underline" href="/login">Log in</Link></p>
     </AuthCard>

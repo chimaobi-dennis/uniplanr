@@ -1,5 +1,6 @@
 import { forgotPasswordAction } from "../actions";
 import { AuthCard, BotWidget, ErrorNote, Field, InfoNote, btnCls, one } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Reset your password – Uniplanr" };
 
@@ -12,7 +13,7 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/f
       <form action={forgotPasswordAction} className="space-y-4">
         <Field label="Email" name="email" type="email" autoComplete="email" />
         <BotWidget />
-        <button className={btnCls} type="submit">Send reset link</button>
+        <SubmitButton className={btnCls}>Send reset link</SubmitButton>
       </form>
     </AuthCard>
   );

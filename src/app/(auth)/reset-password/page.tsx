@@ -1,5 +1,6 @@
 import { resetPasswordAction } from "../actions";
 import { AuthCard, ErrorNote, Field, btnCls, one } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Choose a new password – Uniplanr", robots: { index: false } };
 
@@ -11,7 +12,7 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
       <form action={resetPasswordAction} className="space-y-4">
         <input type="hidden" name="token" value={one(q.token) ?? ""} />
         <Field label="New password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters." />
-        <button className={btnCls} type="submit">Save password</button>
+        <SubmitButton className={btnCls}>Save password</SubmitButton>
       </form>
     </AuthCard>
   );

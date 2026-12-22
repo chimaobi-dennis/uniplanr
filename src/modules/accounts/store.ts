@@ -9,6 +9,12 @@ export interface AccountsStore {
     byId(id: string): Promise<UserRecord | null>;
     byEmail(email: string): Promise<UserRecord | null>;
     save(u: UserRecord): Promise<void>;
+    /**
+     * Atomically store `secret` as the user's pending two-factor secret unless one is already stored or two-factor is already on,
+     * and return the secret that is now stored (the existing one when another request got there first). Concurrent renders of the
+     * setup page must all show the same key.
+     */
+    claimTwoFactorSecret(id: string, secret: string): Promise<string | null>;
     remove(id: string): Promise<void>;
   };
   sessions: {

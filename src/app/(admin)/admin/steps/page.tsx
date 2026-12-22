@@ -6,6 +6,7 @@ import { stepsWithoutSource } from "../catalog/_lib/steps";
 import { createStep, createTrack, generateSteps, importLegacy } from "./actions";
 import Link from "next/link";
 import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function StepsPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -35,7 +36,7 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
             <Field label="Title"><input name="title" required minLength={2} className={input} /></Field>
             <Field label="Type"><select name="stepType" className={input} defaultValue="information">{["information", "document", "form", "payment", "registration", "program", "admission", "verification", "appointment", "research", "decision"].map((x) => <option key={x}>{x}</option>)}</select></Field>
             <Field label="Summary (optional)"><input name="summary" className={input} /></Field>
-            <button className={btnPrimary}>Create draft step</button>
+            <SubmitButton className={btnPrimary}>Create draft step</SubmitButton>
             <p className="text-xs text-neutral-600">Opens the builder. The step stays a draft until a manager publishes it.</p>
           </form>
         </Card>
@@ -45,7 +46,7 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
             <Field label="Key (optional)" hint="lower-case letters, digits, - or _"><input name="key" className={input} /></Field>
             <Field label="Needs entitlement (optional)"><input name="entitlement" className={input} placeholder="scholarshipMatching" /></Field>
             <label className="block text-sm"><input type="checkbox" name="requiresAcceptedOffer" /> Unlocks once an offer is accepted</label>
-            <button className={btnPrimary}>Create track</button>
+            <SubmitButton className={btnPrimary}>Create track</SubmitButton>
           </form>
         </Card>
       </div>
@@ -56,7 +57,7 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
             <Field label="Prompt"><textarea name="prompt" rows={3} required minLength={5} className={input} placeholder="Create the residence-permit track for non-EU students" /></Field>
             <Field label="Source URL (optional)"><input name="sourceUrl" type="url" className={input} /></Field>
             <Field label="Or paste source text"><textarea name="sourceText" rows={3} className={input} /></Field>
-            <button className={btnPrimary}>Generate drafts</button>
+            <SubmitButton className={btnPrimary}>Generate drafts</SubmitButton>
           </form>
         </Card>
         <Card title="Import legacy step JSON">
@@ -64,7 +65,7 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
             <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
             <textarea name="json" rows={6} required className={`${input} font-mono`} aria-label="Legacy JSON" />
             <p className="text-xs text-neutral-600">Livewire handlers are dropped. Portal-login (externalAccount) blocks and credential fields are never imported.</p>
-            <button className={btn}>Import as drafts</button>
+            <SubmitButton className={btn}>Import as drafts</SubmitButton>
           </form>
         </Card>
       </div>

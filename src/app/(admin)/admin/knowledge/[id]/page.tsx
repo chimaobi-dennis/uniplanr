@@ -6,6 +6,7 @@ import { getStore } from "../../catalog/_lib/store";
 import { knowledgePublishProblems } from "../../catalog/_lib/staleness";
 import { publishKnowledge, rollbackKnowledge, saveKnowledge } from "../actions";
 import { Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function KnowledgeEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -30,7 +31,7 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
           <Field label="Re-verify after (days)"><input name="reverifyAfterDays" type="number" defaultValue={e?.reverifyAfterDays ?? 180} className={input} /></Field>
         </div>
         <Field label="Reason"><input name="reason" className={input} /></Field>
-        <button className={btnPrimary}>Save as draft (new version)</button>
+        <SubmitButton className={btnPrimary}>Save as draft (new version)</SubmitButton>
       </form>
       {e && (
         <>
@@ -40,12 +41,12 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
           </Card>
           <Card title="Publish">
             {problems.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-red-800">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-            <form action={publishKnowledge}><input type="hidden" name="id" value={id} /><button className={btn} disabled={problems.length > 0}>Publish (manual)</button></form>
+            <form action={publishKnowledge}><input type="hidden" name="id" value={id} /><SubmitButton className={btn} disabled={problems.length > 0}>Publish (manual)</SubmitButton></form>
           </Card>
           <Card title={`Version history (${versions.length})`}>
             {versions.map((v) => (
               <form key={v.version} action={rollbackKnowledge} className="mb-1 flex items-center gap-2 text-sm"><input type="hidden" name="id" value={id} /><input type="hidden" name="version" value={v.version} /><span>v{v.version}: {v.title}</span>
-                <input name="reason" required minLength={5} placeholder="Reason" className={`${input} max-w-xs`} aria-label="Reason" /><button className={btn}>Restore as draft</button></form>
+                <input name="reason" required minLength={5} placeholder="Reason" className={`${input} max-w-xs`} aria-label="Reason" /><SubmitButton className={btn}>Restore as draft</SubmitButton></form>
             ))}
           </Card>
         </>

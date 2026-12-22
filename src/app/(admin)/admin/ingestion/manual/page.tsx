@@ -3,6 +3,7 @@ import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { startIngestion } from "../actions";
 import { Card, Field, PageHeader, btnPrimary, input } from "../../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function ManualPage() {
   await connection(); // staff-only, per request: never prerendered at build
@@ -15,7 +16,7 @@ export default async function ManualPage() {
           <input type="hidden" name="kind" value="manual_html" />
           <Field label="Listing HTML or JSON"><textarea name="content" rows={12} required className={`${input} font-mono`} /></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>
-          <button className={btnPrimary}>Parse and queue for review</button>
+          <SubmitButton className={btnPrimary}>Parse and queue for review</SubmitButton>
         </form>
       </Card>
     </main>

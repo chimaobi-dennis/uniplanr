@@ -6,6 +6,7 @@ import { listEditionViews, listPeriods, listUniversities } from "../_lib/repo";
 import { prepareRollForward } from "../actions";
 import Link from "next/link";
 import { Card, Field, Flash, PageHeader, btnPrimary, input, sp1, type SP } from "../_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function RollForwardPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -32,7 +33,7 @@ export default async function RollForwardPage({ searchParams }: { searchParams: 
           <Field label="Per-run cost cap (USD)"><input name="capUsd" type="number" defaultValue={25} step="1" className={input} /></Field>
           <Field label="Reason"><input name="reason" required minLength={5} className={input} /></Field>
           <p className="col-span-2 text-sm">Cost preview for re-ingest: about ${(cost.estimatedMicroUsd / 1e6).toFixed(2)} for {cost.itemsToExtract} pages (cap ${(cap / 1e6).toFixed(0)}), unchanged pages are skipped. {cost.withinCap ? "Within cap." : <strong className="text-red-700">Over the cap: the run will refuse to start.</strong>}</p>
-          <button className={btnPrimary}>Create drafts</button>
+          <SubmitButton className={btnPrimary}>Create drafts</SubmitButton>
         </form>
       </Card>
     </main>

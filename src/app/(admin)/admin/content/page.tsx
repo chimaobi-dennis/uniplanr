@@ -8,6 +8,7 @@ import { postChecks } from "../catalog/_lib/content";
 import { publishPost, savePost } from "./actions";
 import Link from "next/link";
 import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function ContentPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -33,9 +34,9 @@ export default async function ContentPage({ searchParams }: { searchParams: SP }
           <Field label="Scheduled publish"><input type="datetime-local" name="publishAt" defaultValue={cur?.publishAt?.slice(0, 16)} className={input} /></Field>
           <Field label="Reason"><input name="reason" className={input} /></Field>
           <div className="col-span-2"><Field label="Body (markdown)"><textarea name="body" rows={10} defaultValue={cur?.body} className={input} /></Field></div>
-          <button className={btnPrimary}>Save draft</button>
+          <SubmitButton className={btnPrimary}>Save draft</SubmitButton>
         </form>
-        {cur && canPublish && <form action={publishPost} className="mt-3"><input type="hidden" name="id" value={cur.id} /><button className={btn}>Publish / schedule (checks must pass)</button></form>}
+        {cur && canPublish && <form action={publishPost} className="mt-3"><input type="hidden" name="id" value={cur.id} /><SubmitButton className={btn}>Publish / schedule (checks must pass)</SubmitButton></form>}
       </Card>
     </main>
   );

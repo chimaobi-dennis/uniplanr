@@ -5,6 +5,7 @@ import { getEditionAdmin, listEditionViews } from "./_lib/repo";
 import { bulkStatus } from "./actions";
 import Link from "next/link";
 import { Badge, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "./_components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function CatalogPage({ searchParams }: { searchParams: SP }) {
   await connection(); // staff-only, per request: never prerendered at build
@@ -33,7 +34,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: SP }
         <input name="q" defaultValue={text} placeholder="Search name, code, university" className={`${input} max-w-xs`} aria-label="Search" />
         <select name="status" defaultValue={status ?? ""} className={`${input} max-w-[10rem]`} aria-label="Public status"><option value="">Any status</option>{["expected", "open", "closed", "archived"].map((s) => <option key={s}>{s}</option>)}</select>
         <select name="review" defaultValue={review ?? ""} className={`${input} max-w-[10rem]`} aria-label="Review status"><option value="">Any review</option>{["draft", "in_review", "published", "archived"].map((s) => <option key={s}>{s}</option>)}</select>
-        <button className={btn}>Filter</button>
+        <SubmitButton className={btn}>Filter</SubmitButton>
       </form>
       <Table head={["Programme", "University", "Code", "Intake", "Status", "Review", "Deadline"]}>
         {rows.map((v) => (
@@ -52,7 +53,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: SP }
         <span className="text-sm">Bulk: set all {rows.length} filtered editions to</span>
         <select name="status" className={`${input} max-w-[9rem]`} aria-label="New status">{["open", "closed", "archived"].map((s) => <option key={s}>{s}</option>)}</select>
         <input name="reason" required className={`${input} max-w-xs`} placeholder="Reason (required)" aria-label="Reason" />
-        <button className={btnPrimary}>Apply</button>
+        <SubmitButton className={btnPrimary}>Apply</SubmitButton>
       </form>
     </main>
   );

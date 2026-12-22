@@ -40,6 +40,7 @@
     "node-html-parser": "^9.0.22",
     "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
+    "qrcode-generator": "^1.5.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"

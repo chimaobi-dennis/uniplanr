@@ -1,5 +1,6 @@
 import { acceptInviteAction } from "../actions";
 import { AuthCard, ErrorNote, Field, btnCls, one } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Accept your invitation – Uniplanr", robots: { index: false } };
 
@@ -12,7 +13,7 @@ export default async function InvitePage({ searchParams }: PageProps<"/invite">)
         <input type="hidden" name="token" value={one(q.token) ?? ""} />
         <Field label="Name" name="name" autoComplete="name" required={false} />
         <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters." />
-        <button className={btnCls} type="submit">Create my account</button>
+        <SubmitButton className={btnCls}>Create my account</SubmitButton>
       </form>
     </AuthCard>
   );

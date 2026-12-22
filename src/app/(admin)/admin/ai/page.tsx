@@ -30,7 +30,7 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
       <Notice sp={sp as { ok?: string; error?: string }} />
       {settings.globalKillSwitch && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 font-medium text-red-800">AI is OFF: chat serves templates and knowledge only.</p>}
       <div className="mb-4 grid grid-cols-3 gap-3">
-        <Stat label="Spend this month" value={usd(total)} hint={`${Math.round((total / settings.monthlyBudgetMicroUsd) * 100)}% of ${usd(settings.monthlyBudgetMicroUsd)} (alert at ${settings.budgetAlertPct}%)`} />
+        <Stat label="Spend this month" value={usd(total)} hint={`${settings.monthlyBudgetMicroUsd > 0 ? Math.round((total / settings.monthlyBudgetMicroUsd) * 100) : 0}% of ${usd(settings.monthlyBudgetMicroUsd)} (alert at ${settings.budgetAlertPct}%)`} />
         <Stat label="Active models" value={models.filter((m) => m.status === "active").length} />
         <Stat label="Active routes" value={routes.length} />
       </div>

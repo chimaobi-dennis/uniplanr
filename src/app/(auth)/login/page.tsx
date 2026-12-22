@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { loginAction, magicLinkRequestAction } from "../actions";
 import { AuthCard, BotWidget, ErrorNote, Field, InfoNote, btnCls, one } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Log in – Uniplanr" };
 
@@ -16,11 +17,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <Field label="Email" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete="current-password" />
         <BotWidget />
-        <button className={btnCls} type="submit">Log in</button>
+        <SubmitButton className={btnCls}>Log in</SubmitButton>
       </form>
       <form action={magicLinkRequestAction} className="space-y-3 border-t border-ink/10 pt-4">
         <Field label="Or get a sign-in link by email" name="email" type="email" autoComplete="email" />
-        <button className={`${btnCls} bg-white ring-1 ring-ink/20`} type="submit">Email me a link</button>
+        <SubmitButton className={`${btnCls} bg-white ring-1 ring-ink/20`}>Email me a link</SubmitButton>
       </form>
       <p className="text-sm"><Link className="underline" href="/forgot-password">Forgot your password?</Link> · <Link className="underline" href="/register">Create an account</Link></p>
     </AuthCard>
