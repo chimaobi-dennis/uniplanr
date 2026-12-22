@@ -138,3 +138,7 @@ Cause: a run with a URL and no pasted content is created as `queued` for a fetch
 - **Admin.** Admin > Countries (owner and admin only: new permission `countries.edit`, reason required, audit entry `country.create|update`). Field is named `iso` because the form helper never echoes a field called `code`.
 - **Pickers that now read the list:** Steps scope picker (all study destinations, even with no university or template), Knowledge filter and entry editor, University editor (select), payment routing countries (validated against the list), student Profile (nationality and residence selects), public /study-destinations (shows every destination, with or without universities).
 - Not changed because they have no country field: Scholarships, Plans.
+
+## Matching read the fixture catalogue in production (round 12)
+
+`getMatching()` real mode called `createMatchingReal()` with no deps, which defaulted to `createCatalogFake()`: chat `matchPrograms`, scholarship matching and the dashboard ranked sample programmes. Now `configureMatching(deps)` (called by the composition root for MODULE_MATCHING=real) injects the catalogue port (editions, scholarship editions, links, schemes), and real mode uses `createMatchingConfigured()`, which throws at start-up if it was not configured, so it can never silently fall back to fixtures. `createMatchingReal()` keeps its fixture default for unit tests only. Test: `src/server/__tests__/matching-real.pglite.test.ts` (an edition in the PGlite database is ranked, no fixture edition is).

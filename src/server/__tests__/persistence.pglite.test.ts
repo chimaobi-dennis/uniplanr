@@ -25,7 +25,7 @@ describe("all modules real on PGlite", () => {
   it("boots with no in-memory module", async () => {
     const c = await boot();
     expect(c.wiring.filter((w) => w.status === "failed")).toEqual([]);
-    expect(c.memoryBacked).toEqual(["matching"]); // stateless: reads the catalogue, owns no tables
+    expect(c.memoryBacked).toEqual([]); // matching is stateless and now wired to the real catalogue (configureMatching)
   }, 60_000);
 
   it("starts in production mode without optional secrets (storage, mail, AI keys) and reports them as warnings", async () => {

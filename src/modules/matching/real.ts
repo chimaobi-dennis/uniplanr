@@ -3,6 +3,8 @@ import type {
   ScholarshipEligibilityResult, ScholarshipProgramLink, StudentProfile,
 } from "@/contracts";
 import { createCatalogFake, type CatalogApi } from "../catalog";
+import { globalSingleton } from "../_shared/singleton";
+import type { ModuleDeps } from "@/server/ports";
 import type { MatchingApi } from "./api";
 import { fitReasonOf, toContractCriterion, toContractResult, toEngineEdition, toEngineProfile, toEngineScholarship } from "./adapters";
 import { describeCriterion } from "./describe";
@@ -82,4 +84,27 @@ export function createMatchingReal(deps: MatchingDeps = {}): MatchingApi {
       return { count: items.length, full: entitlements.features.scholarshipMatching ? full : null };
     },
   };
+}
+
+// ───────── composition-root wiring
+// Process-wide (a route bundle may hold its own copy of this module); see _shared/singleton.ts.
+const holder = () => globalSingleton<{ deps: MatchingDeps | null }>("matching.deps", () => ({ deps: null }));
+
+/** Called by the composition root (MODULE_MATCHING=real): matching reads the real catalogue and scholarships through the catalogue port. */
+export function configureMatching(deps: Pick<ModuleDeps, "apis" | "aiRun" | "now">): void {
+  const catalog = deps.apis.catalog;
+  holder().deps = {
+    catalog: {
+      searchEditions: (f, p) => catalog.searchEditions(f, p), getEdition: (id) => catalog.getEdition(id),
+      listScholarshipEditions: () => catalog.listScholarshipEditions(), listScholarshipLinks: () => catalog.listScholarshipLinks(), listScholarships: () => catalog.listScholarships(),
+    },
+    now: deps.now,
+  };
+}
+
+/** Real mode: the configured service. Never the fixture catalogue: an unconfigured matching module fails loudly instead of ranking sample programmes. */
+export function createMatchingConfigured(): MatchingApi {
+  const d = holder().deps;
+  if (!d?.catalog) throw new Error("matching is real but not configured: the catalogue port was not injected (configureMatching), so it would rank fixture programmes");
+  return createMatchingReal(d);
 }
