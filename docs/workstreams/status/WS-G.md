@@ -25,3 +25,13 @@
 
 ## Integration TODO (from WS-M, branch claude/documents-ea540f)
 Adapt `tools.ts` startDocument/draftDocument when documents merges: pass userId first to buildContext/interview/draft/revise; questions are `{id,text}[]`; map AppError `entitlement_required` (use `.upgrade`), `budget_exhausted`, `ai_disabled` to tool results; for `aiAssistance: restricted` send the student to `documentStartHref(target, docType)` before starting. Chat never consumes slots.
+
+## Update: integration phase (done)
+- `configureChat(deps)` exported (registers `chat.main`/`chat.light`/`profile.extract`/`classify` handlers on the ai gateway, Prisma store when `deps.db` else in-memory `globalSingleton`); `getDataParticipant()` (claim/export/delete) for accounts.
+- Prisma store (`store-prisma.ts`) over `Conversation`/`Message`; memory = latest conversation `summary` (no memory table, no schema ask needed).
+- Neighbours reached only through structural ports (`ports.ts`); documents API is userId-first; stubs for tests/evals in `testkit.ts`.
+- No AI provider/route configured -> "AI is not set up" notice + knowledge-base answer, no crash.
+- Routes use `peekActor` (history page) / `requireActor` (handlers), name-based AppError check, `ChatEvent` from `@/contracts`.
+- Tests: 28 passing, incl. end-to-end through the real ai gateway (`createTestGateway`, scripted provider): profile -> matches -> guide. Eval suite `evals/chat` passes (harness not merged here; run via WS-Q's).
+- Not used: PGlite (Prisma delegate double instead). Never touched live DB or secrets.
+- Known unrelated breakage in merged tree: billing/ai index exports, `src/server/container.ts`/`ports.ts` typecheck, lint on billing internals.

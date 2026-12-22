@@ -1,33 +1,10 @@
-import { getAccounts } from "../accounts";
-import { getBilling } from "../billing";
-import { getCatalog } from "../catalog";
-import { getDocuments } from "../documents";
-import { getGuides } from "../guides";
-import { getKnowledge } from "../knowledge";
-import { getMatching } from "../matching";
-import { getNotifications } from "../notifications";
-
+import { notImplemented } from "../_shared/select";
 import type { ChatApi } from "./api";
-import { createAiLlm } from "./llm";
-import { createChatService } from "./service";
-import { createMemoryStore } from "./store";
+import { configuredChat } from "./configure";
 
-
-let store: ReturnType<typeof createMemoryStore> | undefined;
-/** Wires the real chat onto the other modules' public APIs (each resolves to its own fake or real implementation). */
+/** The real chat exists once the composition root ran `configureChat(deps)`. Before that there is nothing to build it from. */
 export function createChatReal(): ChatApi {
-  store ??= createMemoryStore(); // TODO(WS-A): Prisma-backed ConversationStore
-  const chat = createChatService({
-    llm: createAiLlm(), accounts: getAccounts(), billing: getBilling(), catalog: getCatalog(), matching: getMatching(),
-    guides: getGuides(), knowledge: getKnowledge(), documents: getDocuments(), notifications: getNotifications(), store,
-  });
-  // Accounts calls these on claim / GDPR export / erasure (WS-B DataParticipant; idempotent by name).
-  const accounts = getAccounts() as unknown as { registerParticipant?: (p: unknown) => void };
-  accounts.registerParticipant?.({
-    name: "chat",
-    claim: async (anonymousId: string, userId: string) => { await chat.claimConversations(anonymousId, userId); },
-    export: (userId: string) => chat.exportUserData(userId),
-    delete: async (userId: string) => { await chat.deleteUserData(userId); },
-  });
-  return chat;
+  const c = configuredChat();
+  if (c) return c;
+  return notImplemented("chat (configureChat has not run; the composition root must call it, or set MODULE_CHAT=fake)");
 }

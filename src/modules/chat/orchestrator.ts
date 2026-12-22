@@ -1,5 +1,6 @@
 import { AppError, type Actor, type ChatToolName, type ChatToolResult, type StudentProfile } from "@/contracts";
 import type { ChatEvent } from "./api";
+import { AI_NOT_CONFIGURED } from "./ai";
 import { extractProfile, hasContent, looksLikeProfileInfo } from "./extract";
 import { updateMemory } from "./memory";
 import { profileMissing, freeEntitlements } from "./profile-helpers";
@@ -27,7 +28,7 @@ export async function* handleTurn(deps: ChatDeps, actor: Actor, input: { convers
   // ── conversation (ownership derived from the session, never from the id alone)
   let conv: Conversation | null = input.conversationId ? await deps.store.get(input.conversationId) : null;
   if (input.conversationId && (!conv || conv.ownerKey !== owner)) throw new AppError("not_found", "Conversation not found");
-  conv ??= await deps.store.create(owner, deps.now().toISOString());
+  conv ??= await deps.store.create(owner, deps.now().toISOString(), actor.userId ? "user" : "guest");
   yield { type: "conversation", conversationId: conv.id };
 
   const at = () => deps.now().toISOString();
@@ -141,14 +142,16 @@ export async function* handleTurn(deps: ChatDeps, actor: Actor, input: { convers
 
   if (failed) {
     // Never cut mid-answer silently: keep what was said, offer a retry; degrade to knowledge-base text when budget/AI is off.
-    if (failed.code === "BUDGET_EXCEEDED" || failed.code === "AI_DISABLED") {
+    const notConfigured = AI_NOT_CONFIGURED.has(failed.code);
+    if (notConfigured) yield { type: "notice", kind: "degraded", message: "Uniplanr's AI assistant is not set up on this server yet, so I can only share what is in our guides. You can still browse programmes and your plan." };
+    if (failed.code === "BUDGET_EXCEEDED" || failed.code === "AI_DISABLED" || notConfigured) {
       const hits = await deps.knowledge.searchKnowledge(text, { limit: 2 }).catch(() => []);
       const body = hits.length
         ? `I can't do a full answer right now, but here is what our guides say:\n${hits.map((h) => `• ${h.title}: ${h.snippet}${h.stale ? " (please verify on the official page)" : ""} Source: ${h.sourceUrl}`).join("\n")}`
         : "I can't do a full answer right now. Your plan and deadlines are all still available, and the official pages are the best place to double-check details.";
       finalText += body;
       yield { type: "text", delta: body };
-      if (!conv.upgradeOffered && ents.plan !== "premium") { conv.upgradeOffered = true; yield { type: "notice", kind: "upgrade", message: budget.upgradeOffer?.message ?? "Upgrade for a larger AI budget." }; }
+      if (!notConfigured && !conv.upgradeOffered && ents.plan !== "premium") { conv.upgradeOffered = true; yield { type: "notice", kind: "upgrade", message: budget.upgradeOffer?.message ?? "Upgrade for a larger AI budget." }; }
     } else {
       yield { type: "error", code: failed.code, retryable: failed.retryable, message: "Something interrupted that answer. Please try again; your message is saved." };
     }

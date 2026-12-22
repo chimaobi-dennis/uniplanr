@@ -1,19 +1,12 @@
 import type { Actor, ProfilePatch } from "@/contracts";
-import { createAccountsFake } from "../../accounts";
-import { createBillingFake } from "../../billing";
-import { createCatalogFake } from "../../catalog";
-import { createDocumentsFake } from "../../documents";
-import { createGuidesFake } from "../../guides";
-import { createKnowledgeFake } from "../../knowledge";
-import { createMatchingFake } from "../../matching";
-import { createNotificationsFake } from "../../notifications";
+import { stubAccounts, stubBilling, stubCatalog, stubDocuments, stubGuides, stubKnowledge, stubMatching, stubNotifications } from "../testkit";
 import { createChatService } from "../service";
 import { createMemoryStore } from "../store";
 import type { ChatEvent } from "../api";
 import type { LlmEvent, LlmPort } from "../types";
 
 export const user: Actor = { userId: "user_new_1", anonymousId: null, roles: ["student"] };
-export const fixtureUser: Actor = { userId: "user_1", anonymousId: null, roles: ["student"] };
+export { fixtureUser } from "../testkit";
 export const anon: Actor = { userId: null, anonymousId: "anon_1", roles: [] };
 
 /** Scripted model: each `stream` call pops the next reply; `run` answers by task. */
@@ -33,14 +26,13 @@ export function scriptedLlm(replies: string[], run: Record<string, unknown> = {}
   return { llm, streams, runs };
 }
 
-export function build(replies: string[], run: Record<string, unknown> = {}, opts: { plan?: "free" | "pro" | "premium"; signedIn?: boolean } = {}) {
+export function build(replies: string[], run: Record<string, unknown> = {}, opts: { plan?: "free" | "pro" | "premium" } = {}) {
   const s = scriptedLlm(replies, run);
-  const billing = createBillingFake(opts.plan ?? "free");
-  const accounts = createAccountsFake();
-  let i = 0;
+  const billing = stubBilling(opts.plan ?? "free");
+  const accounts = stubAccounts();
   const chat = createChatService({
-    llm: s.llm, accounts, billing, catalog: createCatalogFake(), matching: createMatchingFake(), guides: createGuidesFake(),
-    knowledge: createKnowledgeFake(), documents: createDocumentsFake(), notifications: createNotificationsFake(), store: createMemoryStore(() => `c${++i}`),
+    llm: s.llm, accounts, billing, catalog: stubCatalog(), matching: stubMatching(), guides: stubGuides(),
+    knowledge: stubKnowledge(), documents: stubDocuments(), notifications: stubNotifications(), store: createMemoryStore(),
   });
   return { chat, billing, accounts, ...s };
 }
