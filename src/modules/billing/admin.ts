@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { BillingService } from "./service";
 import type { OrderService } from "./payments/orders";
 import type { ProviderConfigService, ProviderSettings } from "./payments/config";
-import type { InMemoryPlanCatalog } from "./stores";
+import type { PlanCatalogRepository } from "./stores";
 import { PlanConfig, type PlanKey } from "./types";
 import type { PaymentProvider, PaymentProviderKey, ProviderMode } from "./payments/types";
 
@@ -18,7 +18,7 @@ export class BillingAdmin {
       billing: BillingService;
       orders: OrderService;
       providers: ProviderConfigService;
-      catalog: InMemoryPlanCatalog;
+      catalog: PlanCatalogRepository;
       adapters: () => Promise<Partial<Record<PaymentProviderKey, PaymentProvider>>>;
     },
   ) {}
@@ -29,8 +29,9 @@ export class BillingAdmin {
 
   async updatePlan(key: PlanKey, patch: Partial<Omit<PlanConfig, "key">>) {
     const cat = await this.d.catalog.get();
-    cat.plans[key] = PlanConfig.parse({ ...cat.plans[key], ...patch, key });
-    return cat.plans[key];
+    const next = PlanConfig.parse({ ...cat.plans[key], ...patch, key });
+    await this.d.catalog.update(next);
+    return next;
   }
 
   listOrders: OrderService["listOrders"] = (f) => this.d.orders.listOrders(f);

@@ -1,42 +1,69 @@
-import type { BudgetCheck, Entitlements, Plan, PlanKey } from "@/contracts";
-import { globalSingleton } from "../_shared/singleton";
+import { randomUUID } from "node:crypto";
+import type { Plan, UsageRecord } from "@/contracts";
+import { globalSingleton } from "@/modules/_shared/singleton";
 import type { BillingApi } from "./api";
-import { createInMemoryBilling, type BillingService } from "./service";
-import { resolveTier } from "./plans";
+import { createRuntime, memoryStores, type BillingRuntime } from "./runtime";
+import { PaymentTermsError } from "./payments/orders";
 
-/**
- * Integration adapter (WS-Z): the WS-L `BillingService` behind the ws-0 `BillingApi` contract, on in-memory stores
- * until Prisma stores are wired by `configureBilling`. Checkout is not wired: every payment provider stays disabled
- * until the owner enables one in admin (DECISIONS D6).
- */
-const shared = () => globalSingleton("billing.real.inmemory", () => createInMemoryBilling());
+const holder = () => globalSingleton("billing.runtime", () => ({ rt: null as BillingRuntime | null }));
 
-export function createBillingReal(service?: BillingService): BillingApi {
-  const svc = () => service ?? shared().billing;
+/** The configured runtime, or an in-memory one until `configureBilling` runs (memory mode, tests). */
+export function getBillingRuntime(): BillingRuntime {
+  const h = holder();
+  return (h.rt ??= createRuntime({ stores: memoryStores() }));
+}
+export function setBillingRuntime(rt: BillingRuntime | null): void {
+  holder().rt = rt;
+}
+
+const appUrl = () => process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+
+export function createBillingReal(): BillingApi {
   return {
-    getEntitlements: (userId) => svc().getEntitlements(userId) as unknown as Promise<Entitlements>,
-    checkBudget: (userId, est) => svc().checkBudget(userId, est) as unknown as Promise<BudgetCheck>,
-    async recordUsage(record) { await svc().recordUsage(record as unknown as Parameters<BillingService["recordUsage"]>[0]); },
-    consumeDocumentSlot: ({ userId, target, docType }) => svc().consumeDocumentSlot(userId, target, docType) as never,
-    async listPlans() {
-      const catalog = await shared().deps.catalog.get();
-      const tier = resolveTier(catalog.tiers, null);
-      return (Object.keys(catalog.plans) as PlanKey[]).map((key): Plan => {
-        const p = catalog.plans[key];
-        const price = tier.prices[key];
-        return {
-          key, name: p.name,
-          prices: price && (price.monthly || price.season)
-            ? [
-                { period: "monthly", price: { amountMinor: price.monthly, currency: tier.currency } },
-                { period: "season_pass", price: { amountMinor: price.season, currency: tier.currency } },
-              ]
-            : [],
-          features: p.features,
-          limits: { documentsPerPeriod: p.documents.limit, revisionsPerDocument: p.documents.revisionsPerDocument, aiBudgetMicroUsd: p.aiBudgetMicroUsd, smsMonthlyCap: p.smsMonthlyCap },
-        } as Plan;
+    getEntitlements: (userId) => getBillingRuntime().billing.getEntitlements(userId),
+    checkBudget: (userId, estimate) => getBillingRuntime().billing.checkBudget(userId, estimate),
+    async recordUsage(r: Omit<UsageRecord, "id"> & { id?: string }) {
+      if (!r.userId) return; // anonymous calls are bounded by the gateway's own ceilings
+      await getBillingRuntime().billing.recordUsage({
+        ref: r.ref ?? r.id ?? randomUUID(), userId: r.userId, kind: r.kind, feature: r.feature, conversationId: r.conversationId,
+        provider: r.provider, model: r.model, tokensIn: r.tokensIn, tokensOut: r.tokensOut, units: r.units ?? 1, costMicroUsd: r.costMicroUsd,
+        latencyMs: r.latencyMs, success: r.success, fallbackUsed: r.fallbackUsed, errorClass: r.errorClass, at: new Date(r.at),
       });
     },
-    async createCheckout() { throw new Error("Payments are disabled until a payment provider is enabled in admin."); },
+    consumeDocumentSlot: ({ userId, target, docType }) => getBillingRuntime().billing.consumeDocumentSlot(userId, target, docType),
+    async listPlans(): Promise<Plan[]> {
+      const cat = await getBillingRuntime().stores.catalog.get();
+      return (["free", "pro", "premium"] as const).map((key) => {
+        const p = cat.plans[key];
+        return {
+          key, name: p.name,
+          prices: key === "free" ? [] : cat.tiers.flatMap((t) => {
+            const pr = t.prices[key];
+            if (!pr) return [];
+            const region = t.countries.length ? t.key : undefined;
+            return [
+              ...(pr.monthly > 0 ? [{ period: "monthly" as const, price: { amountMinor: pr.monthly, currency: t.currency }, region }] : []),
+              ...(pr.season > 0 ? [{ period: "season_pass" as const, price: { amountMinor: pr.season, currency: t.currency }, region }] : []),
+            ];
+          }),
+          features: { ...p.features },
+          limits: { documentsPerPeriod: p.documents.limit, revisionsPerDocument: p.documents.revisionsPerDocument, aiBudgetMicroUsd: p.aiBudgetMicroUsd, smsMonthlyCap: p.smsMonthlyCap },
+        };
+      });
+    },
+    async createCheckout(userId, plan, period, country) {
+      const rt = getBillingRuntime();
+      const who = await rt.contact(userId);
+      if (!who) throw new Error("User not found");
+      const day = rt.now().toISOString().slice(0, 10);
+      const c = country ?? who.country ?? "";
+      const r = await rt.orders.createCheckout({
+        userId, email: who.email, plan, period, country: c, idempotencyKey: `${userId}:${plan}:${period}:${c}:${day}`,
+        successUrl: `${appUrl()}/upgrade/success`, cancelUrl: `${appUrl()}/upgrade`,
+      });
+      return { orderId: r.order.id, provider: r.order.provider, redirectUrl: r.redirectUrl };
+    },
   };
 }
+
+export { PaymentTermsError };

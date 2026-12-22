@@ -199,7 +199,7 @@ async function setup(opts: { providers?: FakeProvider[] } = {}) {
     billing: fake.billing, catalog: fake.deps.catalog, coupons, terms, configStore: store,
     adapters: async () => Object.fromEntries(providers.map((p) => [p.key, p])), orders, events: new InMemoryPaymentEvents(), now: () => NOW,
   });
-  terms.accept("u1", CURRENT_TERMS_VERSION, "checkout");
+  await terms.accept("u1", CURRENT_TERMS_VERSION, "checkout");
   const req = { userId: "u1", email: "a@example.com", plan: "pro" as const, period: "monthly" as const, country: "SE", idempotencyKey: "idem-1", successUrl: "https://x/ok", cancelUrl: "https://x/no" };
   const hook = (p: PaymentProviderKey, ev: object) => svc.handleWebhook(p, { headers: { sig: "ok" }, rawBody: JSON.stringify(ev) });
   return { ...fake, providers, svc, orders, coupons, terms, req, hook, store };
@@ -233,12 +233,12 @@ describe("order service", () => {
   });
   it("applies coupons to the amount and redeems on payment only", async () => {
     const s = await setup();
-    s.coupons.upsert({ code: "HALF", percentOff: 50, expiresAt: null, maxRedemptions: 1, plans: [], active: true });
+    await s.coupons.upsert({ code: "HALF", percentOff: 50, expiresAt: null, maxRedemptions: 1, plans: [], active: true });
     const { order } = await s.svc.createCheckout({ ...s.req, couponCode: "half" });
     expect(order.amountMinor).toBe(450);
-    expect(s.coupons.validate("HALF", "u2", "pro", 900).ok).toBe(true);
+    expect((await s.coupons.validate("HALF", "u2", "pro", 900)).ok).toBe(true);
     await s.hook("stripe", { eventId: "e1", type: "payment_succeeded", orderId: order.id, amountMinor: 450, currency: "USD" });
-    expect(s.coupons.validate("HALF", "u2", "pro", 900)).toMatchObject({ ok: false, reason: "exhausted" });
+    expect(await s.coupons.validate("HALF", "u2", "pro", 900)).toMatchObject({ ok: false, reason: "exhausted" });
   });
   it("paid webhook activates the plan; replay does nothing more", async () => {
     const s = await setup();

@@ -12,14 +12,14 @@
     "test": "vitest run --passWithNoTests",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "eval": "tsx evals/_harness/cli.ts",
-    "eval:example": "tsx evals/_harness/cli.ts _example",
-    "e2e": "playwright test",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm test && SKIP_ENV_VALIDATION=1 MODULE_ALL=fake npm run build",
     "prisma:generate:legacy": "prisma generate --schema prisma/legacy/schema.prisma",
     "db:seed": "tsx prisma/seed.ts",
     "etl": "tsx scripts/etl/cli.ts",
+    "eval": "tsx evals/_harness/cli.ts",
+    "eval:example": "tsx evals/_harness/cli.ts _example",
+    "e2e": "playwright test",
     "e2e:strict": "E2E_STRICT=1 playwright test"
   },
   "dependencies": {
@@ -46,6 +46,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.4.3",
+    "@electric-sql/pglite-socket": "^0.1.3",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "^10.4.2",
