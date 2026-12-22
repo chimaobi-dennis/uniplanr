@@ -31,11 +31,15 @@ test.describe("profile to matches to plan", () => {
   });
 
   test("marking a step done moves progress", async ({ page }) => {
-    knownIssue("WS-I", "clicking \"Mark \u201cChoose and add your programmes\u201d done\" leaves progress at 0/2 (fake mode); confirm whether a prerequisite blocks it and, if so, show why");
+    knownIssue("WS-I", "step completion is not persisted: after clicking Mark done (6s after load, so hydrated) progress stays 0/2 even after reload; likely student in-memory store duplicated per bundle (needs globalSingleton like WS-0 asked)");
     await seedProfile(page.request);
     await page.goto("/plan");
     await expect(page.getByText(/^0\/\d+ steps$/)).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("button", { name: /Mark .* done/ }).first().click();
-    await expect(page.getByText(/^1\/\d+ steps$/)).toBeVisible();
+    // under `next dev` the SSR button can be clicked before React attaches its handler: retry until it takes
+    const mark = page.getByRole("button", { name: /Mark .* done/ }).first();
+    await expect(async () => {
+      await mark.click({ timeout: 2000 });
+      await expect(page.getByText(/^1\/\d+ steps$/)).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
   });
 });
