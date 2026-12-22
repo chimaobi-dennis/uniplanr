@@ -9,6 +9,7 @@ export function createKnowledgeReal(repo?: KnowledgeRepository, now: () => strin
     searchKnowledge: (q, o) => store.searchKnowledge(q, { ...o, now: now() }),
     async listEntries(f) { return (await store.all()).filter((e) => !f?.status || e.status === f.status); },
     getEntry: (id) => store.getEntry(id),
+    listVersions: (id) => store.versions(id),
     async upsertEntry(entry: KnowledgeEntry) { await store.put(entry); return entry; },
     async publishEntry(id) {
       const e = await store.getEntry(id);

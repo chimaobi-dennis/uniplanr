@@ -13,6 +13,8 @@ export interface SearchOptions {
 }
 
 export interface KnowledgeRepository {
+  /** Saved versions of an entry, newest first. */
+  versions(id: string): Promise<{ version: number; title: string; body: string; at: string }[]>;
   get(id: string): Promise<KnowledgeEntry | null>;
   put(entry: KnowledgeEntry): Promise<void>;
   list(): Promise<KnowledgeEntry[]>;
@@ -20,8 +22,16 @@ export interface KnowledgeRepository {
 
 export class InMemoryKnowledgeRepository implements KnowledgeRepository {
   private m = new Map<string, KnowledgeEntry>();
+  private v = new Map<string, Map<number, { version: number; title: string; body: string; at: string }>>();
   async get(id: string) { return this.m.get(id) ?? null; }
-  async put(e: KnowledgeEntry) { this.m.set(e.id, KnowledgeEntrySchema.parse(e)); }
+  async put(e: KnowledgeEntry) {
+    const parsed = KnowledgeEntrySchema.parse(e);
+    this.m.set(e.id, parsed);
+    const per = this.v.get(e.id) ?? new Map();
+    if (!per.has(parsed.version)) per.set(parsed.version, { version: parsed.version, title: parsed.title, body: parsed.body, at: new Date().toISOString() });
+    this.v.set(e.id, per);
+  }
+  async versions(id: string) { return [...(this.v.get(id)?.values() ?? [])].sort((a, b) => b.version - a.version); }
   async list() { return [...this.m.values()]; }
 }
 
@@ -59,6 +69,7 @@ export class KnowledgeStore {
   constructor(private repo: KnowledgeRepository = new InMemoryKnowledgeRepository()) {}
 
   getEntry(id: string) { return this.repo.get(id); }
+  versions(id: string) { return this.repo.versions(id); }
   put(e: KnowledgeEntry) { return this.repo.put(e); }
   all() { return this.repo.list(); }
 

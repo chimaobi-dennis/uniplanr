@@ -7,6 +7,9 @@ import { resetStore } from "../_lib/store";
 import * as catalog from "../actions";
 import { getProgram } from "../_lib/repo";
 import * as steps from "../../steps/actions";
+import * as knowledge from "../../knowledge/actions";
+import { getKnowledge } from "@/modules/knowledge";
+import { knowledgeVersions } from "../_lib/repo";
 
 let role: Role | null = null;
 let user = "u_contributor";
@@ -101,6 +104,22 @@ describe("creating a programme also creates its first draft edition", () => {
     expect(await cat.getEdition(id!)).toBeNull(); // not public
     // programme only (no period chosen): back to the list, no edition
     expect(await call(catalog.saveProgram, { id: "prog_one_b", slug: "one-b", universityId: "uni_one", name: "Plain", level: "bachelor", field: "design" })).toMatch(/programmes\?ok=1/);
+  });
+});
+
+describe("knowledge version history", () => {
+  it("every save adds a version read from the knowledge module, and restore puts an old text back as a new draft", async () => {
+    as("catalog_manager", "u_manager");
+    const id = "kb-history-test";
+    await call(knowledge.saveKnowledge, { id, title: "Housing", body: "First text", reverifyAfterDays: "180" });
+    await call(knowledge.saveKnowledge, { id, title: "Housing", body: "Second text", reverifyAfterDays: "180" });
+    const vs = await knowledgeVersions(id);
+    expect(vs.map((v) => [v.version, v.body])).toEqual([[2, "Second text"], [1, "First text"]]);
+    expect(await call(knowledge.rollbackKnowledge, { id, version: "1", reason: "wrong edit" })).toMatch(/ok=1/);
+    const now = (await getKnowledge().getEntry(id))!;
+    expect(now).toMatchObject({ body: "First text", status: "draft", version: 3 });
+    expect((await knowledgeVersions(id)).map((v) => v.version)).toEqual([3, 2, 1]);
+    expect(await call(knowledge.rollbackKnowledge, { id, version: "9", reason: "no such version" })).toMatch(/error=.*not found/i);
   });
 });
 

@@ -116,14 +116,16 @@ export async function listKnowledge(): Promise<KnowledgeEntry[]> {
 export async function saveKnowledge(e: KnowledgeEntry, actor: { userId: string }): Promise<KnowledgeEntry> {
   const s = st();
   const prev = await getKnowledge().getEntry(e.id);
-  if (prev) s.knowledgeVersions.set(e.id, [...(s.knowledgeVersions.get(e.id) ?? []), prev]);
   s.knowledgeIds.add(e.id);
   return getKnowledge().upsertEntry({ ...e, status: e.status === "published" ? "draft" : e.status, version: (prev?.version ?? 0) + 1 }, actor.userId);
 }
+/** Saved versions come from the knowledge module's own history (a table in the database), not from this process. */
+export const knowledgeVersions = (id: string) => getKnowledge().listVersions(id);
 export async function rollbackKnowledge(id: string, version: number, actor: { userId: string }): Promise<KnowledgeEntry> {
-  const old = st().knowledgeVersions.get(id)?.find((v) => v.version === version);
-  if (!old) throw new AppError("not_found", "Version not found");
-  return saveKnowledge({ ...old, status: "draft" }, actor);
+  const [current, old] = await Promise.all([getKnowledge().getEntry(id), getKnowledge().listVersions(id).then((vs) => vs.find((v) => v.version === version))]);
+  if (!old || !current) throw new AppError("not_found", "Version not found");
+  // Only the text is versioned: restore it onto the entry's current facts (source, scope, owner) as a new draft version.
+  return saveKnowledge({ ...current, title: old.title, body: old.body, status: "draft" }, actor);
 }
 
 // ───────────── content ─────────────

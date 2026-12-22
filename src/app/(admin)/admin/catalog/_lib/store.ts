@@ -11,14 +11,12 @@ import { resetContentMemory } from "@/modules/catalog";
  */
 export interface CatalogAdminStore {
   knowledgeIds: Set<string>;
-  knowledgeVersions: Map<string, KnowledgeEntry[]>;
   nextId(prefix: string): string;
 }
 
 export function createStore(): CatalogAdminStore {
   const store: CatalogAdminStore = {
     knowledgeIds: new Set(),
-    knowledgeVersions: new Map(),
     nextId: () => randomUUID(),
   };
   return store;

@@ -37,6 +37,11 @@ export class SqlKnowledgeRepository implements KnowledgeRepository {
     const rows = await this.db.query<Row>(`${SELECT} WHERE id=$1::uuid OR slug=$2`, [knowledgeUuid(id), id]);
     return rows[0] ? fromRow(rows[0]) : null;
   }
+  async versions(id: string) {
+    const rows = await this.db.query<{ version: number; title: string; body: string; created_at: string | Date }>(
+      `SELECT v.version, v.title, v.body, v.created_at FROM knowledge_entry_version v JOIN knowledge_entry e ON e.id = v.entry_id WHERE e.id=$1::uuid OR e.slug=$2 ORDER BY v.version DESC`, [knowledgeUuid(id), id]);
+    return rows.map((r) => ({ version: Number(r.version), title: r.title, body: r.body, at: new Date(r.created_at).toISOString() }));
+  }
   async list() { return (await this.db.query<Row>(`${SELECT} ORDER BY created_at, title`)).map(fromRow); }
   async put(e: KnowledgeEntry) {
     const entry = KnowledgeEntrySchema.parse(e);

@@ -39,4 +39,18 @@ describe("knowledge on the real schema (PGlite)", () => {
     const versions = await pg.query(`SELECT version FROM uniplanr.knowledge_entry_version ORDER BY version`);
     expect(versions.rows.length).toBeGreaterThan(12);
   });
+  it("version history is read back from the database (survives a new repository instance), newest first", async () => {
+    const api = getConfiguredKnowledge();
+    const e = (await api.getEntry("kb-residence-permit"))!;
+    await api.upsertEntry({ ...e, title: "Residence permit (edited)", body: "New text", version: e.version + 1, status: "draft" }, "admin");
+    const fresh = new SqlKnowledgeRepository({
+      async query(sql, params = []) { return (await pg.query(sql, params as never[])).rows as never; },
+      async exec(sql, params = []) { await pg.query(sql, params as never[]); },
+    });
+    const vs = await fresh.versions("kb-residence-permit");
+    expect(vs.map((v) => v.version)).toEqual([...vs.map((v) => v.version)].sort((a, b) => b - a));
+    expect(vs[0]).toMatchObject({ version: e.version + 1, title: "Residence permit (edited)", body: "New text" });
+    expect(vs.some((v) => v.version === 1)).toBe(true);
+    expect(await fresh.versions("no-such-entry")).toEqual([]);
+  });
 });

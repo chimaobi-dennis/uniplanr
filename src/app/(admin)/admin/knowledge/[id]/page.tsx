@@ -6,8 +6,7 @@ import { getKnowledge } from "@/modules/knowledge";
 import { getGuides } from "@/modules/guides";
 import { levelsOf, relatedSteps } from "../_lib/related";
 import { P } from "../../catalog/_lib/permissions";
-import { getStore } from "../../catalog/_lib/store";
-import { listStudyDestinations } from "../../catalog/_lib/repo";
+import { knowledgeVersions, listStudyDestinations } from "../../catalog/_lib/repo";
 import { knowledgePublishProblems } from "../../catalog/_lib/staleness";
 import { publishKnowledge, rollbackKnowledge, saveKnowledge } from "../actions";
 import { Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
@@ -18,7 +17,7 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
   const [, { id }, q] = await Promise.all([guardPage(P.knowledgeEdit), params, searchParams]);
   const [e, templates, destinations] = await Promise.all([getKnowledge().getEntry(id), getGuides().listTemplates(), listStudyDestinations()]);
   const related = e ? relatedSteps(e, templates) : [];
-  const versions = getStore().knowledgeVersions.get(id) ?? [];
+  const versions = (await knowledgeVersions(id)).filter((v) => v.version !== e?.version);
   const problems = e ? knowledgePublishProblems(e) : [];
   return (
     <main className="mx-auto max-w-4xl p-4">
