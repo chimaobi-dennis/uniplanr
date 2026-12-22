@@ -13,4 +13,6 @@ export interface NotificationsApi {
   scheduleForDeadline(userId: string, ref: { type: string; id: string }, deadline: Deadline): Promise<void>;
   rescheduleOnChange(ref: { type: string; id: string }, deadline: Deadline): Promise<void>;
   handleSmsInbound(from: string, text: string): Promise<void>;
+  /** Scheduler hook (Inngest every 15 min): lifecycle scan, due reminders, retries, inbox cleanup. */
+  tick?(now: Date): Promise<void>;
 }
