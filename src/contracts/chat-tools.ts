@@ -38,3 +38,14 @@ export const ChatToolResultSchema = z.object({
   ui: z.enum(["match_cards", "step_card", "deadline_timeline", "profile_panel", "document_editor", "none"]).default("none"),
 });
 export type ChatToolResult = z.infer<typeof ChatToolResultSchema>;
+
+/** Streaming events from a chat turn (server -> client). */
+export const ChatEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("conversation"), conversationId: IdSchema }),
+  z.object({ type: z.literal("text"), delta: z.string() }),
+  z.object({ type: z.literal("tool_result"), tool: z.enum(ChatToolNames as [ChatToolName, ...ChatToolName[]]), result: ChatToolResultSchema }),
+  z.object({ type: z.literal("notice"), kind: z.enum(["upgrade", "degraded", "handoff", "refusal", "confirm"]), message: z.string() }),
+  z.object({ type: z.literal("error"), code: z.string(), retryable: z.boolean(), message: z.string() }),
+  z.object({ type: z.literal("done"), conversationId: IdSchema }),
+]);
+export type ChatEvent = z.infer<typeof ChatEventSchema>;
