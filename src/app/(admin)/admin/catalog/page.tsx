@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "./_lib/permissions";
@@ -48,13 +49,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: SP }
           </tr>
         ))}
       </Table>
-      <form action={bulkStatus} className="mt-4 flex flex-wrap items-end gap-2 rounded border border-neutral-200 p-3">
+      <Form action={bulkStatus} className="mt-4 flex flex-wrap items-end gap-2 rounded border border-neutral-200 p-3">
         <input type="hidden" name="ids" value={rows.map((r) => r.edition.id).join(",")} />
         <span className="text-sm">Bulk: set all {rows.length} filtered editions to</span>
         <select name="status" className={`${input} max-w-[9rem]`} aria-label="New status">{["open", "closed", "archived"].map((s) => <option key={s}>{s}</option>)}</select>
         <input name="reason" required className={`${input} max-w-xs`} placeholder="Reason (required)" aria-label="Reason" />
         <SubmitButton className={btnPrimary}>Apply</SubmitButton>
-      </form>
+      </Form>
     </main>
   );
 }

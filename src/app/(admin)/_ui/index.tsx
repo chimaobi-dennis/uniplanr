@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/modules/admin";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Form } from "@/components/ui/form";
+import { failure, type FormState } from "@/components/ui/form-state";
 
 export function PageHeader({ title, desc, actions }: { title: string; desc?: string; actions?: ReactNode }) {
   return (
@@ -37,8 +39,8 @@ export const Badge = ({ children, tone = "gray" }: { children: ReactNode; tone?:
 export const statusTone = (s: string): keyof typeof TONES => (["active", "paid", "ok", "delivered", "sent", "verified", "set", "closed"].includes(s) ? "green" : ["failed", "suspended", "bounced", "disputed", "disabled", "open"].includes(s) ? "red" : ["pending", "queued", "needs_changes", "draft", "in_review", "running"].includes(s) ? "amber" : "gray");
 
 const inputCls = "w-full rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm focus:border-ink focus:outline-none focus:ring-2 focus:ring-brand";
-export function Field({ label, name, type = "text", defaultValue, required, help, placeholder, min, max }: { label: string; name: string; type?: string; defaultValue?: string | number; required?: boolean; help?: string; placeholder?: string; min?: number; max?: number }) {
-  return (<label className="block text-sm"><span className="mb-1 block font-medium">{label}</span><input className={inputCls} name={name} type={type} defaultValue={defaultValue} required={required} placeholder={placeholder} min={min} max={max} autoComplete="off" />{help && <span className="mt-0.5 block text-xs text-muted">{help}</span>}</label>);
+export function Field({ label, name, type = "text", defaultValue, required, help, placeholder, min, max, minLength, inputMode }: { label: string; name: string; type?: string; defaultValue?: string | number; required?: boolean; help?: string; placeholder?: string; min?: number; max?: number; minLength?: number; inputMode?: "decimal" | "numeric" | "text" }) {
+  return (<label className="block text-sm"><span className="mb-1 block font-medium">{label}</span><input className={inputCls} name={name} type={type} defaultValue={defaultValue} required={required} placeholder={placeholder} min={min} max={max} minLength={minLength} inputMode={inputMode} autoComplete="off" />{help && <span className="mt-0.5 block text-xs text-muted">{help}</span>}</label>);
 }
 export function TextArea({ label, name, defaultValue, rows = 5, required }: { label: string; name: string; defaultValue?: string; rows?: number; required?: boolean }) {
   return (<label className="block text-sm"><span className="mb-1 block font-medium">{label}</span><textarea className={inputCls} name={name} rows={rows} defaultValue={defaultValue} required={required} /></label>);
@@ -47,17 +49,17 @@ export function Select({ label, name, options, defaultValue, allowEmpty }: { lab
   return (<label className="block text-sm"><span className="mb-1 block font-medium">{label}</span><select className={inputCls} name={name} defaultValue={defaultValue ?? ""}>{allowEmpty != null && <option value="">{allowEmpty}</option>}{options.map((o) => { const v = typeof o === "string" ? o : o.value; return <option key={v} value={v}>{typeof o === "string" ? o : o.label}</option>; })}</select></label>);
 }
 /** Dangerous actions need a reason (ADMIN_PLAN §4). */
-export const ReasonField = ({ label = "Reason (kept in the audit log)" }: { label?: string }) => <Field label={label} name="reason" required placeholder="At least 5 characters" />;
+export const ReasonField = ({ label = "Reason (kept in the audit log)" }: { label?: string }) => <Field label={label} name="reason" required minLength={5} placeholder="At least 5 characters" help="Required, at least 5 characters. It is kept in the audit log." />;
 export const Hidden = ({ name, value }: { name: string; value: string | number }) => <input type="hidden" name={name} value={value} />;
 export const Submit = ({ children, danger }: { children: ReactNode; danger?: boolean }) => (
   <SubmitButton className={`rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 ${danger ? "bg-red-600 text-white hover:bg-red-700 focus:ring-red-400" : "bg-ink text-white hover:bg-ink-soft focus:ring-brand"}`}>{children}</SubmitButton>
 );
 export const LinkButton = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className="rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm font-medium hover:bg-black/5">{children}</Link>;
 /** Collapsible action form: keeps tables tidy and makes the action a deliberate click. */
-export function ActionForm({ title, action, children, danger, button }: { title: string; action: (fd: FormData) => Promise<void>; children: ReactNode; danger?: boolean; button?: string }) {
+export function ActionForm({ title, action, children, danger, button }: { title: string; action: (prev: FormState, fd: FormData) => Promise<FormState>; children: ReactNode; danger?: boolean; button?: string }) {
   return (
     <details className="rounded-lg border border-black/10 bg-white"><summary className="cursor-pointer select-none px-3 py-1.5 text-sm font-medium">{title}</summary>
-      <form action={action} className="grid gap-3 border-t border-black/10 p-3">{children}<div><Submit danger={danger}>{button ?? title}</Submit></div></form>
+      <Form action={action} className="grid gap-3 border-t border-black/10 p-3">{children}<div><Submit danger={danger}>{button ?? title}</Submit></div></Form>
     </details>
   );
 }
@@ -73,16 +75,22 @@ export const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 export const num = (fd: FormData, k: string) => Number(fd.get(k) ?? 0);
 
 /**
- * Turns an adminAction result into a redirect with ?ok= / ?error=. `back` builds the return path from the form.
+ * Turns an adminAction result into what the form needs: success redirects with ?ok=1 (the form is done, so it starts empty);
+ * a validation or save error is RETURNED with everything that was typed, so the form keeps its values and shows the error
+ * next to the field and in a summary. Never thrown for expected errors. `back` builds the return path from the form.
  * Used inside "use server" files: export const x = formAction(adminAction(...), (fd) => "/users/...").
  */
 export function formAction<R>(run: (raw: unknown) => Promise<ActionResult<R>>, back: (fd: FormData) => string) {
-  return async (fd: FormData): Promise<void> => {
+  return async (_prev: FormState, fd: FormData): Promise<FormState> => {
     const res = await run(fd);
     const path = back(fd);
+    if (!res.ok) {
+      const details = res.error.details as { fieldErrors?: Record<string, string> } | undefined;
+      const fieldErrors = details?.fieldErrors ?? (res.error.field ? { [res.error.field]: res.error.message } : undefined);
+      return failure(fd, { formError: res.error.message, fieldErrors });
+    }
     revalidatePath(path.split("?")[0]!);
-    const sep = path.includes("?") ? "&" : "?";
-    redirect(res.ok ? `${path}${sep}ok=1` : `${path}${sep}error=${encodeURIComponent(res.error.message)}`);
+    redirect(`${path}${path.includes("?") ? "&" : "?"}ok=1`);
   };
 }
 export type SP = Promise<{ [k: string]: string | string[] | undefined }>;

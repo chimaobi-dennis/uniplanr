@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage, getAdminRuntime, canRole, billingReads } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Submit, when, type SP } from "../../../_ui";
@@ -23,7 +24,7 @@ export default async function ProvidersPage({ searchParams }: { searchParams: SP
             {edit && <div className="grid gap-2">
               <ActionForm title="Set or rotate a key" action={setKey}><Hidden name="provider" value={p.key} /><Select label="Field" name="name" options={p.keys.map((k) => k.name)} /><label className="block text-sm"><span className="mb-1 block font-medium">Value (write-only)</span><input name="value" type="password" autoComplete="new-password" required className="w-full rounded-lg border border-black/15 px-3 py-1.5" /></label><ReasonField /></ActionForm>
               <ActionForm title="Enable, mode, priority" action={configure}><Hidden name="provider" value={p.key} /><label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={p.enabled} /> Enabled</label><Select label="Mode" name="mode" options={["test", "live"]} defaultValue={p.mode} /><Field label="Priority" name="priority" type="number" defaultValue={p.priority} min={1} max={9} /><ReasonField /></ActionForm></div>}
-            {test && <div className="mt-2 flex gap-2"><form action={testConnection}><Hidden name="provider" value={p.key} /><Submit>Test connection</Submit></form><form action={verifyWebhook}><Hidden name="provider" value={p.key} /><Submit>Verify webhook</Submit></form></div>}
+            {test && <div className="mt-2 flex gap-2"><Form action={testConnection}><Hidden name="provider" value={p.key} /><Submit>Test connection</Submit></Form><Form action={verifyWebhook}><Hidden name="provider" value={p.key} /><Submit>Verify webhook</Submit></Form></div>}
           </Card>
         ))}
       </div>

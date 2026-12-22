@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
@@ -19,7 +20,7 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
     <main className="mx-auto max-w-4xl p-4">
       <PageHeader title={sc?.name ?? "New scholarship"} sub={e ? `Cycle ${e.cycle}` : "Draft"} actions={e && <Badge tone={e.reviewStatus === "published" ? "good" : "warn"}>{e.reviewStatus}</Badge>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
-      <form action={saveScholarship} className="space-y-4">
+      <Form action={saveScholarship} className="space-y-4">
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="scholarshipId" value={sc?.id ?? `sch_${id}`} />
         <Card title="Scheme">
@@ -54,16 +55,16 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
           <Field label="Reason"><input name="reason" className={input} /></Field>
         </Card>
         <SubmitButton className={btnPrimary}>Save draft</SubmitButton>
-      </form>
+      </Form>
       {e && (
         <>
           <Card title="Publish">
             {problems.length > 0 ? <ul className="mb-2 list-disc pl-5 text-sm text-red-800">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : <p className="mb-2 text-sm text-green-800">Ready for review.</p>}
-            <form action={publishScholarship}><input type="hidden" name="id" value={id} /><SubmitButton className={btn} disabled={problems.length > 0}>Approve and publish (manual)</SubmitButton></form>
+            <Form action={publishScholarship}><input type="hidden" name="id" value={id} /><SubmitButton className={btn} disabled={problems.length > 0}>Approve and publish (manual)</SubmitButton></Form>
           </Card>
           <Card title={`Programme links (${links.length})`}>
             <ul className="mb-3 text-sm">{links.slice(0, 20).map((l) => <li key={l.programEditionId}>{l.programEditionId} <span className="text-neutral-500">({l.scope}, source {l.source.url})</span></li>)}</ul>
-            <form action={bulkLink} className="grid grid-cols-3 gap-2">
+            <Form action={bulkLink} className="grid grid-cols-3 gap-2">
               <input type="hidden" name="scholarshipEditionId" value={id} />
               <select name="universityId" className={input} aria-label="University"><option value="">Any university</option>{universities.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
               <input name="field" placeholder="Field" className={input} aria-label="Field" />
@@ -71,7 +72,7 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
               <input name="sourceUrl" required type="url" placeholder="Source URL for these links" className={input} aria-label="Source URL" />
               <input name="reason" required minLength={5} placeholder="Reason" className={input} aria-label="Reason" />
               <SubmitButton className={btn}>Link in bulk</SubmitButton>
-            </form>
+            </Form>
           </Card>
         </>
       )}

@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getKnowledge } from "@/modules/knowledge";
@@ -18,7 +19,7 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
     <main className="mx-auto max-w-4xl p-4">
       <PageHeader title={e?.title ?? "New entry"} sub={e ? `v${e.version} · ${e.status}` : "Draft"} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
-      <form action={saveKnowledge} className="space-y-3">
+      <Form action={saveKnowledge} className="space-y-3">
         <input type="hidden" name="id" value={id} />
         <Field label="Title"><input name="title" required defaultValue={e?.title} className={input} /></Field>
         <Field label="Body"><textarea name="body" rows={10} defaultValue={e?.body} className={input} /></Field>
@@ -32,7 +33,7 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
         </div>
         <Field label="Reason"><input name="reason" className={input} /></Field>
         <SubmitButton className={btnPrimary}>Save as draft (new version)</SubmitButton>
-      </form>
+      </Form>
       {e && (
         <>
           <Card title="Preview: how chat sees it">
@@ -41,12 +42,12 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
           </Card>
           <Card title="Publish">
             {problems.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-red-800">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-            <form action={publishKnowledge}><input type="hidden" name="id" value={id} /><SubmitButton className={btn} disabled={problems.length > 0}>Publish (manual)</SubmitButton></form>
+            <Form action={publishKnowledge}><input type="hidden" name="id" value={id} /><SubmitButton className={btn} disabled={problems.length > 0}>Publish (manual)</SubmitButton></Form>
           </Card>
           <Card title={`Version history (${versions.length})`}>
             {versions.map((v) => (
-              <form key={v.version} action={rollbackKnowledge} className="mb-1 flex items-center gap-2 text-sm"><input type="hidden" name="id" value={id} /><input type="hidden" name="version" value={v.version} /><span>v{v.version}: {v.title}</span>
-                <input name="reason" required minLength={5} placeholder="Reason" className={`${input} max-w-xs`} aria-label="Reason" /><SubmitButton className={btn}>Restore as draft</SubmitButton></form>
+              <Form key={v.version} action={rollbackKnowledge} className="mb-1 flex items-center gap-2 text-sm"><input type="hidden" name="id" value={id} /><input type="hidden" name="version" value={v.version} /><span>v{v.version}: {v.title}</span>
+                <input name="reason" required minLength={5} placeholder="Reason" className={`${input} max-w-xs`} aria-label="Reason" /><SubmitButton className={btn}>Restore as draft</SubmitButton></Form>
             ))}
           </Card>
         </>

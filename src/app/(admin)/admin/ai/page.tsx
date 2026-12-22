@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole, aiConsole } from "@/modules/admin";
@@ -59,8 +60,8 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
           <Select label="Provider" name="providerKey" options={providers.map((p) => p.key)} />
           <Field label="Provider model id (as the vendor names it)" name="providerModelId" required />
           <Field label="Display name" name="displayName" required />
-          <Field label="Input price, micro-USD per million tokens" name="inMicro" required />
-          <Field label="Output price, micro-USD per million tokens" name="outMicro" required />
+          <Field label="Input price (USD per million tokens)" name="inUsd" required inputMode="decimal" placeholder="e.g. 0.10" help="Type dollars as the vendor shows them: 0.10 means $0.10 per million tokens (stored as 100000 micro-USD)." />
+          <Field label="Output price (USD per million tokens)" name="outUsd" required inputMode="decimal" placeholder="e.g. 0.50" help="Same: 0.50 means $0.50 per million tokens (stored as 500000 micro-USD)." />
           <ReasonField />
         </ActionForm></div>
       )}
@@ -71,7 +72,7 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
               <tr key={r.id}>
                 <Td>{r.task}</Td><Td>v{r.version}</Td><Td>{name(r.primaryModelId)}</Td><Td>{r.fallbackModelIds.map(name).join(" → ") || "—"}</Td>
                 <Td>{Object.entries(r.planOverrides).map(([p, m]) => `${p}: ${name(m!)}`).join(", ") || "—"}</Td><Td>{r.canaryPercent}%</Td><Td>{when(r.updatedAt)}</Td>
-                <Td>{can("ai.routes.activate") && <form action={rollbackRoute}><Hidden name="task" value={r.task} /><Submit>Rollback</Submit></form>}</Td>
+                <Td>{can("ai.routes.activate") && <Form action={rollbackRoute}><Hidden name="task" value={r.task} /><Submit>Rollback</Submit></Form>}</Td>
               </tr>
             ))}
           </Table>
@@ -87,7 +88,7 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
             <Card title="Drafts awaiting activation">
               {drafts.length === 0 && <p className="text-sm text-muted">None. Activation needs an active primary model that passed a test for the task.</p>}
               {drafts.map((r) => (
-                <form key={r.id} action={promoteRoute} className="flex items-center gap-3 py-1"><Hidden name="routeId" value={r.id} /><span>{r.task} v{r.version} → {name(r.primaryModelId)}</span><Submit>Activate</Submit></form>
+                <Form key={r.id} action={promoteRoute} className="flex items-center gap-3 py-1"><Hidden name="routeId" value={r.id} /><span>{r.task} v{r.version} → {name(r.primaryModelId)}</span><Submit>Activate</Submit></Form>
               ))}
             </Card>
           )}
@@ -114,12 +115,12 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
                 <Td><Badge tone={p.keyStatus === "missing" ? "red" : "green"}>{p.keyStatus === "env" ? "from environment" : p.keyStatus === "set" ? "set" : "not set"}</Badge>{p.last4 ? <span className="ml-2 font-mono text-xs">…{p.last4}</span> : null}</Td>
                 <Td>{p.lastTestAt ? `${when(p.lastTestAt)} ${p.lastTestOk ? "ok" : "failed"}` : "never"}</Td>
                 <Td>{can("ai.providers.edit") && (
-                  <form action={setProviderKey} className="flex items-center gap-2"><Hidden name="id" value={p.id} />
+                  <Form action={setProviderKey} className="flex items-center gap-2"><Hidden name="id" value={p.id} />
                     <input type="password" name="key" required minLength={8} autoComplete="off" spellCheck={false} placeholder="Paste API key" aria-label={`${p.name} API key`} className="w-56 rounded border border-ink/20 px-2 py-1 font-mono text-xs" />
-                    <Submit>Save key</Submit></form>)}</Td>
+                    <Submit>Save key</Submit></Form>)}</Td>
                 <Td><div className="flex gap-2">
-                  {can("ai.providers.edit") && <form action={testProvider}><Hidden name="id" value={p.id} /><Submit>Test connection</Submit></form>}
-                  {can("ai.providers.edit") && p.keyStatus === "set" && <form action={clearProviderKey}><Hidden name="id" value={p.id} /><Submit>Remove key</Submit></form>}
+                  {can("ai.providers.edit") && <Form action={testProvider}><Hidden name="id" value={p.id} /><Submit>Test connection</Submit></Form>}
+                  {can("ai.providers.edit") && p.keyStatus === "set" && <Form action={clearProviderKey}><Hidden name="id" value={p.id} /><Submit>Remove key</Submit></Form>}
                 </div></Td></tr>
             ))}
           </Table>

@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
@@ -20,7 +21,7 @@ export default async function AdvisorsPage({ searchParams }: { searchParams: SP 
       {isManager && <div className="mb-4 grid gap-4 min-[1100px]:grid-cols-2">
         <Card title="Workload"><Table head={["Advisor", "Assigned", "Overdue SLA"]}>{rt.advisors.workload().map((w) => <tr key={w.advisor.id}><Td>{w.advisor.name}</Td><Td>{w.assigned}</Td><Td>{w.overdue ? <Badge tone="red">{w.overdue}</Badge> : 0}</Td></tr>)}</Table></Card>
         <Card title={`Premium without an advisor (${rt.advisors.unassignedPremium().length})`}>
-          {rt.advisors.unassignedPremium().slice(0, 5).map((u) => <form key={u.id} action={assignAdvisor} className="flex items-end gap-2 py-1"><Hidden name="studentId" value={u.id} /><span className="w-40 truncate">{u.name}</span><Select label="" name="advisorId" options={[{ value: "auto", label: "Auto (least loaded)" }, ...advisors.map((a) => ({ value: a.id, label: a.name }))]} /><Hidden name="reason" value="assign unassigned premium student" /><SubmitButton className="rounded-lg bg-ink px-3 py-1.5 text-white">Assign</SubmitButton></form>)}
+          {rt.advisors.unassignedPremium().slice(0, 5).map((u) => <Form key={u.id} action={assignAdvisor} className="flex items-end gap-2 py-1"><Hidden name="studentId" value={u.id} /><span className="w-40 truncate">{u.name}</span><Select label="" name="advisorId" options={[{ value: "auto", label: "Auto (least loaded)" }, ...advisors.map((a) => ({ value: a.id, label: a.name }))]} /><Hidden name="reason" value="assign unassigned premium student" /><SubmitButton className="rounded-lg bg-ink px-3 py-1.5 text-white">Assign</SubmitButton></Form>)}
         </Card></div>}
       <Table head={["Student", "Milestone", "Since", "SLA due", ...(isManager ? ["Advisor"] : [])]} empty={rows.length ? undefined : "No assigned students."}>
         {rows.map((r) => <tr key={r.studentId}><Td><Link className="font-medium hover:underline" href={`/admin/advisors/${r.studentId}`}>{r.student.name}</Link></Td><Td>{r.milestone}</Td><Td>{when(r.since)}</Td><Td><Badge tone={r.slaDueAt < "2026-12-22T09:00:00Z" ? "red" : "green"}>{when(r.slaDueAt)}</Badge></Td>{isManager && <Td>{r.advisorId}</Td>}</tr>)}

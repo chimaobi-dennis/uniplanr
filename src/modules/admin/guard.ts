@@ -124,7 +124,9 @@ export function adminAction<S extends z.ZodType, R>(
       const parsed = opts.schema.safeParse(raw instanceof FormData ? Object.fromEntries(raw.entries()) : raw);
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
-        return { ok: false, error: { code: "validation_failed", message: issue?.message ?? "Invalid input", field: issue?.path.join(".") } };
+        const fieldErrors: Record<string, string> = {};
+        for (const i of parsed.error.issues) { const k = i.path.join("."); if (k && !(k in fieldErrors)) fieldErrors[k] = i.message; }
+        return { ok: false, error: { code: "validation_failed", message: issue?.message ?? "Invalid input", field: issue?.path.join("."), details: { fieldErrors } } };
       }
       const reason = (parsed.data as Record<string, unknown>)[opts.reasonField ?? "reason"];
       const ctx = await authorize(permission, opts.resource?.(parsed.data), { reason: typeof reason === "string" ? reason : undefined });

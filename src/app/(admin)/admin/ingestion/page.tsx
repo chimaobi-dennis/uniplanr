@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getIngestion } from "@/modules/ingestion";
@@ -24,7 +25,7 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
         ))}
       </div>
       <Card title="Start a run (cost preview and per-run cap enforced)">
-        <form action={startIngestion} className="grid grid-cols-3 gap-3">
+        <Form action={startIngestion} className="grid grid-cols-3 gap-3">
           <Field label="Source"><select name="kind" className={input}><option value="portal_listing">Portal listing</option><option value="university_page">University page</option><option value="csv">CSV / JSON</option></select></Field>
           <Field label="URL"><input name="url" type="url" className={input} placeholder="https://" /></Field>
           <Field label="Period"><select name="admissionPeriodId" className={input}>{periods.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
@@ -33,7 +34,7 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
           <Field label="Reason"><input name="reason" className={input} /></Field>
           <SubmitButton className={btnPrimary}>Start run</SubmitButton>
           <Link className={btn} href="/admin/ingestion/manual">Manual paste / upload fallback</Link>
-        </form>
+        </Form>
       </Card>
       <Card title="Queue by kind"><Table head={["Kind", "Items"]}>{Object.entries(byKind).map(([k, n]) => <tr key={k}><td className="px-2 py-2"><Link className="underline" href={`/admin/ingestion/review?kind=${k}`}>{k}</Link></td><td className="px-2 py-2">{n}</td></tr>)}</Table></Card>
     </main>

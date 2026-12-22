@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage, getAdminRuntime } from "@/modules/admin";
 import { Badge, Card, Notice, PageHeader, ReasonField, Select, Table, Td, one, type SP } from "../../../_ui";
@@ -18,7 +19,7 @@ export default async function BulkAssignPage({ searchParams }: { searchParams: S
       <PageHeader title="Bulk assign advisors" desc="Select students, preview the result (dry run), then apply. Reassigning revokes any shared portal access." />
       <Notice sp={sp as { ok?: string; error?: string }} />
       <Card title={`Premium students (${candidates.length})`}>
-        <form action={bulkAssign} className="space-y-3">
+        <Form action={bulkAssign} className="space-y-3">
           <Table head={["", "Student", "Plan", "Advisor"]} empty={candidates.length ? undefined : "Nothing to assign."}>
             {candidates.map((u) => <tr key={u.id}><Td><input type="checkbox" name="studentIds" value={u.id} aria-label={`Select ${u.name}`} /></Td><Td>{u.name}</Td><Td><Badge tone="blue">{u.plan}</Badge></Td><Td>{u.advisorId ?? "—"}</Td></tr>)}
           </Table>
@@ -28,7 +29,7 @@ export default async function BulkAssignPage({ searchParams }: { searchParams: S
           </div>
           <ReasonField />
           <SubmitButton className="rounded-lg bg-ink px-3 py-2 text-white">Run</SubmitButton>
-        </form>
+        </Form>
         <p className="mt-3 text-sm text-muted">Filter: <a className="underline" href="?only=unassigned">unassigned</a> · <a className="underline" href="?only=all">all premium</a></p>
       </Card>
     </>

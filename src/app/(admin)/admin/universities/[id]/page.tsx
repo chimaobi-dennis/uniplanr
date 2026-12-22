@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
@@ -16,7 +17,7 @@ export default async function UniversityEditor({ params, searchParams }: { param
     <main className="mx-auto max-w-4xl p-4">
       <PageHeader title={u?.name ?? "New university"} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
-      <form action={saveUniversity} className="grid grid-cols-3 gap-3">
+      <Form action={saveUniversity} className="grid grid-cols-3 gap-3">
         <input type="hidden" name="id" value={id} />
         <Field label="Name"><input name="name" required defaultValue={u?.name} className={input} /></Field>
         <Field label="University code (portal prefix)"><input name="universityCode" defaultValue={u?.universityCode} className={input} /></Field>
@@ -29,14 +30,14 @@ export default async function UniversityEditor({ params, searchParams }: { param
         <label className="mt-6 flex items-center gap-2 text-sm"><input type="checkbox" name="partnership" defaultChecked={u?.partnership} />Partnership (shown on Partnerships page)</label>
         <Field label="Reason"><input name="reason" className={input} /></Field>
         <SubmitButton className={btnPrimary}>Save</SubmitButton>
-      </form>
+      </Form>
       {u && (
         <>
           <Card title={`Files (logo, cover, documents) · ${files.length}`}>
             <ul className="mb-2 text-sm">{files.map((f) => <li key={f.id}>{f.kind}: {f.name}</li>)}</ul>
-            <form action={addUniversityFile} className="grid grid-cols-4 gap-2"><input type="hidden" name="universityId" value={id} />
+            <Form action={addUniversityFile} className="grid grid-cols-4 gap-2"><input type="hidden" name="universityId" value={id} />
               <input name="name" required placeholder="Name" className={input} aria-label="File name" /><select name="kind" className={input} aria-label="Kind"><option>logo</option><option>cover</option><option>document</option></select>
-              <input name="url" type="url" required placeholder="Storage URL" className={input} aria-label="URL" /><SubmitButton className={btn}>Add</SubmitButton></form>
+              <input name="url" type="url" required placeholder="Storage URL" className={input} aria-label="URL" /><SubmitButton className={btn}>Add</SubmitButton></Form>
             <p className="mt-1 text-xs text-neutral-600">Files live in storage buckets, not on the web server disk.</p>
           </Card>
           <Card title="Linked editions"><Table head={["Edition", "Code", "Status"]}>{eds.map((e) => <tr key={e.id}><td className="px-2 py-2">{e.id}</td><td className="px-2 py-2">{e.programCode}</td><td className="px-2 py-2">{e.status}/{e.reviewStatus}</td></tr>)}</Table></Card>

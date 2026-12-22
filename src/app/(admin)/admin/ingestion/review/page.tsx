@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getIngestion } from "@/modules/ingestion";
@@ -18,11 +19,11 @@ export default async function ReviewQueue({ searchParams }: { searchParams: SP }
       <PageHeader title="Review queue" sub={`${items.length} pending`} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {sp1(q.accepted) && <p className="mb-3 rounded bg-green-50 px-3 py-2 text-sm">Accepted {sp1(q.accepted)}; {sp1(q.refused)} kept for manual review (changes beyond expected, or anomaly flags).</p>}
-      <form action={bulkAccept} className="mb-3 flex items-end gap-2">
+      <Form action={bulkAccept} className="mb-3 flex items-end gap-2">
         <input name="reason" required minLength={5} placeholder="Reason" className={`${input} max-w-xs`} aria-label="Reason" />
         <SubmitButton className={btnPrimary}>Bulk-accept expected changes</SubmitButton>
         <span className="text-xs text-neutral-600">Only new code / dates shifted by a year. Any anomaly flag blocks bulk accept. Accepting does not publish.</span>
-      </form>
+      </Form>
       <Table head={["Subject", "Kind", "Summary", "Flags", ""]}>
         {items.map((i) => (
           <tr key={i.id}>

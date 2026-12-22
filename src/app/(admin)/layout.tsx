@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -56,13 +57,13 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <p className="truncate px-2 py-1 text-xs text-muted" title={me?.email}>{me?.name || me?.email}</p>
           <Link href="/settings" className="block rounded-md px-2 py-1.5 hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">Account settings</Link>
           <Link href="/" className="block rounded-md px-2 py-1.5 hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">View site</Link>
-          <form action={logoutAction}><SubmitButton className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">Sign out</SubmitButton></form>
+          <Form action={logoutAction}><SubmitButton className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">Sign out</SubmitButton></Form>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
         <details className="border-b border-black/10 bg-white p-2 min-[900px]:hidden"><summary className="cursor-pointer px-2 font-medium">Menu</summary>
           <nav className="grid grid-cols-2 gap-1 pt-2">{items.map((n) => <Link key={n.href} href={n.href} className="rounded-md px-2 py-1.5 hover:bg-black/5">{n.label}</Link>)}
-            <form action={logoutAction}><SubmitButton className="w-full rounded-md px-2 py-1.5 text-left hover:bg-black/5">Sign out</SubmitButton></form></nav>
+            <Form action={logoutAction}><SubmitButton className="w-full rounded-md px-2 py-1.5 text-left hover:bg-black/5">Sign out</SubmitButton></Form></nav>
         </details>
         <main className="mx-auto max-w-[1400px] p-5">{children}</main>
       </div>

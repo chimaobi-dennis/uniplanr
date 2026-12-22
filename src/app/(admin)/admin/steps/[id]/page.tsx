@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
@@ -23,12 +24,12 @@ export default async function StepEditor({ params, searchParams }: { params: Pro
       {canPublish && (
         <Card title="Publish a new version">
           <p className="mb-2 text-sm">Use “Preview affected plans” in the builder first. Completed steps and student answers are never changed.</p>
-          <form action={publishTemplate} className="flex flex-wrap items-center gap-3">
+          <Form action={publishTemplate} className="flex flex-wrap items-center gap-3">
             <input type="hidden" name="id" value={t.id} />
             <label className="text-sm"><input type="checkbox" name="addToExisting" /> Also add to existing plans (open steps only)</label>
             <input name="reason" required minLength={5} className={`${input} max-w-xs`} placeholder="Reason" aria-label="Reason" />
             <SubmitButton className={btnPrimary}>Publish (manual)</SubmitButton>
-          </form>
+          </Form>
         </Card>
       )}
     </main>

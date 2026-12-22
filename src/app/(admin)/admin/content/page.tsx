@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { newId } from "../catalog/_lib/run";
@@ -25,7 +26,7 @@ export default async function ContentPage({ searchParams }: { searchParams: SP }
         {posts.map((p) => <tr key={p.id}><td className="px-2 py-2"><Link className="underline" href={`/admin/content?post=${p.id}`}>{p.title}</Link></td><td className="px-2 py-2">{p.category}</td><td className="px-2 py-2"><Badge tone={p.status === "published" ? "good" : "warn"}>{p.status}</Badge></td><td className="px-2 py-2">{postChecks(p).join("; ") || "ok"}</td></tr>)}
       </Table>
       <Card title={cur ? "Edit draft" : "New post"}>
-        <form action={savePost} className="grid grid-cols-2 gap-3">
+        <Form action={savePost} className="grid grid-cols-2 gap-3">
           <input type="hidden" name="id" value={id} />
           <Field label="Title"><input name="title" required defaultValue={cur?.title} className={input} /></Field>
           <Field label="Slug"><input name="slug" required defaultValue={cur?.slug} className={input} /></Field>
@@ -35,8 +36,8 @@ export default async function ContentPage({ searchParams }: { searchParams: SP }
           <Field label="Reason"><input name="reason" className={input} /></Field>
           <div className="col-span-2"><Field label="Body (markdown)"><textarea name="body" rows={10} defaultValue={cur?.body} className={input} /></Field></div>
           <SubmitButton className={btnPrimary}>Save draft</SubmitButton>
-        </form>
-        {cur && canPublish && <form action={publishPost} className="mt-3"><input type="hidden" name="id" value={cur.id} /><SubmitButton className={btn}>Publish / schedule (checks must pass)</SubmitButton></form>}
+        </Form>
+        {cur && canPublish && <Form action={publishPost} className="mt-3"><input type="hidden" name="id" value={cur.id} /><SubmitButton className={btn}>Publish / schedule (checks must pass)</SubmitButton></Form>}
       </Card>
     </main>
   );

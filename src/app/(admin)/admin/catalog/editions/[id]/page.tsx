@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
@@ -36,7 +37,7 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
       <PageHeader title={`${v.program.name} · ${e.programCode}`} sub={`${v.university.name} · ${e.intakeTerm} ${e.academicYear}`} actions={<><Badge>{e.status}</Badge><Badge tone={readOnly ? "good" : "warn"}>{e.reviewStatus}</Badge></>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {e.needsVerification.length > 0 && <p className="mb-3 rounded bg-amber-50 px-3 py-2 text-sm text-amber-900">Needs verification: {e.needsVerification.join(", ")}</p>}
-      <form action={saveEdition}>
+      <Form action={saveEdition}>
         <input type="hidden" name="id" value={e.id} />
         <fieldset disabled={readOnly} className="space-y-4">
           <Card title="Identity and lifecycle">
@@ -131,7 +132,7 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
             <SubmitButton name="mode" value="submit" className={btnPrimary}>Submit for review</SubmitButton>
           </div>
         </fieldset>
-      </form>
+      </Form>
       {canPublish && e.reviewStatus === "in_review" && (
         <Card title="Review">
           <p className="mb-2 text-sm">Submitted by {submission.submittedBy ?? "unknown"}. A different person must approve. Publishing is always a manual action.</p>

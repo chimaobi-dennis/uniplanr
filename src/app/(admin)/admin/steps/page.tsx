@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getGuides } from "@/modules/guides";
@@ -31,42 +32,42 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
       ))}
       <div className="mb-4 grid grid-cols-2 gap-4">
         <Card title="New step">
-          <form action={createStep} className="space-y-2">
+          <Form action={createStep} className="space-y-2">
             <select name="trackKey" required className={input} aria-label="Track" defaultValue="">{[<option key="" value="" disabled>Track…</option>, ...tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)]}</select>
             <Field label="Title"><input name="title" required minLength={2} className={input} /></Field>
             <Field label="Type"><select name="stepType" className={input} defaultValue="information">{["information", "document", "form", "payment", "registration", "program", "admission", "verification", "appointment", "research", "decision"].map((x) => <option key={x}>{x}</option>)}</select></Field>
             <Field label="Summary (optional)"><input name="summary" className={input} /></Field>
             <SubmitButton className={btnPrimary}>Create draft step</SubmitButton>
             <p className="text-xs text-neutral-600">Opens the builder. The step stays a draft until a manager publishes it.</p>
-          </form>
+          </Form>
         </Card>
         <Card title="New track">
-          <form action={createTrack} className="space-y-2">
+          <Form action={createTrack} className="space-y-2">
             <Field label="Name"><input name="name" required minLength={2} className={input} placeholder="Residence permit" /></Field>
             <Field label="Key (optional)" hint="lower-case letters, digits, - or _"><input name="key" className={input} /></Field>
             <Field label="Needs entitlement (optional)"><input name="entitlement" className={input} placeholder="scholarshipMatching" /></Field>
             <label className="block text-sm"><input type="checkbox" name="requiresAcceptedOffer" /> Unlocks once an offer is accepted</label>
             <SubmitButton className={btnPrimary}>Create track</SubmitButton>
-          </form>
+          </Form>
         </Card>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <Card title="Generate with AI (draft only)">
-          <form action={generateSteps} className="space-y-2">
+          <Form action={generateSteps} className="space-y-2">
             <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
             <Field label="Prompt"><textarea name="prompt" rows={3} required minLength={5} className={input} placeholder="Create the residence-permit track for non-EU students" /></Field>
             <Field label="Source URL (optional)"><input name="sourceUrl" type="url" className={input} /></Field>
             <Field label="Or paste source text"><textarea name="sourceText" rows={3} className={input} /></Field>
             <SubmitButton className={btnPrimary}>Generate drafts</SubmitButton>
-          </form>
+          </Form>
         </Card>
         <Card title="Import legacy step JSON">
-          <form action={importLegacy} className="space-y-2">
+          <Form action={importLegacy} className="space-y-2">
             <select name="trackKey" className={input} aria-label="Track">{tracks.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
             <textarea name="json" rows={6} required className={`${input} font-mono`} aria-label="Legacy JSON" />
             <p className="text-xs text-neutral-600">Livewire handlers are dropped. Portal-login (externalAccount) blocks and credential fields are never imported.</p>
             <SubmitButton className={btn}>Import as drafts</SubmitButton>
-          </form>
+          </Form>
         </Card>
       </div>
     </main>

@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
@@ -30,7 +31,7 @@ export default async function ReviewItemPage({ params, searchParams }: { params:
           {item.evidence.map((e, k) => <blockquote key={k} className="mb-2 border-l-4 border-neutral-300 pl-3 text-sm"><a className="underline" href={e.url} target="_blank" rel="noreferrer noopener">{e.url}</a>{e.page ? ` p.${e.page}` : ""}<p>{e.quote}</p></blockquote>)}
         </Card>
         <Card title="Extracted values (edit field-level before accepting)">
-          <form action={decideItem} className="space-y-2">
+          <Form action={decideItem} className="space-y-2">
             <input type="hidden" name="itemId" value={item.id} />
             <textarea name="proposed" rows={10} defaultValue={JSON.stringify(item.proposed, null, 2)} className={`${input} font-mono text-xs`} aria-label="Proposed values (JSON)" />
             <input name="why" className={input} placeholder="Reason (needed to reject)" aria-label="Reason" />
@@ -40,7 +41,7 @@ export default async function ReviewItemPage({ params, searchParams }: { params:
               <SubmitButton name="decision" value="reject" className={btn}>Reject</SubmitButton>
             </div>
             <p className="text-xs text-neutral-600">Accepting records the decision. The edition is published separately by a manager.</p>
-          </form>
+          </Form>
         </Card>
       </div>
     </main>

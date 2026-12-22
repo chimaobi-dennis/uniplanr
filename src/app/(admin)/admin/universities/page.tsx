@@ -1,3 +1,4 @@
+import { Form } from "@/components/ui/form";
 import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { newId } from "../catalog/_lib/run";
@@ -20,12 +21,12 @@ export default async function UniversitiesPage({ searchParams }: { searchParams:
         {unis.map((u) => <tr key={u.id}><td className="px-2 py-2"><Link className="underline" href={`/admin/universities/${u.id}`}>{u.name}</Link></td><td className="px-2 py-2 font-mono">{u.universityCode}</td><td className="px-2 py-2">{u.city}</td><td className="px-2 py-2">{u.ranking ?? "-"}</td><td className="px-2 py-2">{u.partnership ? <Badge tone="good">partner</Badge> : "-"}</td><td className="px-2 py-2">{progs.filter((p) => p.universityId === u.id).length}</td><td className="px-2 py-2">{u.status}</td></tr>)}
       </Table>
       <Card title="Merge duplicate universities">
-        <form action={mergeUniversities} className="flex flex-wrap gap-2">
+        <Form action={mergeUniversities} className="flex flex-wrap gap-2">
           <select name="keepId" className={`${input} max-w-xs`} aria-label="Keep">{unis.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
           <select name="dropId" className={`${input} max-w-xs`} aria-label="Merge away">{unis.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
           <input name="reason" required minLength={5} className={`${input} max-w-xs`} placeholder="Reason" aria-label="Reason" />
           <SubmitButton className={btn}>Merge (second into first)</SubmitButton>
-        </form>
+        </Form>
       </Card>
     </main>
   );
