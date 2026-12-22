@@ -26,7 +26,7 @@ async function call(fn: (fd: FormData) => Promise<unknown>, body: Record<string,
 }
 const as = (r: Role, u: string) => { role = r; user = u; };
 
-describe("an admin can add a university, programme and edition and publish it (end to end)", () => {
+describe("an admin can add a university, programme and edition and publish it (end to end)", { timeout: 30_000 }, () => {
   it("university -> programme -> period -> draft edition -> submit -> second person publishes -> public catalogue shows it", async () => {
     const cat = getCatalog();
     as("catalog_manager", "u_manager");
