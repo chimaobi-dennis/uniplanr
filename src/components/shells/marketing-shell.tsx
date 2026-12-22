@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SiteHeader } from "@/components/site-header";
+import { SiteHeader } from "@/components/site-header-shell";
 import { SiteFooter } from "@/components/site-footer";
 
 /** Public pages: floating pill header, footer. Renders the page's <main> landmark. */

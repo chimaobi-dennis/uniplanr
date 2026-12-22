@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppError } from "@/contracts";
 import { canRole, requireStaff, type AdminPermission } from "@/modules/admin";
+import { getAccounts } from "@/modules/accounts";
+import { logoutAction } from "@/app/(auth)/actions";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 /** Admin shell. Nav only *reflects* permissions; every page re-checks with guardPage(). */
 const NAV: { href: string; label: string; perm: AdminPermission; group: string }[] = [
@@ -36,6 +39,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     if (e instanceof AppError && e.details?.reason === "two_factor_required") redirect("/login?step=2fa&next=/admin/dashboard");
     redirect("/");
   }
+  const me = await getAccounts().whoAmI();
   const items = NAV.filter((n) => canRole(roles, n.perm));
   const groups = [...new Set(items.map((n) => n.group))];
   return (
@@ -48,10 +52,18 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             {items.filter((n) => n.group === g).map((n) => <Link key={n.href} href={n.href} className="block rounded-md px-2 py-1.5 hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">{n.label}</Link>)}
           </nav>
         ))}
+        <div className="mt-4 border-t border-black/10 pt-3" aria-label="Account">
+          <div className="px-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Account</div>
+          <p className="truncate px-2 py-1 text-xs text-muted" title={me?.email}>{me?.name || me?.email}</p>
+          <Link href="/settings" className="block rounded-md px-2 py-1.5 hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">Account settings</Link>
+          <Link href="/" className="block rounded-md px-2 py-1.5 hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">View site</Link>
+          <form action={logoutAction}><SubmitButton className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-brand">Sign out</SubmitButton></form>
+        </div>
       </aside>
       <div className="min-w-0 flex-1">
         <details className="border-b border-black/10 bg-white p-2 min-[900px]:hidden"><summary className="cursor-pointer px-2 font-medium">Menu</summary>
-          <nav className="grid grid-cols-2 gap-1 pt-2">{items.map((n) => <Link key={n.href} href={n.href} className="rounded-md px-2 py-1.5 hover:bg-black/5">{n.label}</Link>)}</nav>
+          <nav className="grid grid-cols-2 gap-1 pt-2">{items.map((n) => <Link key={n.href} href={n.href} className="rounded-md px-2 py-1.5 hover:bg-black/5">{n.label}</Link>)}
+            <form action={logoutAction}><SubmitButton className="w-full rounded-md px-2 py-1.5 text-left hover:bg-black/5">Sign out</SubmitButton></form></nav>
         </details>
         <main className="mx-auto max-w-[1400px] p-5">{children}</main>
       </div>

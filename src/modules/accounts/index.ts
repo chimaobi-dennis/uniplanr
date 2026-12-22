@@ -1,7 +1,7 @@
 import { selectModule } from "../_shared/select";
 import { createAccountsFake } from "./fake";
 import { createAccountsReal } from "./real";
-export type { AccessSubject, AccountsApi, LoginInput, LoginResult, RegisterInput } from "./api";
+export type { AccessSubject, AccountsApi, Identity, LoginInput, LoginResult, RegisterInput } from "./api";
 export { createAccountsFake } from "./fake";
 export { fixtureProfile, fixtureSession } from "./fixtures";
 export { E2E_COOKIE, GUEST_COOKIE, SESSION_COOKIE } from "./context";

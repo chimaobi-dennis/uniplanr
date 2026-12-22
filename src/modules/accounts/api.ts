@@ -1,6 +1,18 @@
 import type { DataParticipant } from "./types";
 import type { Actor, ConsentRecord, Permission, ProfilePatch, Role, Session, StudentProfile } from "@/contracts";
 
+/** What the header and account menu show: who is signed in, and what they may open. Never includes secrets. */
+export interface Identity {
+  userId: string;
+  email: string;
+  name: string | null;
+  roles: Role[];
+  /** Staff whose 2FA is not yet verified in this session are signed in but not admitted. */
+  twoFactorVerified: boolean;
+  /** Whether the authenticator app has been set up (false: staff still need to finish setup). */
+  twoFactorEnabled: boolean;
+}
+
 /** What `can()` (WS-J1) needs about the caller. Always derived from the session, never from request input. */
 export interface AccessSubject {
   userId: string;
@@ -43,6 +55,8 @@ export interface AccountsApi {
   peekActor(): Promise<Actor | null>;
   /** Roles + permissions + 2FA state for WS-J1's can(). Null when anonymous. */
   getAccessSubject(): Promise<AccessSubject | null>;
+  /** The signed-in person for display (name, email, roles). Null for guests and signed-out visitors. Read-only: safe in Server Component renders. */
+  whoAmI(): Promise<Identity | null>;
   /** No signup wall: an anonymous session starts immediately. Idempotent per browser. */
   startAnonymousSession(): Promise<Session>;
   /** Merges profile, conversation and saved programmes into the user (nothing is lost). Idempotent. */

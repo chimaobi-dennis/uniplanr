@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { links } from "@/lib/links";
+import { Suspense } from "react";
+import { AccountMenu } from "@/components/account/account-menu";
 import { SmartLink } from "@/components/ui/smart-link";
 
 const columns = [
@@ -41,6 +43,7 @@ export function SiteFooter() {
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
             Your global study lifetool. From first thought to final graduation, we guide you every step of your study abroad journey.
           </p>
+          <div className="mt-4 min-h-10"><Suspense fallback={null}><AccountMenu variant="footer" /></Suspense></div>
         </div>
         {columns.map((col) => (
           <div key={col.title}>

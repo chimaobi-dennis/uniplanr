@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { getAccounts } from "@/modules/accounts";
 import { safeNext } from "./safe-next";
+import { landingPath } from "./home-for";
+import type { LoginResult } from "@/modules/accounts";
 
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
 const bot = (f: FormData) => str(f, "cf-turnstile-response") || undefined;
@@ -20,17 +22,17 @@ const msgOf = (e: unknown) => {
   return "Something went wrong on our side. Please try again; if it keeps happening, the details are in the server log.";
 };
 
-async function dest(r: { status: string }, next: string): Promise<string> {
+function dest(r: LoginResult, next: string): string {
   if (r.status === "two_factor_required") return `/2fa?next=${encodeURIComponent(next)}`;
   if (r.status === "two_factor_setup_required") return `/2fa?setup=1&next=${encodeURIComponent(next)}`;
-  return next;
+  return landingPath(next, r.session.roles);
 }
 
 export async function loginAction(f: FormData) {
   const next = safeNext(f.get("next"));
   let to: string;
   try {
-    to = await dest(await getAccounts().login({ email: str(f, "email"), password: str(f, "password"), botToken: bot(f) }), next);
+    to = dest(await getAccounts().login({ email: str(f, "email"), password: str(f, "password"), botToken: bot(f) }), next);
   } catch (e) {
     return back("/login", msgOf(e), `&next=${encodeURIComponent(next)}`);
   }
@@ -85,13 +87,15 @@ export async function resendVerificationAction(f: FormData) {
 export async function twoFactorAction(f: FormData) {
   const next = safeNext(f.get("next"));
   const acc = getAccounts();
+  let to: string;
   try {
     if (f.get("setup") === "1") await acc.confirmTwoFactorSetup(str(f, "code"));
     else await acc.verifyTwoFactor(str(f, "code"));
+    to = landingPath(next, (await acc.whoAmI())?.roles ?? []);
   } catch (e) {
     return back("/2fa", msgOf(e), `${f.get("setup") === "1" ? "&setup=1" : ""}&next=${encodeURIComponent(next)}`);
   }
-  redirect(next);
+  redirect(to);
 }
 
 export async function magicLinkRequestAction(f: FormData) {
@@ -104,7 +108,7 @@ export async function magicLinkRequestAction(f: FormData) {
 
 export async function magicLinkConsumeAction(f: FormData) {
   let to: string;
-  try { to = await dest(await getAccounts().consumeMagicLink(str(f, "token")), "/"); } catch (e) { return back("/login", msgOf(e)); }
+  try { to = dest(await getAccounts().consumeMagicLink(str(f, "token")), "/"); } catch (e) { return back("/login", msgOf(e)); }
   redirect(to);
 }
 
@@ -112,7 +116,7 @@ export async function acceptInviteAction(f: FormData) {
   const token = str(f, "token");
   let to: string;
   try {
-    to = await dest(await getAccounts().acceptInvite(token, { password: str(f, "password"), name: str(f, "name") || undefined }), "/");
+    to = dest(await getAccounts().acceptInvite(token, { password: str(f, "password"), name: str(f, "name") || undefined }), "/");
   } catch (e) { return back("/invite", msgOf(e), `&token=${encodeURIComponent(token)}`); }
   redirect(to);
 }

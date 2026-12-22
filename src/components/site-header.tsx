@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
-import { links, nav } from "@/lib/links";
-import { ButtonLink } from "@/components/ui/button";
+import { nav } from "@/lib/links";
 import { SmartLink } from "@/components/ui/smart-link";
 
-export function SiteHeader() {
+export function SiteHeaderView({ account, accountMobile }: { account: ReactNode; accountMobile: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -27,9 +26,7 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <ButtonLink href={links.getStarted} className="hidden !px-5 !py-2 sm:inline-flex">
-              Get Started
-            </ButtonLink>
+            {account}
             <button
               type="button"
               className="grid size-10 place-items-center rounded-full hover:bg-white/10 md:hidden"
@@ -50,9 +47,7 @@ export function SiteHeader() {
                 {item.label}
               </SmartLink>
             ))}
-            <ButtonLink href={links.getStarted} className="mt-2">
-              Get Started
-            </ButtonLink>
+            {accountMobile}
           </nav>
         )}
       </div>

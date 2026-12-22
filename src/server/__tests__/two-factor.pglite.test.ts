@@ -10,6 +10,7 @@ import { createAesSecretBox } from "@/modules/accounts/secret-box";
 import { createAccountsService } from "@/modules/accounts/service";
 import { totpAt } from "@/modules/accounts/totp";
 import { withSearchPath } from "../db";
+import { homeFor, landingPath } from "@/app/(auth)/home-for";
 
 /** The owner's first sign-in on the production client stack (PrismaClient + @prisma/adapter-pg, raw calls wrapped). Synthetic data. */
 let pg: Awaited<ReturnType<typeof startTestDb>>;
@@ -30,11 +31,28 @@ describe("owner two-factor on the production client stack", () => {
     expect(new Set(parallel.map((r) => r.secret)).size).toBe(1);
     const begun = parallel[0]!;
     expect((await svc().beginTwoFactorSetup()).secret).toBe(begun.secret);
+    // Signed in but not yet admitted: the header must not show the Admin link until 2FA is done.
+    expect((await svc().whoAmI())?.twoFactorVerified).toBe(false);
     await svc().confirmTwoFactorSetup(totpAt(begun.secret, Date.now()));
+    const who = await svc().whoAmI();
+    expect(who).toMatchObject({ email: "owner3@example.test", name: "Owner Three", twoFactorVerified: true });
+    expect(who?.roles).toContain("owner");
+    expect(landingPath("/", who!.roles)).toBe("/admin/dashboard");
     await svc().logout();
+    expect(await svc().whoAmI()).toBeNull(); // header shows "Sign in" again
     expect((await svc().login({ email: "owner3@example.test", password: "owner-pass-3" })).status).toBe("two_factor_required");
     const session = await svc().verifyTwoFactor(totpAt(begun.secret, Date.now()));
     expect(session.twoFactorVerified).toBe(true);
     expect(session.roles).toContain("owner");
+    expect(landingPath("/", session.roles)).toBe("/admin/dashboard");
+    expect((await svc().whoAmI())?.twoFactorVerified).toBe(true);
   }, 60_000);
+
+  it("destinations: staff to the console, students to the dashboard, an explicit next wins", () => {
+    expect(homeFor(["student"])).toBe("/dashboard");
+    expect(homeFor(["student", "advisor"])).toBe("/admin/dashboard");
+    expect(landingPath("/", ["owner"])).toBe("/admin/dashboard");
+    expect(landingPath("/", ["student"])).toBe("/dashboard");
+    expect(landingPath("/programs/x", ["owner"])).toBe("/programs/x");
+  });
 });
