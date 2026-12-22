@@ -41,3 +41,11 @@ accounts.registerParticipant(createBillingParticipant({ orders, vault })); // WS
 accounts.registerParticipant(createDocumentsParticipant());             // WS-M
 ```
 Registration is idempotent by name; hooks are stored in a registry shared by all request-scoped instances.
+
+## Real database (schema v2, `uniplanr`)
+- `prisma-store.ts`: `createPrismaStore(db, {secretBox})` implements `AccountsStore` on app_user, user_role/role, session, verification_token, guest_session (incl. guest profile in `guest_session.profile`), phone_number, consent_log, student_profile (one active row, history kept), audit_log. Ids are UUIDs everywhere. Memory store stays for tests/fakes.
+- `configureAccounts(deps)` (exported from the module index, structural subset of `ModuleDeps`): with `deps.db` it swaps in the Prisma store, injects `deps.mailer`/`deps.sms`/`deps.now`, registers the saved-programmes participant (`prisma-participants.ts`). Without a db it only takes mailer/SMS/clock.
+- TOTP seeds are AES-256-GCM encrypted (`secret-box.ts`, AAD `totp:<userId>`), key from `CRYPTO_MASTER_KEY` (base64, 32 bytes). **Without that env var staff cannot enable 2FA** (fails closed), so it must be set in production. TODO: switch to `src/lib/crypto` (WS-L) when merged.
+- Tests: `prisma-store.test.ts` runs the service on PGlite with all migrations applied (register/login/legacy hash/claim/profile versions/2FA encryption/phone/consent/delete cascade/saved programmes). Never touches Supabase.
+- Needed migrations: `20261222000200_guest_profile_session_auth` (guest profile, session.authenticated_at) and `20261222000400_gdpr_delete_with_append_only` (consent_log anonymising update) must be applied to Supabase.
+- Caveats: `payment_order.user_id` is ON DELETE RESTRICT, so `deleteUser` fails for a user with orders until billing's participant leaves no order pointing at the user row (WS-L/WS-A to settle: nullable FK or tombstone user). Rate limiter and e2e outbox stay in memory (per instance). Legacy users imported without `user_role` rows log in with `roles: []` (the ETL should insert a `student` role).
