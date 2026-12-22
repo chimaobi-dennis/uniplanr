@@ -14,6 +14,7 @@ export function createKnowledgeFake(seed: KnowledgeEntry[] = fixtureKnowledge): 
         .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, opts?.limit ?? 5)
         .map(({ e, score }) => ({ entryId: e.id, title: e.title, snippet: e.body.slice(0, 200), score, sourceUrl: e.sourceUrl!, lastVerified: e.lastVerified!, stale: stale(e, new Date()) }));
     },
+    async listEntries(f) { return [...store.values()].filter((e) => !f?.status || e.status === f.status); },
     async getEntry(id) { return store.get(id) ?? null; },
     async upsertEntry(e) { store.set(e.id, e); return e; },
     async publishEntry(id) { const e = store.get(id); if (!e) throw new Error("not found"); const p = { ...e, status: "published" as const }; store.set(id, p); return p; },

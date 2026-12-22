@@ -32,6 +32,15 @@ export function createGuidesFake(catalog = createCatalogFake()): GuidesApi {
       return g;
     },
     async replan(guideId) { const g = [...guides.values()].find((x) => x.id === guideId); if (!g) throw new Error("guide not found"); return g; },
+    async markDocumentReady(userId, target, docType) {
+      const g = [...guides.values()].find((x) => x.userId === userId);
+      const done: string[] = [];
+      for (const s of g?.steps ?? []) {
+        const t = s.context.programEditionId === target.id || s.context.scholarshipEditionId === target.id;
+        if (t && s.status !== "completed" && s.completion.kind === "document_uploaded" && s.completion.documentType === docType) { s.status = "completed"; s.completedAt = new Date().toISOString(); s.completedBy = "system"; done.push(s.id); }
+      }
+      return { completedStepIds: done };
+    },
     async computeDeadlines(guideId) {
       const g = [...guides.values()].find((x) => x.id === guideId);
       return (g?.steps ?? []).filter((s) => s.due).map((s) => ({ stepId: s.id, due: s.due! }));
@@ -40,7 +49,7 @@ export function createGuidesFake(catalog = createCatalogFake()): GuidesApi {
     async listTemplates(f) { return [...templates.values()].filter((t) => (!f?.trackKey || t.trackKey === f.trackKey) && (!f?.status || t.status === f.status)); },
     async resolveTemplates() { return [...templates.values()].filter((t) => t.status === "published"); },
     async previewTrack() { return []; },
-    async saveDraft(t) { templates.set(t.id, t); return t; },
+    async saveDraft(t) { const d = { ...t, status: t.status === "in_review" ? t.status : ("draft" as const) }; templates.set(t.id, d); return d; },
     async impact(id) { const t = templates.get(id); return { templateId: id, fromVersion: t?.version ?? 0, toVersion: (t?.version ?? 0) + 1, affectedGuides: guides.size, stepsToAdd: 0, stepsToUpdate: guides.size, stepsUntouched: 0 }; },
     async publishVersion(id) { const t = templates.get(id); if (!t) throw new Error("not found"); const p = { ...t, version: t.version + 1, status: "published" as const }; templates.set(id, p); return p; },
   };

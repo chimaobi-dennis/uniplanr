@@ -1,0 +1,63 @@
+[
+  {
+    "id": "track_admission",
+    "key": "admission",
+    "name": "Admission",
+    "icon": "file-text",
+    "order": 1,
+    "gating": {
+      "requiresAcceptedOffer": false
+    },
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "status": "published"
+  },
+  {
+    "id": "track_scholarships",
+    "key": "scholarships",
+    "name": "Scholarships",
+    "icon": "award",
+    "order": 2,
+    "gating": {
+      "entitlement": "scholarshipMatching",
+      "requiresAcceptedOffer": false
+    },
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "status": "published"
+  },
+  {
+    "id": "track_visa",
+    "key": "visa",
+    "name": "Visa and residence permit",
+    "icon": "passport",
+    "order": 3,
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "status": "published"
+  },
+  {
+    "id": "track_pre-arrival",
+    "key": "pre-arrival",
+    "name": "Pre-arrival",
+    "icon": "plane",
+    "order": 4,
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "status": "published"
+  }
+]

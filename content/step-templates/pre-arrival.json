@@ -1,0 +1,203 @@
+[
+  {
+    "id": "tpl_pre.tuition",
+    "key": "pre.tuition",
+    "trackKey": "pre-arrival",
+    "stepType": "payment",
+    "title": "Check how and when to pay tuition",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Non-EU/EEA students are usually charged tuition. Read your university's payment instructions and deadline; payment goes to the university."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 180,
+    "sources": [
+      {
+        "url": "https://studyinsweden.se/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "conditions": {
+      "fact": "profile.tuitionCategory",
+      "op": "eq",
+      "value": "non_eu"
+    },
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_tuition",
+      "offsetDays": -7
+    }
+  },
+  {
+    "id": "tpl_pre.insurance",
+    "key": "pre.insurance",
+    "trackKey": "pre-arrival",
+    "stepType": "information",
+    "title": "Arrange health and travel insurance",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Check with your university and the migration agency what insurance you need for your situation, then arrange it before you travel."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 190,
+    "sources": [
+      {
+        "url": "https://www.migrationsverket.se/en/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "completion": {
+      "kind": "manual"
+    }
+  },
+  {
+    "id": "tpl_pre.housing",
+    "key": "pre.housing",
+    "trackKey": "pre-arrival",
+    "stepType": "research",
+    "title": "Find housing",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Ask your university about its housing service and its application dates; they differ by city and university."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 200,
+    "sources": [
+      {
+        "url": "https://studyinsweden.se/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "completion": {
+      "kind": "manual"
+    }
+  },
+  {
+    "id": "tpl_pre.arrival",
+    "key": "pre.arrival",
+    "trackKey": "pre-arrival",
+    "stepType": "information",
+    "title": "Plan your arrival and registration",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Check your university's arrival and orientation information and any registration steps required after you arrive."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 210,
+    "sources": [
+      {
+        "url": "https://studyinsweden.se/"
+      }
+    ],
+    "gating": {
+      "requiresAcceptedOffer": true
+    },
+    "dependencies": [
+      "pre.housing"
+    ],
+    "completion": {
+      "kind": "manual"
+    }
+  }
+]

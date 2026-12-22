@@ -1,0 +1,268 @@
+[
+  {
+    "id": "kb-uniplanr-role",
+    "title": "What Uniplanr does and does not do",
+    "body": "Uniplanr is a guide and checklist. You apply on the official admissions portal yourself. Uniplanr does not submit applications, does not take application fees on behalf of universities and does not process your application. Fees for applications are paid on the portal.",
+    "tags": [
+      "platform",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "admission"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.universityadmissions.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-portal-overview",
+    "title": "The national admissions portal for master's programmes",
+    "body": "Applications to Swedish master's programmes for international applicants are made through the national admissions portal, universityadmissions.se. You create an account there, add programmes to your application, upload documents and follow your replies in the same account. Some programmes ask for extra steps at the university; check each programme's page.",
+    "tags": [
+      "portal",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "admission"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.universityadmissions.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-portal-programme-limit",
+    "title": "How many programmes can I add to one application",
+    "body": "The portal limits the number of programmes you can add in one application round. The exact limit is unverified in this knowledge base; check the portal's current information before relying on a number.",
+    "tags": [
+      "portal",
+      "limit",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "admission"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.universityadmissions.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-application-fee",
+    "title": "Application fee and exemptions",
+    "body": "An application fee and exemptions may apply depending on your situation. Rules are set by the portal and may change each year, so the amount and who is exempt are unverified here; read the current rules on the official site.",
+    "tags": [
+      "fees",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "admission"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.universityadmissions.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-rounds",
+    "title": "Application rounds and deadlines",
+    "body": "Each programme edition has its own application deadline, documents deadline and reply deadline in its admission round. Deadlines are stored with the institution's time zone. Dates are unverified until an admin confirms them against the official programme page.",
+    "tags": [
+      "deadlines",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "admission"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.universityadmissions.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-documents",
+    "title": "Documents programmes usually ask for",
+    "body": "Programmes list the documents they require on their own pages, commonly a CV, transcripts, a degree certificate, proof of English proficiency and a motivation text or statement of purpose. Requirements differ by programme, so use the programme's own list.",
+    "tags": [
+      "documents",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "admission"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.universityadmissions.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-english-test",
+    "title": "English language requirements",
+    "body": "English requirements differ between programmes and accepted tests and scores are set per programme. Check the programme page; the specific scores are unverified here.",
+    "tags": [
+      "language",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "admission"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.universityadmissions.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-scholarships",
+    "title": "Scholarships for studying in Sweden",
+    "body": "Scholarships come from the Swedish Institute, universities and other funders. Each has its own eligibility rules, documents and deadlines; read the funder's official page. Eligible programme lists change every year.",
+    "tags": [
+      "scholarships",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "scholarships"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://studyinsweden.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-residence-permit",
+    "title": "Residence permit for studies",
+    "body": "Students from outside the EU/EEA usually need a residence permit for studies, applied for with the Swedish Migration Agency after being admitted. Processing times, fees and proof-of-funds rules change; use the agency's current information.",
+    "tags": [
+      "visa",
+      "residence-permit",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "visa"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.migrationsverket.se/en/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-tuition",
+    "title": "Tuition fees and payment",
+    "body": "Tuition fees for students from outside the EU/EEA are set by each university, and payment instructions come from the university after admission. Amounts and deadlines are unverified here; use the university's page.",
+    "tags": [
+      "tuition",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "pre-arrival"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://studyinsweden.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-insurance",
+    "title": "Insurance before you arrive",
+    "body": "Insurance needs depend on your situation and the length of your stay. Check what your university and the Swedish Migration Agency require before you travel.",
+    "tags": [
+      "insurance",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "pre-arrival"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://www.migrationsverket.se/en/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  },
+  {
+    "id": "kb-housing",
+    "title": "Housing",
+    "body": "Housing is arranged separately from admission. Many universities have a housing service with its own dates; ask your university early. Dates and rules are unverified here.",
+    "tags": [
+      "housing",
+      "unverified"
+    ],
+    "appliesTo": {
+      "countries": [
+        "SE"
+      ],
+      "tracks": [
+        "pre-arrival"
+      ],
+      "audiences": []
+    },
+    "sourceUrl": "https://studyinsweden.se/",
+    "reverifyAfterDays": 180,
+    "status": "draft",
+    "version": 1
+  }
+]

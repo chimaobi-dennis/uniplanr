@@ -1,0 +1,531 @@
+[
+  {
+    "id": "tpl_adm.create-portal-account",
+    "key": "adm.create-portal-account",
+    "trackKey": "admission",
+    "stepType": "registration",
+    "title": "Create your account on the national admissions portal",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Create an account on the official admissions portal and keep your login to yourself.",
+          "You apply on the official site. Uniplanr does not submit applications or take application fees for universities."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Open universityadmissions.se",
+            "style": "primary",
+            "action": {
+              "kind": "open_url",
+              "url": "https://www.universityadmissions.se/"
+            }
+          },
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 10,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "completion": {
+      "kind": "link_opened_confirmed"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_application",
+      "offsetDays": -28
+    }
+  },
+  {
+    "id": "tpl_adm.pick-programmes",
+    "key": "adm.pick-programmes",
+    "trackKey": "admission",
+    "stepType": "program",
+    "title": "Choose and rank your programmes",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Rank the programmes in the order you prefer. The portal limits how many programmes you can add; Uniplanr shows the limit for your round."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "programmePicker",
+        "ranking": true,
+        "lockAfterDeadline": true
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 20,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "dependencies": [
+      "adm.create-portal-account"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_application",
+      "offsetDays": -21
+    }
+  },
+  {
+    "id": "tpl_adm.add-to-basket",
+    "key": "adm.add-to-basket",
+    "trackKey": "admission",
+    "stepType": "program",
+    "title": "Add this programme to your application on the portal",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Open the programme on the portal and add it to your application. Add programmes in your ranked order."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Add to my application",
+            "style": "primary",
+            "action": {
+              "kind": "portal_handoff"
+            }
+          },
+          {
+            "label": "I did this",
+            "style": "secondary",
+            "action": {
+              "kind": "mark_done"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 30,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "repeat": "per_program",
+    "dependencies": [
+      "adm.pick-programmes"
+    ],
+    "completion": {
+      "kind": "link_opened_confirmed"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_application",
+      "offsetDays": -14
+    }
+  },
+  {
+    "id": "tpl_adm.language-test",
+    "key": "adm.language-test",
+    "trackKey": "admission",
+    "stepType": "information",
+    "title": "Book an English language test",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "alert",
+        "severity": "warning",
+        "title": "No test result on your profile",
+        "body": "Check this programme's language requirement on its official page before you book. Accepted tests and scores differ by programme."
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 40,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "conditions": {
+      "fact": "profile.languageTest",
+      "op": "missing"
+    },
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_application",
+      "offsetDays": -42
+    }
+  },
+  {
+    "id": "tpl_adm.documents",
+    "key": "adm.documents",
+    "trackKey": "admission",
+    "stepType": "document",
+    "title": "Prepare and upload your documents for this programme",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Upload the documents the programme asks for on the portal. The list below comes from the programme's own page."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "documentChecklist",
+        "items": [],
+        "fromTarget": true
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 50,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "repeat": "per_program",
+    "dependencies": [
+      "adm.create-portal-account"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_documents",
+      "offsetDays": -7
+    }
+  },
+  {
+    "id": "tpl_adm.university-form",
+    "key": "adm.university-form",
+    "trackKey": "admission",
+    "stepType": "form",
+    "title": "Complete the university's own application form",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "This programme's page says a separate form for the university is needed. Follow the university's instructions."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Ask Uniplanr about this step",
+            "style": "link",
+            "action": {
+              "kind": "ask_uniplanr"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 60,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "repeat": "per_program",
+    "conditions": {
+      "fact": "edition.separateUniversityApplication",
+      "op": "eq",
+      "value": true
+    },
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_application",
+      "offsetDays": -7
+    }
+  },
+  {
+    "id": "tpl_adm.application-fee",
+    "key": "adm.application-fee",
+    "trackKey": "admission",
+    "stepType": "payment",
+    "title": "Check whether you need to pay the application fee",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "alert",
+        "severity": "info",
+        "body": "Fee rules and exemptions are set by the portal and can change each year. Read the current rules on the official page; you pay the fee on the portal, not to Uniplanr."
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Official fee information",
+            "style": "primary",
+            "action": {
+              "kind": "open_url",
+              "url": "https://www.universityadmissions.se/"
+            }
+          },
+          {
+            "label": "I did this",
+            "style": "secondary",
+            "action": {
+              "kind": "mark_done"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 70,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "dependencies": [
+      "adm.add-to-basket"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_application",
+      "offsetDays": -7
+    }
+  },
+  {
+    "id": "tpl_adm.submit",
+    "key": "adm.submit",
+    "trackKey": "admission",
+    "stepType": "admission",
+    "title": "Submit on the portal and keep your confirmation",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Submit your application on the portal before the deadline, then save the confirmation."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Open universityadmissions.se",
+            "style": "primary",
+            "action": {
+              "kind": "open_url",
+              "url": "https://www.universityadmissions.se/"
+            }
+          },
+          {
+            "label": "I did this",
+            "style": "secondary",
+            "action": {
+              "kind": "mark_done"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 80,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "dependencies": [
+      "adm.documents",
+      "adm.application-fee"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_application",
+      "offsetDays": -1
+    }
+  },
+  {
+    "id": "tpl_adm.track-status",
+    "key": "adm.track-status",
+    "trackKey": "admission",
+    "stepType": "admission",
+    "title": "Follow your application status on the portal",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Check the portal regularly for replies. Decisions arrive there, not in Uniplanr."
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 90,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "dependencies": [
+      "adm.submit"
+    ],
+    "completion": {
+      "kind": "manual"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "admission_decision",
+      "offsetDays": 0
+    }
+  },
+  {
+    "id": "tpl_adm.decision",
+    "key": "adm.decision",
+    "trackKey": "admission",
+    "stepType": "decision",
+    "title": "Record your results and accept one offer",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "richText",
+        "paragraphs": [
+          "Mark each programme as admitted or not admitted, then accept the one offer you will take. Accepting unlocks your visa and pre-arrival plan."
+        ]
+      },
+      {
+        "id": "b2",
+        "type": "buttons",
+        "buttons": [
+          {
+            "label": "Record my results",
+            "style": "primary",
+            "action": {
+              "kind": "record_decision"
+            }
+          }
+        ]
+      }
+    ],
+    "scope": {
+      "level": "global",
+      "mode": "add"
+    },
+    "version": 1,
+    "status": "published",
+    "order": 100,
+    "sources": [
+      {
+        "url": "https://www.universityadmissions.se/"
+      }
+    ],
+    "dependencies": [
+      "adm.track-status"
+    ],
+    "completion": {
+      "kind": "event",
+      "eventKey": "admission_result_recorded"
+    },
+    "dueDate": {
+      "kind": "relative_to_deadline",
+      "anchor": "program_reply",
+      "offsetDays": -2
+    }
+  }
+]
