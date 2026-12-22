@@ -1,0 +1,108 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { AppError } from "@/contracts";
+import { getAccounts } from "@/modules/accounts";
+import { safeNext } from "./safe-next";
+
+const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string) : "");
+const bot = (f: FormData) => str(f, "cf-turnstile-response") || undefined;
+const back = (path: string, msg: string, extra = ""): never => redirect(`${path}?error=${encodeURIComponent(msg)}${extra}`);
+const msgOf = (e: unknown) => (e instanceof AppError ? e.message : "Something went wrong. Please try again.");
+
+async function dest(r: { status: string }, next: string): Promise<string> {
+  if (r.status === "two_factor_required") return `/2fa?next=${encodeURIComponent(next)}`;
+  if (r.status === "two_factor_setup_required") return `/2fa?setup=1&next=${encodeURIComponent(next)}`;
+  return next;
+}
+
+export async function loginAction(f: FormData) {
+  const next = safeNext(f.get("next"));
+  let to: string;
+  try {
+    to = await dest(await getAccounts().login({ email: str(f, "email"), password: str(f, "password"), botToken: bot(f) }), next);
+  } catch (e) {
+    return back("/login", msgOf(e), `&next=${encodeURIComponent(next)}`);
+  }
+  redirect(to);
+}
+
+export async function registerAction(f: FormData) {
+  const next = safeNext(f.get("next"));
+  if (f.get("terms") !== "on") return back("/register", "Please accept the terms and privacy policy.");
+  try {
+    await getAccounts().register({
+      email: str(f, "email"), password: str(f, "password"), name: str(f, "name") || undefined, botToken: bot(f),
+      consents: { terms: "2026-12", privacy: "2026-12" },
+    });
+  } catch (e) {
+    return back("/register", msgOf(e));
+  }
+  redirect(`/verify?sent=1&next=${encodeURIComponent(next)}`);
+}
+
+export async function logoutAction() {
+  await getAccounts().logout();
+  redirect("/");
+}
+
+export async function forgotPasswordAction(f: FormData) {
+  try { await getAccounts().requestPasswordReset(str(f, "email"), bot(f)); } catch (e) {
+    if (e instanceof AppError && e.code !== "validation_failed" && e.code !== "rate_limited") throw e;
+    if (e instanceof AppError) return back("/forgot-password", msgOf(e));
+  }
+  redirect("/forgot-password?sent=1"); // same response whether or not the address exists
+}
+
+export async function resetPasswordAction(f: FormData) {
+  const token = str(f, "token");
+  try { await getAccounts().resetPassword(token, str(f, "password")); } catch (e) {
+    return back("/reset-password", msgOf(e), `&token=${encodeURIComponent(token)}`);
+  }
+  redirect("/login?reset=1");
+}
+
+export async function verifyEmailAction(f: FormData) {
+  try { await getAccounts().verifyEmail(str(f, "token")); } catch (e) { return back("/verify", msgOf(e)); }
+  redirect("/verify?done=1");
+}
+
+export async function resendVerificationAction(f: FormData) {
+  try { await getAccounts().resendVerification(str(f, "email")); } catch { /* same response */ }
+  redirect("/verify?sent=1");
+}
+
+export async function twoFactorAction(f: FormData) {
+  const next = safeNext(f.get("next"));
+  const acc = getAccounts();
+  try {
+    if (f.get("setup") === "1") await acc.confirmTwoFactorSetup(str(f, "code"));
+    else await acc.verifyTwoFactor(str(f, "code"));
+  } catch (e) {
+    return back("/2fa", msgOf(e), `${f.get("setup") === "1" ? "&setup=1" : ""}&next=${encodeURIComponent(next)}`);
+  }
+  redirect(next);
+}
+
+export async function magicLinkRequestAction(f: FormData) {
+  try { await getAccounts().requestMagicLink(str(f, "email"), bot(f)); } catch (e) {
+    if (e instanceof AppError) return back("/login", msgOf(e));
+    throw e;
+  }
+  redirect("/login?magic=1");
+}
+
+export async function magicLinkConsumeAction(f: FormData) {
+  let to: string;
+  try { to = await dest(await getAccounts().consumeMagicLink(str(f, "token")), "/"); } catch (e) { return back("/login", msgOf(e)); }
+  redirect(to);
+}
+
+export async function acceptInviteAction(f: FormData) {
+  const token = str(f, "token");
+  let to: string;
+  try {
+    to = await dest(await getAccounts().acceptInvite(token, { password: str(f, "password"), name: str(f, "name") || undefined }), "/");
+  } catch (e) { return back("/invite", msgOf(e), `&token=${encodeURIComponent(token)}`); }
+  redirect(to);
+}
