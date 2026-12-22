@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { AppError } from "@/contracts";
 import { canRole, requireStaff, type AdminPermission } from "@/modules/admin";
 import { getAccounts } from "@/modules/accounts";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -35,8 +34,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   let roles;
   try { ({ actor: { roles } } = await requireStaff()); }
   catch (e) {
-    if (e instanceof AppError && e.code === "unauthenticated") redirect("/login?next=/admin/dashboard");
-    if (e instanceof AppError && e.details?.reason === "two_factor_required") redirect("/login?step=2fa&next=/admin/dashboard");
+    if ((e as { code?: string } | null)?.code === "unauthenticated") redirect("/login?next=/admin/dashboard");
+    if ((e as { details?: { reason?: string } } | null)?.details?.reason === "two_factor_required") redirect("/login?step=2fa&next=/admin/dashboard");
     redirect("/");
   }
   const me = await getAccounts().whoAmI();

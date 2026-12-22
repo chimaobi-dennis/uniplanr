@@ -21,7 +21,8 @@
     "eval": "tsx evals/_harness/cli.ts",
     "eval:example": "tsx evals/_harness/cli.ts _example",
     "e2e": "playwright test",
-    "e2e:strict": "E2E_STRICT=1 playwright test"
+    "e2e:strict": "E2E_STRICT=1 playwright test",
+    "smoke:routes": "bash scripts/smoke-real.sh"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.127",

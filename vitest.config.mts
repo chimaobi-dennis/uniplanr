@@ -17,6 +17,9 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
+          // PGlite tests spin up a real Postgres in WASM: give them room on a busy machine or CI runner.
+          testTimeout: 30_000,
+          hookTimeout: 120_000,
           include: ["src/**/*.test.ts", "tests/**/*.test.ts", "evals/**/*.test.ts"],
           exclude: ["tests/e2e/**", "node_modules/**"],
         },

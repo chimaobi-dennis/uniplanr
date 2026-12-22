@@ -1,6 +1,5 @@
 import { apis } from "@/app/(student)/_lib/apis";
 import { NextResponse, type NextRequest } from "next/server";
-import { AppError } from "@/contracts";
 import { logPortalClick } from "@/app/(student)/_lib/store";
 import { buildClickEntry, isPortalUrl } from "../../../_lib/handoff";
 import { resolveHandoff } from "../../../_lib/resolve";
@@ -11,7 +10,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/go/portal/[e
   const base = request.nextUrl;
   let userId: string;
   try { userId = (await (await apis()).accounts.requireUser()).userId; } catch (e) {
-    if (e instanceof AppError && e.code === "unauthenticated") return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`/go/portal/${editionId}`)}`, base));
+    if ((e as { code?: string } | null)?.code === "unauthenticated") return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`/go/portal/${editionId}`)}`, base));
     throw e;
   }
   const { urls, decision } = await resolveHandoff(editionId);

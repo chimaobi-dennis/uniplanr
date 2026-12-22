@@ -26,6 +26,8 @@ async function main() {
       try { await pg.exec(sql); } catch { for (const stmt of sql.split(/;\s*\n/)) { try { await pg.exec(stmt + ";"); } catch { /* Supabase-only statement (roles/RLS) */ } } }
     }
   }
+  // Like a transaction-mode pooler: connections do not start on the uniplanr schema, so unqualified raw SQL is caught (see withSearchPath).
+  await pg.exec("SET search_path = public");
   const server = new PGLiteSocketServer({ db: pg, port, host: "127.0.0.1", maxConnections: 8 });
   await server.start();
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`, max: 1 }, { schema: "uniplanr" }) });

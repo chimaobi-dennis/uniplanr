@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { DocumentsSkeleton } from "@/components/skeletons";
 import { notFound } from "next/navigation";
-import { AppError } from "@/contracts";
 import { getAccounts } from "@/modules/accounts";
 import { getDocuments } from "@/modules/documents";
 import { Workspace } from "../_components/workspace";
@@ -34,7 +33,7 @@ async function load(userId: string, id: string) {
     ]);
     return { view, versions, context, interview, usage, limit, start };
   } catch (e) {
-    if (e instanceof AppError && e.code === "not_found") return null;
+    if ((e as { code?: string } | null)?.code === "not_found") return null; // by code: `instanceof` fails across bundled module copies
     throw e;
   }
 }

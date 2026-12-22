@@ -19,7 +19,7 @@ export interface Db {
   close(): Promise<void>;
 }
 
-type RawCapable = { $transaction(ops: unknown[]): Promise<unknown[]>; $executeRawUnsafe(sql: string, ...v: unknown[]): unknown } & Record<string, unknown>;
+type RawCapable = { $transaction(ops: unknown[] | ((tx: RawCapable) => Promise<unknown>), opts?: unknown): Promise<unknown>; $executeRawUnsafe(sql: string, ...v: unknown[]): unknown } & Record<string, unknown>;
 const RAW_METHODS = new Set(["$queryRaw", "$executeRaw", "$queryRawUnsafe", "$executeRawUnsafe"]);
 
 /**
@@ -35,8 +35,17 @@ export function withSearchPath<T extends RawCapable>(client: T, schema: string):
       if (typeof prop === "string" && RAW_METHODS.has(prop) && typeof orig === "function") {
         return async (...args: unknown[]) => {
           const raw = orig as (...a: unknown[]) => unknown;
-          const out = await target.$transaction([target.$executeRawUnsafe(set), raw.apply(target, args)]);
+          const out = (await target.$transaction([target.$executeRawUnsafe(set), raw.apply(target, args)])) as unknown[];
           return out[1];
+        };
+      }
+      if (prop === "$transaction" && typeof orig === "function") {
+        // Interactive (`$transaction(async (tx) => ...)`) and batched transactions run raw SQL on the connection's search_path too: set it first.
+        return (arg: unknown, ...rest: unknown[]) => {
+          const run = orig as (...a: unknown[]) => Promise<unknown>;
+          if (typeof arg === "function") return run.call(target, async (tx: RawCapable) => { await tx.$executeRawUnsafe(set); return (arg as (t: RawCapable) => Promise<unknown>)(tx); }, ...rest);
+          if (Array.isArray(arg)) return run.call(target, [target.$executeRawUnsafe(set), ...arg], ...rest).then((out) => (out as unknown[]).slice(1));
+          return run.call(target, arg, ...rest);
         };
       }
       return typeof orig === "function" ? (orig as (...a: unknown[]) => unknown).bind(target) : Reflect.get(target, prop, receiver);

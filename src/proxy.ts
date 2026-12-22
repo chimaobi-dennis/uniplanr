@@ -18,6 +18,8 @@ export async function proxy(req: NextRequest) {
   // `next dev` renders in a different process than the instrumentation hook, so each process configures the real modules itself (idempotent, memoised).
   if (anyReal() && !pathname.startsWith("/_next")) await (await import("@/composition")).startServer();
   if (pathname.startsWith("/api/")) return NextResponse.next();
+  // The console's front door is a real redirect (a streamed page redirect would answer 200).
+  if (pathname === "/admin" || pathname === "/admin/") return NextResponse.redirect(new URL("/admin/dashboard", req.url));
   // Unknown programme/university slug: answer a real 404 before any shell streams (a request-time notFound() would be a 200).
   const detail = /^\/(programs|universities)\/([^/]+)$/.exec(pathname);
   if (detail && anyReal()) {

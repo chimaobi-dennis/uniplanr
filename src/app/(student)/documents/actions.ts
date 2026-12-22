@@ -16,7 +16,7 @@ async function run<T>(fn: (userId: string) => Promise<T>, revalidate?: string): 
     if (revalidate) revalidatePath(revalidate);
     return { ok: true, data };
   } catch (e) {
-    if (e instanceof AppError) return { ok: false, error: e.toBody() };
+    if (e instanceof AppError || typeof (e as { toBody?: unknown } | null)?.toBody === "function") return { ok: false, error: (e as AppError).toBody() }; // duck-typed: `instanceof` fails across bundled copies
     return { ok: false, error: { code: "internal", message: "Something went wrong. Please try again.", retryable: true } };
   }
 }

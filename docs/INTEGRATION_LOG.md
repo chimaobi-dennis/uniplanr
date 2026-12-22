@@ -82,3 +82,11 @@ Mechanical, behaviour-preserving only. `npm run check` stays green (1690 tests, 
 - Payment provider keys: admin's repo now writes billing's exact envelope (same context `provider_config:<provider>:<mode>`, JSON `{secretKey, webhookSecret, publicKey, extra}`, hint in `routing`), so billing's `getProviderConfig` reads what admin saved. Env keys win. Previously the two used different byte formats in the same column.
 - Fixed on the way: admin inserts into `payment_provider_config` and `ai_provider` omitted `updated_at` (no database default), which failed on a fresh row.
 - Proof: `src/server/__tests__/admin-keys.pglite.test.ts` (PGlite + real migrations + fake `fetch`).
+
+## Signed-in experience and route smoke (round 6)
+
+- **Root cause of the owner's server errors on `/admin/system/audit` and `/admin/payments/providers`:** both are audited reads, and the audit chain appends inside an interactive `$transaction(async (tx) => ...)`. `withSearchPath` only covered top-level raw calls, so on the Supabase pooler (search_path `public`) the raw SQL inside the transaction hit `relation "audit_log" does not exist`. `withSearchPath` now sets the path inside interactive and batched transactions too (test: `search-path.pglite.test.ts`, which fails without the fix). Every audited write was affected, not just these two pages.
+- `scripts/dev-db.ts` now leaves `search_path` at `public`, like the pooler, so unqualified raw SQL fails locally instead of only in production.
+- `npm run smoke:routes` (`scripts/smoke-real.sh`): production build over PGlite, all modules real, throwaway owner and student with sessions written straight into the DB; crawls every `/admin` link and the student journey (173 routes), fails on non-200, a bounce to login, or an error marker in the page. Missing records must be a clean not-found or redirect. Last run: 173 routes, 0 failing, 0 server errors.
+- Found by the smoke: `/documents/<missing>` threw instead of 404 (`instanceof AppError` fails across bundled module copies; now compared by code, also in the admin layout, the portal route and the document actions, which had been hiding real error messages).
+- `/admin` is a real 307 to `/admin/dashboard` (proxy), with a guarded index page as fallback. Admin error boundary (`(admin)/error.tsx`) shows a readable message, the digest and a Back to dashboard link.
