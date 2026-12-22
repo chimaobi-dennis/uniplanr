@@ -548,7 +548,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
         personal: {}, academic: { coursework: [], languageTests: [] }, preferences: {}, updatedAt: nowIso(),
       } as unknown as StudentProfile);
       const next = {
-        ...base, version: base.version + 1,
+        ...base, id: newId("prof"), version: base.version + 1,
         personal: { ...base.personal, ...parsed.personal },
         academic: { ...base.academic, ...parsed.academic },
         preferences: { ...base.preferences, ...parsed.preferences },
