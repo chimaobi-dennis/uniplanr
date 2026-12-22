@@ -1,0 +1,5 @@
+{"data":[
+ {"id":"anthropic/vendor-model-a","name":"Vendor A (fixture)","context_length":200000,"pricing":{"prompt":"0.000003","completion":"0.000015"},"supported_parameters":["tools","structured_outputs","temperature"],"architecture":{"input_modalities":["text","image"]},"top_provider":{"max_completion_tokens":8192}},
+ {"id":"anthropic/vendor-model-b","name":"Vendor B (fixture)","context_length":100000,"pricing":{"prompt":"0.000001","completion":"0.000005"},"supported_parameters":["temperature"],"architecture":{"input_modalities":["text"]},"top_provider":{"max_completion_tokens":null}},
+ {"id":"unlisted/other-model","name":"Other vendor (fixture)","context_length":32000,"pricing":{"prompt":"0.0000005","completion":"0.000001"},"supported_parameters":["tools"]}
+]}

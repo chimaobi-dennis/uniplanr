@@ -12,6 +12,9 @@
     "test": "vitest run --passWithNoTests",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
+    "eval": "tsx evals/_harness/cli.ts",
+    "eval:example": "tsx evals/_harness/cli.ts _example",
+    "e2e": "playwright test",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm test && SKIP_ENV_VALIDATION=1 MODULE_ALL=fake npm run build",
     "prisma:generate:legacy": "prisma generate --schema prisma/legacy/schema.prisma",
@@ -19,11 +22,14 @@
     "etl": "tsx scripts/etl/cli.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.127",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@t3-oss/env-nextjs": "^0.13.11",
     "bcryptjs": "^3.0.3",
     "docx": "^9.19.0",
+    "ai": "^7.1.17",
     "dotenv": "^18.0.8",
     "inngest": "^4.28.1",
     "lucide-react": "^1.70.0",
@@ -36,6 +42,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",

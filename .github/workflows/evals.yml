@@ -1,0 +1,57 @@
+name: evals
+# Nightly, cost-capped. Fake mode needs no secrets. Live mode runs only when the repo secret AI_GATEWAY_LIVE_KEY exists.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      suite: { description: "Suite name or 'all'", default: "all" }
+      live: { description: "Run live (spends money, capped)", type: boolean, default: false }
+      max_cost: { description: "Cost cap in USD per suite", default: "2" }
+  pull_request:
+    paths: ["evals/**", "src/modules/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals-fake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Run all suites (fake mode, no secrets, no network)
+        run: npm run eval -- ${{ inputs.suite || 'all' }} --no-cache
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: eval-reports-fake, path: evals/.reports, if-no-files-found: ignore }
+      - name: Summary
+        if: always()
+        run: cat evals/.reports/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+  evals-live:
+    if: ${{ (github.event_name == 'schedule' || inputs.live == true) && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: evals-live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Run live suites with cost cap
+        env:
+          AI_GATEWAY_LIVE_KEY: ${{ secrets.AI_GATEWAY_LIVE_KEY }}
+        run: |
+          if [ -z "$AI_GATEWAY_LIVE_KEY" ]; then echo "no live key configured; skipping"; exit 0; fi
+          npm run eval -- ${{ inputs.suite || 'all' }} --live --no-cache --max-cost ${{ inputs.max_cost || '2' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: eval-reports-live, path: evals/.reports, if-no-files-found: ignore }
