@@ -1,15 +1,18 @@
-import type { AnomalyFlag, IngestionJob, Page, PageRequest, ReviewItem as ContractReviewItem } from "@/contracts";
+import type { AnomalyFlag, IngestionJob, Page, PageRequest, ProgramEdition, ReviewItem as ContractReviewItem } from "@/contracts";
 import type { IngestionApi } from "./api";
+import { factsToEditionPatch } from "./contract-adapter";
+import { extractProgram, type AiRun, type PageInput } from "./extraction";
+import { InMemoryStore, type IngestionStore, type StoredItem } from "./store";
 import { datesShiftedOneYear, type FieldDiff } from "./diff";
-import { matchListingToProgram, type Listing } from "./matching";
+import { matchListingToProgram, type AiMatchFn, type Listing } from "./matching";
 import { parseListing } from "./portal/parse-listing";
-import { parseSiTableText, type SiRow } from "./pdf/si-table";
+import { parseSiTableText, type SiAiFallback, type SiRow } from "./pdf/si-table";
 import { previewCost, rollForward, type CostPreview, type RollForwardRow } from "./rollforward";
 import { matchSiRows, type CatalogueEdition, type SiMatch } from "./si-match";
 import type { Edition, ExtractedFacts, Program } from "./types";
 
 export class IngestionError extends Error {
-  constructor(public code: "BUDGET_EXCEEDED" | "NOT_FOUND" | "INVALID" | "ALREADY_DECIDED", message: string) {
+  constructor(public code: "BUDGET_EXCEEDED" | "NOT_FOUND" | "INVALID" | "ALREADY_DECIDED" | "NOT_REVIEWED" | "CATALOG_UNAVAILABLE", message: string) {
     super(message);
   }
 }
@@ -27,6 +30,8 @@ export interface JobList {
 
 export interface PrepareNextIntakeInput {
   admissionPeriodId: string;
+  /** new programCode -> draft edition id in the catalog (so items can be applied later). */
+  draftEditionIds?: Record<string, string>;
   programs: Program[];
   prevEditions: Edition[];
   listings: Listing[];
@@ -46,8 +51,35 @@ export interface IngestionService extends IngestionApi {
   parseSiPdf(input: { text: string }): SiRow[];
   /** Same matcher the SI wizard can call. */
   matchSiRows(rows: SiRow[], editions: CatalogueEdition[]): SiMatch[];
-  rejectReason(itemId: string): string | null;
+  rejectReason(itemId: string): Promise<string | null>;
+  /** Extract one page with the injected AI, queue the result as a review item. Reports "ai_not_configured" instead of failing. */
+  extractPage(input: { jobId?: string; page: PageInput; editionId?: string; previousHash?: string | null; label?: string }): Promise<{ status: string; item: ContractReviewItem | null; costMicroUsd: number; error?: string }>;
+  /** Write approved item values into the draft edition through the catalog port (does not publish). */
+  applyItem(itemId: string, actorId: string): Promise<ProgramEdition>;
+  /** Publish a human-reviewed edition via catalog.publishEdition (which emits edition.published). Refuses while items are pending. */
+  publishReviewed(editionId: string, actorId: string): Promise<ProgramEdition>;
+  /** True when an AI function was supplied. */
+  aiConfigured(): boolean;
 }
+
+/** Catalog write port (WS-J2). `publishEdition` is the only place `edition.published` is emitted. */
+export interface CatalogPort {
+  getEdition(id: string): Promise<{ edition: ProgramEdition } | null>;
+  upsertEdition(edition: ProgramEdition, actorId: string): Promise<ProgramEdition>;
+  publishEdition(editionId: string, actorId: string): Promise<ProgramEdition>;
+}
+
+export interface ServiceDeps {
+  now?: () => Date;
+  store?: IngestionStore;
+  catalog?: CatalogPort;
+  aiRun?: AiRun;
+}
+
+/** AI helpers built on an injected AiRun (task keys: ingest.match, ingest.summarize_diff, scholarship.extract). */
+export const aiMatchFrom = (ai: AiRun): AiMatchFn => async (i) => (await ai("ingest.match", i)).output as Awaited<ReturnType<AiMatchFn>>;
+export const aiSummarizeFrom = (ai: AiRun) => async (diffs: FieldDiff[], anomalies: unknown[]) => ((await ai("ingest.summarize_diff", { diffs, anomalies })).output as { summary: string }).summary;
+export const siFallbackFrom = (ai: AiRun): SiAiFallback => async (lines) => ((await ai("scholarship.extract", { lines })).output as { rows: SiRow[] }).rows;
 
 const toFlags = (kinds: string[]): AnomalyFlag[] => kinds as AnomalyFlag[];
 
@@ -60,31 +92,28 @@ function toContractDiffs(diffs: FieldDiff[]): ContractReviewItem["diffs"] {
   }));
 }
 
-export function createIngestionService(deps: { now?: () => Date } = {}): IngestionService {
-  const jobs = new Map<string, IngestionJob>();
-  const items = new Map<string, ContractReviewItem>();
-  const reasons = new Map<string, string>();
+export function createIngestionService(deps: ServiceDeps = {}): IngestionService {
+  const store: IngestionStore = deps.store ?? new InMemoryStore();
   const now = () => (deps.now?.() ?? new Date()).toISOString();
-  let seq = 0;
-  const nid = (p: string) => `${p}_${++seq}`;
+  const nid = () => crypto.randomUUID();
 
-  function newJob(source: Source, estimate: number, status: IngestionJob["status"], counts: IngestionJob["counts"]): IngestionJob {
+  async function newJob(source: Source, estimate: number, status: IngestionJob["status"], counts: IngestionJob["counts"]): Promise<IngestionJob> {
     const job: IngestionJob = {
-      id: nid("job"), kind: source.kind, sourceUrl: source.url, admissionPeriodId: source.admissionPeriodId, status, counts,
+      id: nid(), kind: source.kind, sourceUrl: source.url, admissionPeriodId: source.admissionPeriodId, status, counts,
       estimatedCostMicroUsd: estimate, costCapMicroUsd: source.costCapMicroUsd, startedAt: now(),
     };
-    jobs.set(job.id, job);
+    await store.putJob(job);
     return job;
   }
-  function put(i: Omit<ContractReviewItem, "id" | "status">): ContractReviewItem {
-    const item = { ...i, id: nid("ri"), status: "pending" as const } as ContractReviewItem;
-    items.set(item.id, item);
+  async function put(i: Omit<ContractReviewItem, "id" | "status">): Promise<ContractReviewItem> {
+    const item = { ...i, id: nid(), status: "pending" as const } as ContractReviewItem;
+    await store.putItem(item);
     return item;
   }
   function refuseOverCap(estimate: number, cap?: number) {
     if (cap != null && estimate > cap) throw new IngestionError("BUDGET_EXCEEDED", `estimate ${estimate} micro-USD exceeds cap ${cap}`);
   }
-  function itemFromRow(jobId: string, r: RollForwardRow): ContractReviewItem {
+  function itemFromRow(jobId: string, r: RollForwardRow, newFacts?: ExtractedFacts, draftId?: string): Promise<ContractReviewItem> {
     const label = r.listing?.name ?? r.programId ?? "programme";
     if (r.kind === "missing_this_year") {
       return put({ jobId, kind: "discontinued", subject: { type: "program", id: r.programId ?? undefined, label }, proposed: { maybeDiscontinued: true }, diffs: [], evidence: [], anomalies: ["not_listed_this_year"], summary: r.summary });
@@ -98,19 +127,28 @@ export function createIngestionService(deps: { now?: () => Date } = {}): Ingesti
       });
     }
     return put({
-      jobId, kind: "edition_diff", subject: { type: "program_edition", id: r.prevEditionId ?? undefined, label },
-      proposed: { programCode: r.listing?.programCode, bulkAcceptable: r.bulkAcceptable }, diffs: toContractDiffs(r.diffs),
+      jobId, kind: "edition_diff", subject: { type: "program_edition", id: draftId ?? r.prevEditionId ?? undefined, label },
+      proposed: { programCode: r.listing?.programCode, bulkAcceptable: r.bulkAcceptable, facts: newFacts }, diffs: toContractDiffs(r.diffs),
       evidence: [], anomalies: toFlags(r.anomalies.map((a) => a.kind)), summary: r.summary,
     });
   }
 
-  const decide = (id: string, status: "approved" | "rejected" | "edited", actorId: string, patch: Partial<ContractReviewItem> = {}) => {
-    const i = items.get(id);
+  const decide = async (id: string, status: "approved" | "rejected" | "edited", actorId: string, patch: Partial<StoredItem> = {}) => {
+    const i = await store.getItem(id);
     if (!i) throw new IngestionError("NOT_FOUND", `review item ${id} not found`);
     if (i.status !== "pending") throw new IngestionError("ALREADY_DECIDED", `review item ${id} already ${i.status}`);
-    const n = { ...i, ...patch, status, decidedBy: actorId, decidedAt: now() } as ContractReviewItem;
-    items.set(id, n);
+    const n = { ...i, ...patch, status, decidedBy: actorId, decidedAt: now() } as StoredItem;
+    await store.putItem(n);
     return n;
+  };
+  const strip = (i: StoredItem): ContractReviewItem => {
+    const c = { ...i };
+    delete c.note;
+    return c;
+  };
+  const needCatalog = () => {
+    if (!deps.catalog) throw new IngestionError("CATALOG_UNAVAILABLE", "catalog port is not configured");
+    return deps.catalog;
   };
 
   return {
@@ -120,45 +158,44 @@ export function createIngestionService(deps: { now?: () => Date } = {}): Ingesti
         const parsed = parseListing(source.content);
         const estimate = parsed.programs.length * COST_MICRO.perListingRow;
         refuseOverCap(estimate, source.costCapMicroUsd);
-        const job = newJob(source, estimate, "needs_review", { fetched: parsed.totalCards, extracted: parsed.programs.length, queued: parsed.programs.length, failed: parsed.skipped.length });
-        for (const p of parsed.programs) put({ jobId: job.id, kind: "new_edition", subject: { type: "program_edition", label: p.name }, proposed: p, diffs: [], evidence: [], anomalies: [], summary: `${p.university}, ${p.programCode}` });
+        const job = await newJob(source, estimate, "needs_review", { fetched: parsed.totalCards, extracted: parsed.programs.length, queued: parsed.programs.length, failed: parsed.skipped.length });
+        for (const p of parsed.programs) await put({ jobId: job.id, kind: "new_edition", subject: { type: "program_edition", label: p.name }, proposed: p, diffs: [], evidence: [], anomalies: [], summary: `${p.university}, ${p.programCode}` });
         return job;
       }
       if (source.kind === "si_pdf") {
         if (!source.content) return newJob(source, 0, "queued", {});
         const rows = parseSiTableText(source.content);
-        const job = newJob(source, 0, "needs_review", { fetched: 1, extracted: rows.rows.length, queued: rows.rows.length + rows.unparsedLines.length });
-        for (const r of rows.rows) put({ jobId: job.id, kind: "si_row", subject: { type: "program", label: r.programName }, proposed: r, diffs: [], evidence: [], anomalies: [], summary: `${r.university}${r.programCode ? ", " + r.programCode : ""}` });
-        for (const u of rows.unparsedLines) put({ jobId: job.id, kind: "si_row", subject: { type: "program", label: "unreadable line" }, proposed: { unparsed: u.text, page: u.page }, diffs: [], evidence: [], anomalies: [], summary: "Could not parse; review manually" });
+        const job = await newJob(source, 0, "needs_review", { fetched: 1, extracted: rows.rows.length, queued: rows.rows.length + rows.unparsedLines.length });
+        for (const r of rows.rows) await put({ jobId: job.id, kind: "si_row", subject: { type: "program", label: r.programName }, proposed: r, diffs: [], evidence: [], anomalies: [], summary: `${r.university}${r.programCode ? ", " + r.programCode : ""}` });
+        for (const u of rows.unparsedLines) await put({ jobId: job.id, kind: "si_row", subject: { type: "program", label: "unreadable line" }, proposed: { unparsed: u.text, page: u.page }, diffs: [], evidence: [], anomalies: [], summary: "Could not parse; review manually" });
         return job;
       }
       // csv, university_page: queued for the fetch/extract worker
       return newJob(source, 0, "queued", {});
     },
-    async getJob(id) { return jobs.get(id) ?? null; },
+    getJob: (id) => store.getJob(id),
     async listJobs() {
-      const list = [...jobs.values()];
+      const list = await store.listJobs();
       const byStatus: Record<string, number> = {};
       for (const j of list) byStatus[j.status] = (byStatus[j.status] ?? 0) + 1;
       return { jobs: list, totals: { count: list.length, byStatus, estimatedCostMicroUsd: list.reduce((s, j) => s + (j.estimatedCostMicroUsd ?? 0), 0) } };
     },
     async listReviewItems(f, page?: Partial<PageRequest>): Promise<Page<ContractReviewItem>> {
-      const all = [...items.values()].filter((i) => (!f?.jobId || i.jobId === f.jobId) && (!f?.status || i.status === f.status) && (!f?.kind || i.kind === f.kind));
+      const all = (await store.listItems(f)).map(strip);
       const start = page?.cursor ? Number(page.cursor) : 0;
       const limit = page?.limit ?? 50;
-      const slice = all.slice(start, start + limit);
-      return { items: slice, nextCursor: start + limit < all.length ? String(start + limit) : null };
+      return { items: all.slice(start, start + limit), nextCursor: start + limit < all.length ? String(start + limit) : null };
     },
-    // approve never publishes: publishing is a separate human action in catalog.publishEdition
-    async approve(id, actorId) { return decide(id, "approved", actorId); },
+    // approve never publishes: publishing is a separate human action
+    async approve(id, actorId) { return strip(await decide(id, "approved", actorId)); },
     async reject(id, actorId, reason) {
       if (!reason?.trim()) throw new IngestionError("INVALID", "a reject reason is required");
-      reasons.set(id, reason);
-      return decide(id, "rejected", actorId);
+      return strip(await decide(id, "rejected", actorId, { note: reason }));
     },
-    async edit(id, proposed, actorId) { return decide(id, "edited", actorId, { proposed }); },
+    async edit(id, proposed, actorId) { return strip(await decide(id, "edited", actorId, { proposed })); },
     async scheduleRefresh() {},
-    rejectReason: (id) => reasons.get(id) ?? null,
+    rejectReason: async (id) => (await store.getItem(id))?.note ?? null,
+    aiConfigured: () => !!deps.aiRun,
 
     async prepareNextIntake(inp) {
       const preview = previewCost({
@@ -167,11 +204,19 @@ export function createIngestionService(deps: { now?: () => Date } = {}): Ingesti
       });
       const estimateMicro = Math.round(preview.estimateUsd * MICRO);
       refuseOverCap(estimateMicro, inp.costCapMicroUsd);
-      const rows = await rollForward({ programs: inp.programs, prevEditions: inp.prevEditions, listings: inp.listings, newFacts: inp.newFacts });
-      const job = newJob({ kind: "portal_listing", admissionPeriodId: inp.admissionPeriodId, costCapMicroUsd: inp.costCapMicroUsd }, estimateMicro, "needs_review", {
+      const rows = await rollForward({
+        programs: inp.programs, prevEditions: inp.prevEditions, listings: inp.listings, newFacts: inp.newFacts,
+        ai: deps.aiRun ? { match: aiMatchFrom(deps.aiRun), summarize: aiSummarizeFrom(deps.aiRun) } : undefined,
+      });
+      const job = await newJob({ kind: "portal_listing", admissionPeriodId: inp.admissionPeriodId, costCapMicroUsd: inp.costCapMicroUsd }, estimateMicro, "needs_review", {
         fetched: inp.listings.length, matched: rows.filter((r) => r.kind === "matched").length, queued: rows.length,
       });
-      return { job, items: rows.map((r) => itemFromRow(job.id, r)), preview };
+      const items: ContractReviewItem[] = [];
+      for (const r of rows) {
+        const code = r.listing?.programCode;
+        items.push(await itemFromRow(job.id, r, code ? inp.newFacts[code] : undefined, code ? inp.draftEditionIds?.[code] : undefined));
+      }
+      return { job, items, preview };
     },
     async matchListing(listing, programs, jobId = "adhoc") {
       const m = matchListingToProgram(listing, programs);
@@ -183,5 +228,47 @@ export function createIngestionService(deps: { now?: () => Date } = {}): Ingesti
     },
     parseSiPdf: ({ text }) => parseSiTableText(text).rows,
     matchSiRows,
+
+    async extractPage(inp) {
+      if (!deps.aiRun) return { status: "ai_not_configured", item: null, costMicroUsd: 0, error: "AI is not configured" };
+      const r = await extractProgram({ ai: deps.aiRun, page: inp.page, now: deps.now?.() ?? new Date(), previousHash: inp.previousHash });
+      const cost = Math.round(r.costUsd * MICRO);
+      if (r.status !== "extracted" || !r.program) return { status: r.status, item: null, costMicroUsd: cost, error: r.error };
+      const blocking = r.issues.filter((i) => i.severity === "error");
+      const item = await put({
+        jobId: inp.jobId ?? "adhoc", kind: inp.editionId ? "edition_diff" : "new_edition",
+        subject: { type: "program_edition", id: inp.editionId, label: inp.label ?? inp.page.programCode },
+        proposed: { programCode: inp.page.programCode, facts: r.program.facts, issues: r.issues, scholarshipsFound: r.program.scholarshipsFound, applicationSteps: r.program.applicationSteps, editorial: r.program.editorial, contentHash: r.contentHash, sourceUrl: inp.page.url },
+        diffs: [], evidence: [{ url: inp.page.url, contentHash: r.contentHash }], anomalies: [],
+        summary: blocking.length ? `${blocking.length} validation problem(s): ${blocking[0].message}` : "Extracted; review values against the source",
+      });
+      return { status: "extracted", item, costMicroUsd: cost };
+    },
+
+    async applyItem(itemId, actorId) {
+      const catalog = needCatalog();
+      const item = await store.getItem(itemId);
+      if (!item) throw new IngestionError("NOT_FOUND", `review item ${itemId} not found`);
+      if (item.status !== "approved" && item.status !== "edited") throw new IngestionError("NOT_REVIEWED", "item must be approved or edited before it is applied");
+      const editionId = item.subject.id;
+      const facts = (item.proposed as { facts?: ExtractedFacts } | null)?.facts;
+      const sourceUrl = (item.proposed as { sourceUrl?: string } | null)?.sourceUrl ?? "https://www.universityadmissions.se";
+      if (!editionId || !facts) throw new IngestionError("INVALID", "item has no target edition or facts to apply");
+      const cur = await catalog.getEdition(editionId);
+      if (!cur) throw new IngestionError("NOT_FOUND", `edition ${editionId} not found`);
+      const patch = factsToEditionPatch(facts, sourceUrl, item.status === "edited" ? now() : undefined);
+      // draft stays draft: writing values never publishes
+      return catalog.upsertEdition({ ...cur.edition, ...patch, reviewStatus: "in_review" } as ProgramEdition, actorId);
+    },
+
+    async publishReviewed(editionId, actorId) {
+      if (!actorId) throw new IngestionError("INVALID", "publish requires a human actor");
+      const catalog = needCatalog();
+      const mine = (await store.listItems()).filter((i) => i.subject.id === editionId);
+      const pending = mine.filter((i) => i.status === "pending");
+      if (pending.length) throw new IngestionError("NOT_REVIEWED", `${pending.length} review item(s) still pending for this edition`);
+      if (!mine.some((i) => i.status === "approved" || i.status === "edited")) throw new IngestionError("NOT_REVIEWED", "no approved review item for this edition");
+      return catalog.publishEdition(editionId, actorId);
+    },
   };
 }

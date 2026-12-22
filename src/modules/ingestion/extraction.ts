@@ -36,6 +36,14 @@ export const EscalateOutput = z.object({ facts: ExtractedFacts.partial() });
 
 export const LOW_CONFIDENCE = 0.7;
 
+/** Thrown by the AI adapter when no model/route/key is available. Callers show "AI not configured". */
+export class AiNotConfigured extends Error {
+  constructor(message = "AI is not configured (no active route or key)") {
+    super(message);
+    this.name = "AiNotConfigured";
+  }
+}
+
 export interface PageInput {
   url: string;
   text: string;
@@ -45,7 +53,7 @@ export interface PageInput {
 }
 
 export interface ExtractionResult {
-  status: "skipped_unchanged" | "extracted" | "failed";
+  status: "skipped_unchanged" | "extracted" | "failed" | "ai_not_configured";
   program: ExtractedProgram | null;
   issues: ValidationIssue[];
   escalated: FactKey[];
@@ -131,6 +139,7 @@ export async function extractProgram(opts: {
       contentHash: hash,
     };
   } catch (e) {
+    if (e instanceof AiNotConfigured) return { status: "ai_not_configured", program: null, issues: [], escalated: [], costUsd: cost, contentHash: hash, error: e.message };
     return { status: "failed", program: null, issues: [], escalated: [], costUsd: cost, contentHash: hash, error: e instanceof Error ? e.message : String(e) };
   }
 }
