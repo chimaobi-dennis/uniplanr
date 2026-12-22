@@ -168,7 +168,7 @@ function Block({ block, props }: { block: ContentBlock; props: StepCardProps }) 
       const sel = props.programmeSelection ?? [];
       const locked = props.selectionLocked;
       const toggle = (id: string) => {
-        const next = sel.includes(id) ? sel.filter((x) => x !== id) : sel.length < block.maxProgrammes ? [...sel, id] : sel;
+        const next = sel.includes(id) ? sel.filter((x) => x !== id) : sel.length < (block.maxProgrammes ?? Infinity) ? [...sel, id] : sel;
         props.onProgrammeSelectionChange?.(next);
       };
       return (
