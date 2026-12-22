@@ -1,5 +1,6 @@
 import type { GuideProgram } from "@/contracts";
 import type { ClickLogEntry } from "@/app/go/_lib/handoff";
+import { globalSingleton } from "@/modules/_shared/singleton";
 
 /**
  * Student-workspace state that no module API covers yet (see docs/workstreams/status/WS-I.md → Asks).
@@ -27,10 +28,9 @@ interface UserState {
   matrix?: Record<string, Record<string, boolean>>;
 }
 
-const g = globalThis as unknown as { __studentState?: Map<string, UserState>; __seq?: number };
-const all = (g.__studentState ??= new Map<string, UserState>());
-let seq = (g.__seq ??= 0);
-const nextId = (p: string) => `${p}_${++seq}_${Date.now().toString(36)}`;
+const all = globalSingleton("student.state", () => new Map<string, UserState>());
+const counter = globalSingleton("student.seq", () => ({ n: 0 }));
+const nextId = (p: string) => `${p}_${++counter.n}_${Date.now().toString(36)}`;
 
 export function userState(userId: string): UserState {
   let s = all.get(userId);
