@@ -89,6 +89,8 @@ describe("usage and budget (usage_event)", () => {
 describe("document slots (document_slot_ledger)", () => {
   it("free has one lifetime starter slot; consuming again for the same doc is idempotent", async () => {
     const t = { type: "program_edition" as const, id: randomUUID() };
+    const before = await rt.billing.getEntitlements(ids.bob);
+    expect(before).toMatchObject({ plan: "free", features: { aiDocuments: true }, documents: { limit: 1, remaining: 1 } }); // the flag and the limit agree: one starter document
     expect(await rt.billing.consumeDocumentSlot(ids.bob, t, "sop")).toMatchObject({ ok: true, alreadyConsumed: false, remaining: 0 });
     expect(await rt.billing.consumeDocumentSlot(ids.bob, t, "sop")).toMatchObject({ ok: true, alreadyConsumed: true });
     expect(await rt.billing.consumeDocumentSlot(ids.bob, { type: "program_edition", id: randomUUID() }, "sop")).toMatchObject({ ok: false });

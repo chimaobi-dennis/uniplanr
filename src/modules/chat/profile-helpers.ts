@@ -31,9 +31,9 @@ export function freeEntitlements(userId: string, now: Date): Entitlements {
   const reset = new Date(now.getTime() + 30 * 86_400_000).toISOString();
   return {
     userId, plan: "free", periodEndsAt: null, aiAccessMode: "open",
-    features: { scholarshipMatching: false, aiDocuments: false, advisor: false, documentReview: false },
+    features: { scholarshipMatching: false, aiDocuments: true, advisor: false, documentReview: false }, // Free = the one lifetime starter document
     aiBudget: { limitMicroUsd: 500_000, usedMicroUsd: 0, remainingMicroUsd: 500_000, resetsAt: reset, exhausted: false },
-    documents: { limit: 0, used: 0, remaining: 0, resetsAt: reset, revisionsPerDocument: 0 },
+    documents: { limit: 1, used: 0, remaining: 1, resetsAt: reset, revisionsPerDocument: 1 },
     channels: { email: true, inApp: true, sms: false, smsMonthlyCap: 0, smsUsed: 0, smsResetsAt: reset },
   };
 }

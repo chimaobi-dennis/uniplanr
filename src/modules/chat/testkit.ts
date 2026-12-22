@@ -40,7 +40,7 @@ export function entitlementsFor(plan: PlanKey, userId: string, spent = 0): Entit
   const e = freeEntitlements(userId, new Date(T));
   const paid = plan !== "free";
   e.plan = plan;
-  e.features = { scholarshipMatching: paid, aiDocuments: paid, advisor: plan === "premium", documentReview: plan === "premium" };
+  e.features = { scholarshipMatching: paid, aiDocuments: paid, /* the testkit free plan has its starter document switched off, the case that must still be gated */ advisor: plan === "premium", documentReview: plan === "premium" };
   e.documents = { limit: paid ? 5 : 0, used: 0, remaining: paid ? 5 : 0, resetsAt: e.documents.resetsAt, revisionsPerDocument: paid ? 3 : 0 };
   e.aiBudget = { ...e.aiBudget, usedMicroUsd: spent, remainingMicroUsd: Math.max(0, e.aiBudget.limitMicroUsd - spent), exhausted: spent >= e.aiBudget.limitMicroUsd };
   return e;

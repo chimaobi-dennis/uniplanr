@@ -34,7 +34,7 @@ export function planFromRow(key: PlanKey, name: string, json: unknown): PlanConf
     aiBudgetMicroUsd: v.aiBudgetMicros ?? d.aiBudgetMicroUsd,
     features: {
       scholarshipMatching: v.scholarships ? v.scholarships === "full" : d.features.scholarshipMatching,
-      aiDocuments: free ? false : limit === null || limit > 0,
+      aiDocuments: limit === null || limit > 0, // Free: true while its starter document is configured (limit 1), false if an admin sets it to 0
       advisor: v.advisor ?? d.features.advisor,
       documentReview: v.documentReview ?? v.advisor ?? d.features.documentReview,
     },

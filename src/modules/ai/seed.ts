@@ -27,7 +27,7 @@ export const SEED_MODELS: ModelRecord[] = [
 
 /** Initial task -> model proposal (owner approves in the admin console). cheap = haiku, standard = sonnet, hard = opus. */
 const STRONG = new Set(["chat.main", "ingest.escalate", "doc.draft", "doc.revise", "steps.generate"]);
-const CHEAP = new Set(["classify", "chat.light", "notify.personalize", "ingest.match", "ingest.summarize_diff", "ingest.extract", "eval.judge", "plan.personalize"]);
+const CHEAP = new Set(["classify", "chat.light", "notify.personalize", "ingest.match", "ingest.summarize_diff", "ingest.extract", "eval.judge"]);
 
 export function seedRouteFor(taskKey: string): RouteConfig {
   const [primary, fb] = STRONG.has(taskKey) ? ["claude-sonnet", "claude-opus"] : CHEAP.has(taskKey) ? ["claude-haiku", "claude-sonnet"] : ["claude-sonnet", "claude-haiku"];

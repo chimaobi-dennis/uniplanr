@@ -27,7 +27,7 @@ const isAppError = (e: unknown): e is { code: string; message: string; upgrade?:
 function docGate(ctx: ToolContext): Res | null {
   const d = ctx.entitlements.documents;
   if (ctx.entitlements.features.aiDocuments && d.remaining !== 0) return null;
-  return upgradeRes({ feature: "documents", requiredPlan: ctx.entitlements.plan === "free" ? "pro" : "premium", message: !ctx.entitlements.features.aiDocuments ? "AI document writing is part of Pro." : "You have used your document slots for this period." });
+  return upgradeRes({ feature: "documents", requiredPlan: ctx.entitlements.plan === "free" ? "pro" : "premium", message: !ctx.entitlements.features.aiDocuments ? "AI document writing is part of Pro." : ctx.entitlements.plan === "free" ? "You have used your free starter document. Pro includes more." : "You have used your document slots for this period." });
 }
 function docError(e: unknown): Res {
   if (isAppError(e)) {

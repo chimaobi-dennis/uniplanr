@@ -31,7 +31,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               <ul className="mt-4 space-y-2 text-sm">
                 <li className="flex gap-2"><Check aria-hidden className="mt-0.5 size-4 shrink-0" />Admission, visa and pre-arrival steps</li>
                 <li className="flex gap-2"><Check aria-hidden className="mt-0.5 size-4 shrink-0" />{p.limits.documentsPerPeriod === null ? "Unlimited documents" : `${p.limits.documentsPerPeriod} document${p.limits.documentsPerPeriod === 1 ? "" : "s"}`} with {p.limits.revisionsPerDocument} revision{p.limits.revisionsPerDocument === 1 ? "" : "s"} each</li>
-                {FEATURE_LINES.filter((f) => p.features[f.key]).map((f) => <li key={f.key} className="flex gap-2"><Check aria-hidden className="mt-0.5 size-4 shrink-0" />{f.label}</li>)}
+                {FEATURE_LINES.filter((f) => f.key !== "aiDocuments" && p.features[f.key]).map((f) => <li key={f.key} className="flex gap-2"><Check aria-hidden className="mt-0.5 size-4 shrink-0" />{f.label}</li>)}
                 {p.limits.smsMonthlyCap > 0 && <li className="flex gap-2"><Check aria-hidden className="mt-0.5 size-4 shrink-0" />{p.limits.smsMonthlyCap} SMS reminders a month</li>}
               </ul>
               <div className="mt-auto pt-6">

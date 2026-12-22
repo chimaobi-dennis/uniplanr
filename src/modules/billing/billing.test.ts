@@ -18,7 +18,7 @@ describe.each<PlanKey>(["free", "pro", "premium"])("entitlements: %s", (plan) =>
     const e = await f.billing.getEntitlements("u");
     expect(e.plan).toBe(plan);
     expect(e.features.scholarshipMatching).toBe(plan !== "free");
-    expect(e.features.aiDocuments).toBe(plan !== "free");
+    expect(e.features.aiDocuments).toBe(true); // Free has its one starter document; the limit, not this flag, is what runs out
     expect(e.features.advisor).toBe(plan === "premium");
     expect(e.channels.sms).toBe(plan !== "free");
     expect(e.channels.email && e.channels.inApp).toBe(true);

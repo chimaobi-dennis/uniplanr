@@ -10,7 +10,7 @@ export const DEFAULT_PLAN_CATALOG: PlanCatalog = {
       documents: { limit: 1, revisionsPerDocument: 1, lifetime: true },
       smsMonthlyCap: 0,
       aiBudgetMicroUsd: 500_000, // $0.50 / month
-      features: { scholarshipMatching: false, aiDocuments: false, advisor: false, documentReview: false },
+      features: { scholarshipMatching: false, aiDocuments: true, advisor: false, documentReview: false }, // aiDocuments = at least one AI document available: Free has the one lifetime starter document (plan section 4.1)
     },
     pro: {
       key: "pro",

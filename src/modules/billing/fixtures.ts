@@ -7,7 +7,7 @@ export function fixtureEntitlements(userId: string, plan: PlanKey = "free"): Ent
   const limit = premium ? 2_000_000 : pro ? 800_000 : 150_000;
   return {
     userId, plan, periodEndsAt: pro ? "2027-12-31T23:59:59Z" : null, aiAccessMode: "limited",
-    features: { scholarshipMatching: pro, aiDocuments: pro, advisor: premium, documentReview: premium },
+    features: { scholarshipMatching: pro, aiDocuments: true, advisor: premium, documentReview: premium },
     aiBudget: { limitMicroUsd: limit, usedMicroUsd: 0, remainingMicroUsd: limit, resetsAt: reset, exhausted: false },
     documents: { limit: premium ? null : pro ? 3 : 1, used: 0, remaining: premium ? null : pro ? 3 : 1, resetsAt: reset, revisionsPerDocument: premium ? 10 : pro ? 3 : 1 },
     channels: { email: true, inApp: true, sms: pro, smsMonthlyCap: premium ? 60 : pro ? 20 : 0, smsUsed: 0, smsResetsAt: reset },
