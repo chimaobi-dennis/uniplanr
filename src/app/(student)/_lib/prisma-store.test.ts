@@ -74,7 +74,12 @@ describe("prisma student port", () => {
   it("configureStudent keeps the memory fake without a db and switches to Prisma with one", () => {
     configureStudent({ db: null, now: () => new Date() });
     expect(studentPort()).toBe(memoryPort);
+    process.env.MODULE_STUDENT = "fake";
+    configureStudent({ db: fakeDb().db, now: () => new Date() });
+    expect(studentPort()).toBe(memoryPort); // fake mode ignores a db
+    process.env.MODULE_STUDENT = "real";
     configureStudent({ db: fakeDb().db, now: () => new Date() });
     expect(studentPort()).not.toBe(memoryPort);
+    delete process.env.MODULE_STUDENT;
   });
 });
