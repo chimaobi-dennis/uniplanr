@@ -67,3 +67,12 @@ describe("module selection", () => {
     expect(getBilling()).toBeDefined();
   });
 });
+
+describe("singletons", () => {
+  it("getX() returns the same instance until reset", async () => {
+    const { resetSingletons, globalSingleton } = await import("../_shared/singleton");
+    resetSingletons();
+    expect(getBilling()).toBe(getBilling());
+    expect(globalSingleton("x", () => ({}))).toBe(globalSingleton("x", () => ({})));
+  });
+});
