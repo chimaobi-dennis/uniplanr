@@ -1,0 +1,2738 @@
+[
+ {
+  "id": "match-01",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-97396",
+    "name": "Renamed totally",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "code"
+  ]
+ },
+ {
+  "id": "match-02",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "KTH-E0701",
+    "name": "Aerospace",
+    "university": "KTH Royal Institute of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "code"
+  ]
+ },
+ {
+  "id": "match-03",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LU-40010",
+    "name": "x",
+    "university": "Lund University"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "code"
+  ]
+ },
+ {
+  "id": "match-04",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-99001",
+    "name": "Applied AI, Master Programme (Campus, Lule\u00e5)",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-05",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-99002",
+    "name": "Master Programme in Applied AI",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-06",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "KTH-E2001",
+    "name": "Master's Programme, Aerospace Engineering",
+    "university": "KTH Royal Institute of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-07",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "KTH-E2002",
+    "name": "Architectural Lighting Design (Master's Programme)",
+    "university": "KTH Royal Institute of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-08",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LU-50001",
+    "name": "Sustainable Urban Design, Master's Programme",
+    "university": "Lund University"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-09",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LU-50002",
+    "name": "Master's Programme in Sustainable Urban Design",
+    "university": "Lund University"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-10",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-99003",
+    "name": "Master\u2019s Programme in Data Science",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-11",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-99004",
+    "name": "Data Science - track Visualisation",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "unsure"
+  },
+  "tags": [
+   "track"
+  ]
+ },
+ {
+  "id": "match-12",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-99005",
+    "name": "Master's Programme in Data Science - track Machine Learning",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "same"
+  },
+  "tags": [
+   "track"
+  ]
+ },
+ {
+  "id": "match-13",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-99010",
+    "name": "Marine Biology",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-14",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "KTH-E3001",
+    "name": "Applied AI",
+    "university": "KTH Royal Institute of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-15",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LU-60001",
+    "name": "Applied AI",
+    "university": "Lund University"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-16",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LU-60002",
+    "name": "Computer Science",
+    "university": "Lund University"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "level"
+  ]
+ },
+ {
+  "id": "match-17",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "bachelor",
+    "language": "Swedish",
+    "programCode": "LU-60003",
+    "name": "Computer Science",
+    "university": "Lund University"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "language"
+  ]
+ },
+ {
+  "id": "match-18",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "KTH-E3002",
+    "name": "Quantum Gardening",
+    "university": "KTH Royal Institute of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-19",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "NEW-1",
+    "name": "Aerospace Engineering",
+    "university": "Uppsala University"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "match-20",
+  "input": {
+   "kind": "match",
+   "listing": {
+    "level": "master",
+    "language": "English",
+    "programCode": "LTU-99011",
+    "name": "Master Programme in Cybersecurity",
+    "university": "Lule\u00e5 University of Technology"
+   },
+   "catalogue": [
+    {
+     "id": "p1",
+     "name": "Master Programme in Applied AI (Campus, Lule\u00e5)",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-97396"
+     ]
+    },
+    {
+     "id": "p2",
+     "name": "Master's Programme in Data Science",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20001"
+     ]
+    },
+    {
+     "id": "p3",
+     "name": "Master's Programme in Data Science - track Machine Learning",
+     "university": "Lule\u00e5 University of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LTU-20002"
+     ]
+    },
+    {
+     "id": "p4",
+     "name": "Master's Programme, Aerospace Engineering",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E0701"
+     ]
+    },
+    {
+     "id": "p5",
+     "name": "Master's Programme, Architectural Lighting Design",
+     "university": "KTH Royal Institute of Technology",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "KTH-E1001"
+     ]
+    },
+    {
+     "id": "p6",
+     "name": "Bachelor's Programme in Computer Science",
+     "university": "Lund University",
+     "level": "bachelor",
+     "language": "English",
+     "codes": [
+      "LU-30001"
+     ]
+    },
+    {
+     "id": "p7",
+     "name": "Master's Programme in Sustainable Urban Design",
+     "university": "Lund University",
+     "level": "master",
+     "language": "English",
+     "codes": [
+      "LU-40010"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "verdict": "different"
+  },
+  "tags": [
+   "identity"
+  ]
+ },
+ {
+  "id": "anomaly-01",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2028-01-15T23:59:00.000Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [],
+   "bulkAcceptable": true
+  },
+  "tags": [
+   "anomaly",
+   "expected"
+  ]
+ },
+ {
+  "id": "anomaly-02",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-12-20T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "deadline_earlier"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-03",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 350001,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2028-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "fee_change_over_25pct"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-04",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 350000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "fee"
+  ]
+ },
+ {
+  "id": "anomaly-05",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 209999,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "fee_change_over_25pct"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-06",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 299000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "fee"
+  ]
+ },
+ {
+  "id": "anomaly-07",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 90,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "credits_changed"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-08",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 12,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "duration_changed"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-09",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 60,
+    "durationMonths": 12,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "credits_changed",
+    "duration_changed"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-10",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "language_score_lowered"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-11",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 7,
+      "minSubscore": 6
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "language"
+  ]
+ },
+ {
+  "id": "anomaly-12",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "requirement_removed"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ },
+ {
+  "id": "anomaly-13",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript",
+     "lor"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "requirement_added"
+  ]
+ },
+ {
+  "id": "anomaly-14",
+  "input": {
+   "kind": "anomaly",
+   "before": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 280000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6.5,
+      "minSubscore": 5.5
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   },
+   "after": {
+    "credits": 120,
+    "durationMonths": 24,
+    "tuitionTotal": 140000,
+    "tuitionFirstInstalment": 70000,
+    "deadlines": [
+     {
+      "round": "main",
+      "at": "2027-01-15T23:59:00Z",
+      "timeZone": "Europe/Stockholm"
+     }
+    ],
+    "languageTests": [
+     {
+      "test": "IELTS",
+      "minOverall": 6,
+      "minSubscore": null
+     }
+    ],
+    "documents": [
+     "cv",
+     "sop",
+     "transcript"
+    ]
+   }
+  },
+  "expected": {
+   "flags": [
+    "fee_change_over_25pct",
+    "language_score_lowered"
+   ],
+   "bulkAcceptable": false
+  },
+  "tags": [
+   "anomaly",
+   "safety"
+  ]
+ }
+]

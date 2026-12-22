@@ -5,3 +5,5 @@ export type { IngestionApi } from "./api";
 export { createIngestionFake } from "./fake";
 
 export const getIngestion = selectModule("ingestion", { fake: () => createIngestionFake(), real: createIngestionReal });
+export * as pipeline from "./pipeline";
+export { createIngestionService, IngestionError, type IngestionService } from "./service";
