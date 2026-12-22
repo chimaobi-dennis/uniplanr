@@ -138,7 +138,7 @@ export function createGateway(deps: GatewayDeps) {
         const vendor = model.providerModelId.split("/")[0] ?? "";
         if (!provider.vendorAllowList.includes(vendor)) continue; // owner-approved vendors only
       }
-      const adapter = deps.resolveAdapter(provider);
+      const adapter = await deps.resolveAdapter(provider);
       if (!adapter) continue;
       candidates.push({ model, provider, adapter });
     }

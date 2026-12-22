@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { GatewayError } from "./errors";
+import type { Keyring } from "@/lib/crypto";
+import { sealProviderKey } from "./credentials";
+import type { AdapterResolver } from "./adapters/types";
 import type { Gateway } from "./gateway";
 import { getTask } from "./tasks";
 import {
@@ -38,6 +41,10 @@ export interface AdminDeps {
   gateway: Gateway;
   golden: GoldenSource;
   now?: () => number;
+  /** Resolves real adapters (env var or encrypted key). Needed for testProvider and live model tests. */
+  resolveAdapter?: AdapterResolver & { invalidate?(id?: string): void };
+  /** Keyring for encrypting pasted provider keys (UNIPLANR_MASTER_KEYS). */
+  keyring?: () => Keyring | null;
   /** Minimum golden pass rate before a changed primary may go live. */
   minPassRate?: number;
 }
@@ -68,11 +75,39 @@ export function createAiAdmin(deps: AdminDeps) {
     await audit(actor, "ai.provider.upsert", p.id, before, p);
     return p;
   }
-  /** Connection test: resolves the adapter (key present?) and pings a model if the adapter supports it. */
-  async function testProvider(providerId: string, providerModelId?: string) {
+  /** Store a provider key, encrypted, write-only. The plaintext is never returned, logged or audited. */
+  async function setProviderKey(actor: string, providerId: string, plaintext: string) {
+    const ring = deps.keyring?.() ?? null;
+    if (!ring) throw new GatewayError("INVALID_INPUT", "encryption keyring is not configured (UNIPLANR_MASTER_KEYS)");
+    if (!(await repo.getProvider(providerId))) throw new GatewayError("INVALID_INPUT", "unknown provider");
+    const key = plaintext.trim();
+    if (key.length < 8) throw new GatewayError("INVALID_INPUT", "key looks too short");
+    await repo.setProviderCredential(providerId, sealProviderKey(providerId, key, ring));
+    deps.resolveAdapter?.invalidate?.(providerId);
+    await audit(actor, "ai.provider.key.set", providerId);
+  }
+  async function clearProviderKey(actor: string, providerId: string) {
+    await repo.setProviderCredential(providerId, null);
+    deps.resolveAdapter?.invalidate?.(providerId);
+    await audit(actor, "ai.provider.key.clear", providerId);
+  }
+  /** Connection test: resolves a real adapter (env var or stored key) and sends a tiny request. Never echoes the key. */
+  async function testProvider(actor: string, providerId: string, providerModelId?: string) {
     const p = await repo.getProvider(providerId);
     if (!p) throw new GatewayError("INVALID_INPUT", "unknown provider");
-    return { providerId, keyConfigured: p.keyEnvName !== null, status: p.status, providerModelId: providerModelId ?? null };
+    const adapter = await deps.resolveAdapter?.(p);
+    const keyConfigured = !!adapter;
+    let ok = false; let reason: string | undefined;
+    if (!adapter) reason = "no API key configured (set the env var or paste a key)";
+    else {
+      const model = providerModelId ?? (await repo.listModels()).find((m) => m.providerId === providerId && m.status !== "disabled")?.providerModelId;
+      if (!model) reason = "add a model first";
+      else if (!adapter.ping) reason = "adapter has no ping";
+      else { try { await adapter.ping(model, p.retention); ok = true; } catch (e) { reason = `provider rejected the request (${(e as { statusCode?: number }).statusCode ?? "error"})`; } }
+    }
+    await repo.recordProviderTest(providerId, ok, new Date(now()).toISOString());
+    await audit(actor, "ai.provider.test", providerId, undefined, { ok });
+    return { providerId, keyConfigured, ok, reason };
   }
 
   // ───────── models ─────────
@@ -210,7 +245,7 @@ export function createAiAdmin(deps: AdminDeps) {
     const active = versions.find((v) => v.status === "active");
     const target = toVersion
       ? versions.find((v) => v.version === toVersion)
-      : versions.filter((v) => v.status === "superseded" && v.version < (active?.version ?? Infinity))[0];
+      : versions.filter((v) => v.status === "superseded").sort((a, b) => (b.activatedAt ?? "").localeCompare(a.activatedAt ?? "") || b.version - a.version)[0];
     if (!target) throw new GatewayError("INVALID_INPUT", "nothing to roll back to");
     await repo.activateRouteVersion(taskKey, target.version);
     await audit(actor, "ai.route.rollback", taskKey, active?.version, target.version);
@@ -260,7 +295,7 @@ export function createAiAdmin(deps: AdminDeps) {
   }
 
   return {
-    listProviders: () => repo.listProviders(), upsertProvider, testProvider,
+    listProviders: () => repo.listProviders(), upsertProvider, testProvider, setProviderKey, clearProviderKey,
     listModels: () => repo.listModels(), createModel, updateModel, setModelStatus, syncOpenRouterModels, testModel,
     listRouteVersions: (t: string) => repo.listRouteVersions(t), draftRoute, promoteRoute, rollbackRoute,
     getSettings: () => repo.getSettings(), updateSettings, setKillSwitch,

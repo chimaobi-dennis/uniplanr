@@ -11,8 +11,14 @@
 - Privacy: no prompts/outputs in logs or usage rows, `redact`, retention flags, OpenRouter vendor allow-list, 1h time-boxed redacted debug sample.
 - 25 vitest tests (failover <3s, hung primary, breaker, disabled model, cost exactness, budgets).
 
+## Wave 2 (tonight): persistence + wiring
+- `SqlAiRegistry` (src/modules/ai/registry/sql.ts) on WS-A's ai_* tables + audit_log, via a tiny `SqlPort` (Prisma `$queryRawUnsafe` in prod, PGlite in tests). Tests run WS-A's real migration SQL for the AI tables on PGlite (6 tests); never touches Supabase.
+- `configureAi(deps)` (ModuleDeps, called by the container): Prisma repo when `deps.db`, else in-memory in a globalSingleton; seeds providers/models/routes on first boot only; wires `createBudgetPort` from billing when `apis.billing` exposes `checkBudget`. `getAi()` = contract `AiApi` (MODULE_AI), `getGateway()`, native `ai` facade, `getAiAdmin()` for WS-J1.
+- Keys: env var named by the provider row (ANTHROPIC_API_KEY, OPENROUTER_API_KEY) first, else the encrypted key an admin pasted (`setProviderKey`, envelope from src/lib/crypto, needs UNIPLANR_MASTER_KEYS). Write-only; never in lists, audit or logs. `testProvider` pings with the real adapter when a key exists; `testModel` + `promoteRoute` run on the same adapters.
+- Gaps vs schema: `ai_model_status` has only enabled|disabled, so draft/deprecated live in `capabilities._status`; canary model id and non-uuid creator label live in route `params`. Debug samples purge: call `repo.purgeExpiredDebugSamples(now)` from a job (WS-R `budget rollup`/daily).
+- Merge caveat: I took WS-L's `billing` files wholesale at merge; `src/server/container.ts` and `ports.ts` still expect `getBilling`/`BillingApi` from the billing index (tsc errors there are not mine).
+
 ## Next
-- Prisma repository once WS-A's tables are merged (AiProvider/AiModel/AiRoute/AiRouteVersion/AiUsage); map micro-USD, route status `canary`.
 - Tools passthrough for `chat.main` (capability is enforced; tool-call plumbing lands with WS-G).
 - Lint rule (WS-0) forbidding provider SDK imports / model ids outside `src/modules/ai`.
 - `embed` task not included (text adapters only).

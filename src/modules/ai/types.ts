@@ -80,6 +80,8 @@ export interface RouteVersion {
   createdAt: string;
   createdBy: string;
   note: string;
+  /** Last time this version was made active (rollback goes to the most recently active superseded one). */
+  activatedAt?: string;
 }
 
 export interface UsageRecord {
