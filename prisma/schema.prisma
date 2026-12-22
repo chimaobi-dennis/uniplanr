@@ -626,6 +626,7 @@ model GuestSession {
   conversations   Conversation[]
 
   @@index([expiresAt])
+  @@index([createdAt])
   @@map("guest_session")
 }
 
@@ -1428,6 +1429,8 @@ model Conversation {
 
   @@index([userId, lastMessageAt])
   @@index([guestSessionId])
+  @@index([lastMessageAt])
+  @@index([createdAt])
   @@map("conversation")
 }
 

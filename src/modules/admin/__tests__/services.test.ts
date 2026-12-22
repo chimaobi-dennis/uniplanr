@@ -21,6 +21,19 @@ describe("audit log", () => {
     expect(Object.isFrozen(rows[0])).toBe(true);
     expect("update" in w || "delete" in w).toBe(false);
   });
+
+  it("still verifies after retention removed the oldest rows, and still catches tampering after that", async () => {
+    const store = createMemoryAuditStore();
+    const w = createAuditWriter(store);
+    for (const a of ["a", "b", "c", "d"]) await w.record({ actorId: "x", action: a, target: { type: "t", id: "1" } });
+    const all = await store.all();
+    const trimmed = { ...store, all: async () => all.slice(2) }; // what is left after the first two are purged
+    expect(await createAuditWriter(trimmed as never).verify()).toBe(true);
+    const holed = { ...store, all: async () => [all[0]!, all[2]!, all[3]!] }; // a row removed from the middle
+    expect(await createAuditWriter(holed as never).verify()).toBe(false);
+    const edited = { ...store, all: async () => [all[2]!, { ...all[3]!, action: "evil" }] };
+    expect(await createAuditWriter(edited as never).verify()).toBe(false);
+  });
   it("detects tampering", async () => {
     const store = createMemoryAuditStore();
     const w = createAuditWriter(store);

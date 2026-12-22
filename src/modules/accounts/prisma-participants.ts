@@ -26,3 +26,25 @@ export function createSavedProgrammesParticipant(db: PrismaClient): DataParticip
     // Rows go with the user (ON DELETE CASCADE).
   };
 }
+
+/**
+ * The student workspace's own records: the activity timeline, reminder channel choices and the history of portal-login sharing.
+ * None hold a secret (the shared login stays encrypted in `portal_access` and is never exported). Rows go with the user (ON DELETE CASCADE).
+ */
+export function createStudentStateParticipant(db: PrismaClient): DataParticipant {
+  return {
+    name: "student_workspace",
+    async export(userId) {
+      const [activity, reminderChannels, portalSharing] = await Promise.all([
+        db.studentActivity.findMany({ where: { userId }, orderBy: { at: "asc" } }),
+        db.reminderChannelPref.findMany({ where: { userId }, orderBy: { reminderType: "asc" } }),
+        db.portalShareEvent.findMany({ where: { userId }, orderBy: { at: "asc" } }),
+      ]);
+      return {
+        activity: activity.map((r) => ({ at: r.at.toISOString(), actor: r.actor, action: r.action, detail: r.detail })),
+        reminderChannels: reminderChannels.map((r) => ({ reminderType: r.reminderType, email: r.email, inApp: r.inApp, sms: r.sms })),
+        portalSharing: portalSharing.map((r) => ({ at: r.at.toISOString(), action: r.action, by: r.byRole, expiresAt: r.expiresAt?.toISOString() ?? null })),
+      };
+    },
+  };
+}

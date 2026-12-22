@@ -165,4 +165,21 @@ describe("saved programmes participant", () => {
     const exported = (await (await import("./prisma-participants")).createSavedProgrammesParticipant(t.db).export!(user.userId)) as unknown[];
     expect(exported).toHaveLength(2);
   });
+
+  it("exports the student workspace records (activity, reminder channels, portal sharing) and they go with the account", async () => {
+    const { createStudentStateParticipant } = await import("./prisma-participants");
+    const d = world().device();
+    await d.svc.register({ email: email(), password: PW });
+    const { userId } = await d.svc.requireUser();
+    await t.db.studentActivity.create({ data: { userId, actor: "student", action: "profile.updated", detail: "grades" } });
+    await t.db.reminderChannelPref.create({ data: { userId, reminderType: "deadline", sms: true } });
+    await t.db.portalShareEvent.create({ data: { userId, action: "shared", byRole: "student" } });
+    const out = (await createStudentStateParticipant(t.db).export!(userId)) as Record<string, Record<string, unknown>[]>;
+    expect(out.activity).toMatchObject([{ actor: "student", action: "profile.updated", detail: "grades" }]);
+    expect(out.reminderChannels).toMatchObject([{ reminderType: "deadline", email: true, sms: true }]);
+    expect(out.portalSharing).toMatchObject([{ action: "shared", by: "student" }]);
+    await d.svc.deleteUser(userId);
+    expect(await t.db.studentActivity.count({ where: { userId } })).toBe(0);
+    expect(await t.db.portalShareEvent.count({ where: { userId } })).toBe(0);
+  });
 });

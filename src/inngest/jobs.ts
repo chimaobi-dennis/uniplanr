@@ -129,3 +129,25 @@ export async function expireScholarships(p: JobPorts): Promise<JobResult<{ expir
   }
   return { expired: p.catalog.expireScholarshipEdition ? expired : due.map((e) => e.id), dryRun: !p.catalog.expireScholarshipEdition };
 }
+
+/**
+ * 7. Retention (GDPR / NDPR storage limitation), run daily. Anonymous visitor sessions and their chats after 30 days; signed-in chat
+ * after 12 months of inactivity; audit log rows after 24 months (the database refuses to delete newer ones, and the configured window
+ * can never be set below 730 days). Each purge is independent: one failing does not stop the others, and the run reports all three.
+ */
+export async function runRetention(p: JobPorts): Promise<JobResult<{ anonymousSessions: number; anonymousChats: number; chats: number; auditRows: number; failed: string[]; cutoffs: Record<string, string> }>> {
+  if (!p.retention) return { skipped: "no retention capability (database not configured)" };
+  const now = p.now();
+  if (!(await p.runs.claim(`retention:${isoDay(now)}`))) return { skipped: "already ran today" };
+  const cut = (days: number) => new Date(+now - days * DAY);
+  const cutoffs = { anonymousSessions: cut(p.config.anonymousSessionRetentionDays), chats: cut(p.config.chatRetentionDays), auditRows: cut(p.config.auditRetentionDays) };
+  const out = { anonymousSessions: 0, anonymousChats: 0, chats: 0, auditRows: 0, failed: [] as string[], cutoffs: Object.fromEntries(Object.entries(cutoffs).map(([k, v]) => [k, v.toISOString()])) };
+  const step = async (name: string, f: () => Promise<void>) => {
+    try { await f(); } catch (e) { out.failed.push(name); p.log("error", "retention step failed", { step: name, err: e instanceof Error ? e.name : "error" }); }
+  };
+  await step("anonymous_sessions", async () => { const r = await p.retention!.purgeAnonymousSessions(cutoffs.anonymousSessions); out.anonymousSessions = r.sessions; out.anonymousChats = r.conversations; });
+  await step("chats", async () => { out.chats = await p.retention!.purgeConversations(cutoffs.chats); });
+  await step("audit_log", async () => { out.auditRows = await p.retention!.purgeAuditLogs(cutoffs.auditRows); });
+  if (out.failed.length) p.log("warn", "retention finished with failures", { failed: out.failed });
+  return out;
+}

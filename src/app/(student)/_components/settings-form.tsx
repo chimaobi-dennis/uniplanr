@@ -1,4 +1,5 @@
 "use client";
+import { saveUrlAsFile } from "@/lib/download";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -70,7 +71,7 @@ export function SettingsForm(p: SettingsFormProps) {
 
       <section aria-labelledby="priv-h" className="space-y-3">
         <h2 id="priv-h" className="font-display text-lg font-semibold">Your data</h2>
-        <Button variant="outline" onClick={() => start(async () => { const r = await exportDataAction(); if (r.ok && r.data) window.location.assign(r.data.downloadUrl); else say(r, ""); })}>Download my data</Button>
+        <Button variant="outline" onClick={() => start(async () => { const r = await exportDataAction(); if (r.ok && r.data) saveUrlAsFile(r.data.downloadUrl, "uniplanr-my-data.json"); else say(r, ""); })}>Download my data</Button>
         <div className="space-y-2 rounded-2xl border border-danger/30 p-4">
           <p className="text-sm font-semibold text-danger">Delete my account</p>
           <p className="text-xs text-muted">This removes your profile, plan, chats and documents. It cannot be undone.</p>

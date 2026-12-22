@@ -80,8 +80,11 @@ export function createAuditWriter(store: AuditStore = createMemoryAuditStore(), 
     list: (f?: AuditFilter) => store.query(f ?? {}),
     /** Verifies the hash chain; false means a row was altered or removed. */
     async verify(): Promise<boolean> {
-      let prev = "genesis";
-      for (const r of await store.all()) {
+      // Retention deletes rows older than 24 months from the start of the chain, so the oldest surviving row anchors it
+      // (its own hash is still checked; every later link must match). Removing or altering anything after that fails.
+      const rows = await store.all();
+      let prev = rows[0]?.prevHash ?? "genesis";
+      for (const r of rows) {
         if (r.prevHash !== prev || (await hashRow(prev, r)) !== r.hash) return false;
         prev = r.hash;
       }

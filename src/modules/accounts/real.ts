@@ -3,7 +3,7 @@ import type { AccountsApi } from "./api";
 import { createNextContext } from "./next-context";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createMemoryStore } from "./memory-store";
-import { createSavedProgrammesParticipant } from "./prisma-participants";
+import { createSavedProgrammesParticipant, createStudentStateParticipant } from "./prisma-participants";
 import { createPrismaStore } from "./prisma-store";
 import { createAesSecretBox, noSecretBox } from "./secret-box";
 import { allowAllBotCheck, createFakeMailer, createFakeSms, createTurnstileBotCheck } from "./ports";
@@ -44,8 +44,8 @@ export function configureAccounts(deps: ConfigureAccountsDeps): void {
     const db = deps.db as PrismaClient;
     const key = process.env.CRYPTO_MASTER_KEY;
     sh.store = createPrismaStore(db, { secretBox: key ? createAesSecretBox(key) : noSecretBox });
-    sh.registry.participants = sh.registry.participants.filter((p) => p.name !== "saved_programmes");
-    sh.registry.participants.push(createSavedProgrammesParticipant(db));
+    sh.registry.participants = sh.registry.participants.filter((p) => p.name !== "saved_programmes" && p.name !== "student_workspace");
+    sh.registry.participants.push(createSavedProgrammesParticipant(db), createStudentStateParticipant(db));
   }
 }
 

@@ -45,12 +45,12 @@ Run as an eval suite (`npm run eval -- security`), tag `safety`, required pass r
 ## 6. GDPR / NDPR checklist
 - [ ] Lawful basis and purposes documented per data category; privacy notice live.
 - [ ] Consent: cookie banner (WS-C) blocks non-essential scripts until accepted; marketing and SMS consent separate, logged with time and text version.
-- [ ] Export: user can download all their data (profile, chats, plans, documents) in machine-readable form.
+- [x] Export: user can download all their data (account, profile history, consents, phone, plus the chat, documents, billing, saved-programmes and student-workspace participants; vault ciphertext is deliberately not exported) as JSON from Settings. Fixed: the button used to navigate to a `data:` URL, which browsers block; it now decodes to a file download (`src/lib/download.ts`).
 - [ ] Delete: account deletion removes or anonymises everything within 30 days, including chat transcripts, documents, vault entries and provider-side copies where possible; backups age out.
-- [ ] Retention: chat 12 months unless saved to a plan, anonymous sessions 30 days, audit logs 24 months, payment records as law requires.
-- [ ] DPA list: Supabase/DB host, Vercel, Anthropic/OpenRouter, Brevo, SMS provider, payment providers, Sentry (if used); each with DPA, region and sub-processor review.
+- [x] Retention: anonymous sessions 30 days, chat 12 months after the last message, audit logs 24 months, run daily by the `data-retention` Inngest cron (`src/inngest/__tests__/retention.test.ts` covers the SQL against a real database; the audit table's trigger refuses deleting anything younger than 24 months). Payment records as law requires: owner to set. Chat "unless saved to a plan" is not modelled: plans do not reference transcripts.
+- [ ] DPA list (draft in `docs/security/vendors-and-dpa.md`, owner to sign and record dates): Supabase/DB host, Vercel, Anthropic/OpenRouter, Brevo, SMS provider, payment providers, Sentry (if used); each with DPA, region and sub-processor review.
 - [ ] Cross-border transfer basis recorded; minors policy (under-18 applicants) decided.
-- [ ] Breach procedure and contact documented.
+- [ ] Breach procedure and contact documented (draft in `docs/security/breach-procedure.md`; owner to fill roles and regulator contacts).
 - [ ] AI notice: users told when AI output is generated; no solely-automated decisions with legal effect (eligibility is guidance).
 
 ## 7. Privacy-safe logging

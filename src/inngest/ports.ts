@@ -42,6 +42,12 @@ export interface JobPorts {
   };
   linkChecker: { check(url: string): Promise<LinkHealth> };
   documents: { purgeDeleted?(olderThan: Date): Promise<number> };
+  /** Retention purges (GDPR/NDPR). Each returns how many rows it removed. */
+  retention?: {
+    purgeAnonymousSessions(olderThan: Date): Promise<{ sessions: number; conversations: number }>;
+    purgeConversations(olderThan: Date): Promise<number>;
+    purgeAuditLogs(olderThan: Date): Promise<number>;
+  };
   billing: { dailyUsage?(from: Date, to: Date): Promise<RollupRow[]>; saveRollup?(rows: RollupRow[]): Promise<void> };
   config: JobConfig;
 }
@@ -53,6 +59,10 @@ export interface JobConfig {
   perInvocationCostCapMicroUsd: number;
   reminderHorizonDays: number;
   documentRetentionDays: number;
+  /** Retention windows from docs/security/checklist.md §6. */
+  anonymousSessionRetentionDays: number;
+  chatRetentionDays: number;
+  auditRetentionDays: number;
   /** Raise an alert when yesterday's AI cost exceeds this (0 = off). */
   dailyAiCostAlertMicroUsd: number;
   linkCheckConcurrency: number;
@@ -60,7 +70,7 @@ export interface JobConfig {
 }
 export const DEFAULT_JOB_CONFIG: JobConfig = {
   perRunCostCapMicroUsd: 2_000_000, perInvocationCostCapMicroUsd: 10_000_000, reminderHorizonDays: 35,
-  documentRetentionDays: 30, dailyAiCostAlertMicroUsd: 0, linkCheckConcurrency: 5, linkCheckBatch: 200,
+  documentRetentionDays: 30, anonymousSessionRetentionDays: 30, chatRetentionDays: 365, auditRetentionDays: 730, dailyAiCostAlertMicroUsd: 0, linkCheckConcurrency: 5, linkCheckBatch: 200,
 };
 export function jobConfigFromEnv(env: Record<string, string | undefined>): JobConfig {
   const n = (k: string, d: number) => { const v = Number(env[k]); return Number.isFinite(v) && v >= 0 && env[k] !== undefined && env[k] !== "" ? v : d; };
@@ -69,6 +79,9 @@ export function jobConfigFromEnv(env: Record<string, string | undefined>): JobCo
     perInvocationCostCapMicroUsd: n("JOB_INGEST_INVOCATION_COST_CAP_MICRO_USD", DEFAULT_JOB_CONFIG.perInvocationCostCapMicroUsd),
     reminderHorizonDays: n("JOB_REMINDER_HORIZON_DAYS", DEFAULT_JOB_CONFIG.reminderHorizonDays),
     documentRetentionDays: n("JOB_DOCUMENT_RETENTION_DAYS", DEFAULT_JOB_CONFIG.documentRetentionDays),
+    anonymousSessionRetentionDays: n("RETENTION_ANONYMOUS_SESSION_DAYS", DEFAULT_JOB_CONFIG.anonymousSessionRetentionDays),
+    chatRetentionDays: n("RETENTION_CHAT_DAYS", DEFAULT_JOB_CONFIG.chatRetentionDays),
+    auditRetentionDays: Math.max(730, n("RETENTION_AUDIT_DAYS", DEFAULT_JOB_CONFIG.auditRetentionDays)),
     dailyAiCostAlertMicroUsd: n("JOB_AI_DAILY_COST_ALERT_MICRO_USD", 0),
     linkCheckConcurrency: n("JOB_LINK_CHECK_CONCURRENCY", DEFAULT_JOB_CONFIG.linkCheckConcurrency),
     linkCheckBatch: n("JOB_LINK_CHECK_BATCH", DEFAULT_JOB_CONFIG.linkCheckBatch),
