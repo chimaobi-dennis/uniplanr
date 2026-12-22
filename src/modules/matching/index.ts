@@ -9,3 +9,4 @@ export { createMatchingReal } from "./real";
 export { TABLES_VERSION, ENGINE_VERSION } from "./data/version";
 
 export const getMatching = selectModule("matching", { fake: () => createMatchingFake(), real: () => createMatchingReal() });
+export { MATCH_EXPLAIN_TASK, ExplainFactsSchema } from "./explain-task";
