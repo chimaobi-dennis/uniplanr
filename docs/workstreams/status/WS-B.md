@@ -29,3 +29,15 @@ Branch `claude/accounts-83573c` (merged `ws-0/foundations`). Owned: `src/modules
 ## Integration asks (bootstrap)
 - Nobody owns app start-up wiring. The integrator (WS-0) should add one bootstrap file that calls, once: `getAccounts().setPermissionChecker(can)`, `setAuditWriter(audit.record)`, and `registerParticipant(...)` for chat (WS-G), billing (`createBillingParticipant`, WS-L), documents (WS-M), saved programmes (WS-H/I).
 - E2E routes (E2E_AUTH only, 404 otherwise): `GET|DELETE /api/e2e/outbox`, `POST /api/e2e/seed-user` {email, password? | legacyHash?, roles?, name?, verified?, twoFactorSecret?}.
+
+## Proposed bootstrap shape (for WS-0, `src/modules/_shared/bootstrap.ts`)
+```ts
+// called once from the first server entry (e.g. a lazy `ensureBootstrapped()` in getAccounts() consumers' layouts)
+const accounts = getAccounts();
+accounts.setPermissionChecker((actor, perm) => can(actor, perm));      // WS-J1, "@/modules/admin"
+accounts.setAuditWriter((e) => getAdminRuntime().audit.record(e));     // WS-J1
+accounts.registerParticipant(createChatParticipant());                  // WS-G
+accounts.registerParticipant(createBillingParticipant({ orders, vault })); // WS-L
+accounts.registerParticipant(createDocumentsParticipant());             // WS-M
+```
+Registration is idempotent by name; hooks are stored in a registry shared by all request-scoped instances.
