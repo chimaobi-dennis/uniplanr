@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../_lib/permissions";
 import { listEditionViews } from "../_lib/repo";
@@ -6,6 +7,7 @@ import Link from "next/link";
 import { PageHeader, Table } from "../_components/ui";
 
 export default async function StalenessPage() {
+  await connection(); // staff-only, per request: never prerendered at build
   await guardPage(P.catalogRead);
   const views = await listEditionViews();
   const rows = stalenessBoard(views.map((v) => v.edition), new Date());

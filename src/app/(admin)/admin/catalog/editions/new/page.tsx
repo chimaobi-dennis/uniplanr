@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../_lib/permissions";
 import { listPeriods, listPrograms } from "../../_lib/repo";
@@ -5,6 +6,7 @@ import { createEdition } from "../../actions";
 import { Card, Field, Flash, PageHeader, btnPrimary, input, sp1, type SP } from "../../_components/ui";
 
 export default async function NewEditionPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q, programs, periods] = await Promise.all([guardPage(P.catalogSubmit), searchParams, listPrograms(), listPeriods()]);
   return (
     <main className="mx-auto max-w-3xl p-4">

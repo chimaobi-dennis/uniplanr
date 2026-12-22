@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { listScholarships } from "../../catalog/_lib/repo";
@@ -5,6 +6,7 @@ import { runSi } from "../actions";
 import { Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function SiWizard({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.scholarshipsPublish), searchParams]);
   const eds = (await listScholarships()).flatMap((l) => l.editions);
   return (

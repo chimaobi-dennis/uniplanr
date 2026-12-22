@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { getScholarshipAdmin, listScholarshipLinks, listUniversities } from "../../catalog/_lib/repo";
@@ -6,6 +7,7 @@ import { bulkLink, publishScholarship, saveScholarship } from "../actions";
 import { Badge, Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function ScholarshipEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, { id }, q] = await Promise.all([guardPage(P.scholarshipsEdit), params, searchParams]);
   const [found, links, universities] = await Promise.all([getScholarshipAdmin(id), listScholarshipLinks(id), listUniversities()]);
   const e = found?.edition;

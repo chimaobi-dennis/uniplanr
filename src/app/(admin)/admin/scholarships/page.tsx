@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { newId } from "../catalog/_lib/run";
 import { P } from "../catalog/_lib/permissions";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { Badge, Flash, PageHeader, Table, btn, btnPrimary, sp1, type SP } from "../catalog/_components/ui";
 
 export default async function ScholarshipsPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.scholarshipsEdit), searchParams]);
   const list = await listScholarships();
   const dups = findDuplicateSchemes(list.map((l) => ({ id: l.scholarship.id, name: l.scholarship.name })));

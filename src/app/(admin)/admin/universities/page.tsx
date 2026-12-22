@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { newId } from "../catalog/_lib/run";
 import { P } from "../catalog/_lib/permissions";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { Badge, Card, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
 
 export default async function UniversitiesPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.universitiesEdit), searchParams]);
   const [unis, progs] = await Promise.all([listUniversities(), listPrograms()]);
   return (

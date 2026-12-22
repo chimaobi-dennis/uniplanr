@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
 import { ActionForm, Badge, Card, Hidden, LinkButton, Notice, PageHeader, ReasonField, Select, Table, Td, when, type SP } from "../../_ui";
 import { assignAdvisor } from "./actions";
 
 export default async function AdvisorsPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("advisor.read_assigned");
   const rt = getAdminRuntime();
   const isManager = canRole(ctx.actor.roles, "advisor.assign");

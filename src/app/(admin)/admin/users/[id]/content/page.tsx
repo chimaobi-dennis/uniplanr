@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { authorize, getAdminRuntime, canRole, requireStaff } from "@/modules/admin";
 import { Badge, Card, Hidden, PageHeader, Table, Td, one, when, type SP } from "../../../../_ui";
@@ -7,6 +8,7 @@ import { Badge, Card, Hidden, PageHeader, Table, Td, one, when, type SP } from "
  * (sensitive_read, with the reason) by the guard BEFORE content is fetched. Without a reason only the form shows.
  */
 export default async function UserContentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const { id } = await params;
   const sp = await searchParams;
   const kind = one(sp.kind) === "documents" ? "documents" : "conversations";

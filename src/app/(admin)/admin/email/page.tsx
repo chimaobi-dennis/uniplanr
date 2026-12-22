@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, Select, Stat, Submit, Table, Td, TextArea, statusTone, when, one, type SP } from "../../_ui";
@@ -5,6 +6,7 @@ import { retry, saveSettings, saveTemplate, setRule, testProvider, testSend } fr
 
 const TABS = ["queue", "rules", "templates", "settings"] as const;
 export default async function EmailPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("email.read");
   const sp = await searchParams; const tab = (TABS as readonly string[]).includes(one(sp.tab) ?? "") ? one(sp.tab)! : "queue";
   const rt = getAdminRuntime(); const c = rt.comms; const st = c.stats();

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getIngestion } from "@/modules/ingestion";
 import { P } from "../../catalog/_lib/permissions";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { Badge, Flash, PageHeader, Table, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function ReviewQueue({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.ingestionRead), searchParams]);
   const kind = sp1(q.kind) as never;
   const { items } = await getIngestion().listReviewItems({ status: "pending", ...(kind ? { kind } : {}) }, { limit: 200 });

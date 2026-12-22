@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import { absUrl } from "../_lib/site";
 import Link from "next/link";
@@ -11,7 +12,11 @@ export const metadata: Metadata = {
   alternates: { canonical: absUrl("/study-destinations") },
 };
 
+/** Blocking route: reads the live catalogue, which does not exist at build time. */
+export const instant = false;
+
 export default async function StudyDestinationsPage() {
+  await connection(); // catalogue reads need the configured modules: rendered on demand, then cached by the "use cache" reads
   const [unis, all] = await Promise.all([loadUniversities(), loadAllViews()]);
   const names = new Intl.DisplayNames("en", { type: "region" });
   const programs = pickCurrent(all);

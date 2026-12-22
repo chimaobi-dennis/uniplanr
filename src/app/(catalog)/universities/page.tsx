@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import { absUrl } from "../_lib/site";
 import Link from "next/link";
@@ -12,7 +13,11 @@ export const metadata: Metadata = {
   alternates: { canonical: absUrl("/universities") },
 };
 
+/** Blocking route: reads the live catalogue, which does not exist at build time. */
+export const instant = false;
+
 export default async function UniversitiesPage() {
+  await connection(); // catalogue reads need the configured modules: rendered on demand, then cached by the "use cache" reads
   const [unis, all] = await Promise.all([loadUniversities(), loadAllViews()]);
   const count = new Map<string, number>();
   for (const v of pickCurrent(all)) count.set(v.university.id, (count.get(v.university.id) ?? 0) + 1);

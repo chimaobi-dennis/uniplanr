@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { newId } from "../catalog/_lib/run";
 import { P } from "../catalog/_lib/permissions";
@@ -9,6 +10,7 @@ import Link from "next/link";
 import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
 
 export default async function ContentPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage(P.contentEdit);
   const q = await searchParams;
   const [posts, cur] = await Promise.all([listPosts(), getContentStore().getPost(sp1(q.post) ?? "")]);

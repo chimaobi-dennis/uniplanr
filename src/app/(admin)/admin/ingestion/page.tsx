@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getIngestion } from "@/modules/ingestion";
 import { P } from "../catalog/_lib/permissions";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
 
 export default async function IngestionPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q, pending, views, periods] = await Promise.all([guardPage(P.ingestionRead), searchParams, getIngestion().listReviewItems({ status: "pending" }, { limit: 200 }), listEditionViews(), listPeriods()]);
   const eds = views.map((v) => v.edition);
   const broken = eds.filter((e) => e.portal.linkHealth === "broken").length;

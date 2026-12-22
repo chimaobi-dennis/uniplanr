@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import { guardPage, getAdminRuntime, canRole, billingReads } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Submit, when, type SP } from "../../../_ui";
 import { configure, saveRouting, setKey, testConnection, verifyWebhook } from "../actions";
 
 export default async function ProvidersPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("billing.providers.read"); // sensitive read: audited by the matrix
   const rt = getAdminRuntime();
   const providers = await billingReads(rt).providers();

@@ -12,7 +12,10 @@ import { pickCurrent } from "./search";
  * Real modules must therefore be configured from inside this realm too (idempotent; a no-op when every module is a fake).
  */
 async function ready(): Promise<void> {
-  if (!Object.entries(process.env).some(([k, v]) => k.startsWith("MODULE_") && v === "real")) return;
+  // `next build` has no database and no configured container: these reads only run on demand at runtime (no generateStaticParams).
+  if (process.env.NEXT_PHASE === "phase-production-build") return;
+  const explicit = Object.entries(process.env).some(([k, v]) => k.startsWith("MODULE_") && v === "real");
+  if (!explicit && process.env.NODE_ENV !== "production") return; // fakes need no configuring
   await (await import("@/composition")).startServer();
 }
 
@@ -71,3 +74,4 @@ export async function loadUniversities(): Promise<University[]> {
   const list = await getCatalog().listUniversities();
   return list.filter((u) => u.status === "active");
 }
+

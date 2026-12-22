@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { newId } from "../_lib/run";
 import { P } from "../_lib/permissions";
@@ -7,6 +8,7 @@ import { mergePrograms, saveProgram } from "../actions";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../_components/ui";
 
 export default async function ProgrammesPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.catalogRead), searchParams]);
   const [programs, unis] = await Promise.all([listPrograms(), listUniversities()]);
   const dups = findDuplicatePrograms(programs);

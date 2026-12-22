@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../_lib/permissions";
 import { previewCost } from "../_lib/rollforward";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { Card, Field, Flash, PageHeader, btnPrimary, input, sp1, type SP } from "../_components/ui";
 
 export default async function RollForwardPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q, periods, views, unis] = await Promise.all([guardPage(P.rollforward), searchParams, listPeriods(), listEditionViews(), listUniversities()]);
   const published = views.filter((v) => v.edition.reviewStatus === "published").length;
   const cap = Number(sp1(q.cap) ?? 25) * 1e6;

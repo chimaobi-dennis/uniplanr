@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { getContentStore } from "@/modules/catalog";
@@ -5,6 +6,7 @@ import { saveDocumentType, saveWritingTemplate } from "../actions";
 import { Card, Field, Flash, PageHeader, Table, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function DocTypesPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.contentEdit), searchParams]);
   const [docTypes, templates] = await Promise.all([getContentStore().listDocumentTypes(), getContentStore().listWritingTemplates()]);
   return (

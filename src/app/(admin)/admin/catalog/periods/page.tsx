@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../_lib/permissions";
 import { listEditionViews, listPeriods, getTemplates } from "../_lib/repo";
@@ -6,6 +7,7 @@ import { runLinkCheck, savePeriod, saveTemplates } from "../actions";
 import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../_components/ui";
 
 export default async function PeriodsPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q, views, periods, tpl] = await Promise.all([guardPage(P.catalogRead), searchParams, listEditionViews(), listPeriods(), getTemplates()]);
   const eds = views.map((v) => v.edition).filter((e) => e.reviewStatus === "published");
   return (

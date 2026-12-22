@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Table, Td, TextArea, statusTone, when, type SP } from "../../../_ui";
 import { addPlanNote, reply, reviewDoc, revealPortal, setMilestone } from "../actions";
 
 export default async function AdvisorStudent({ params, searchParams }: { params: Promise<{ studentId: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const { studentId } = await params;
   // Resource-scoped: an advisor not assigned to this student is refused (and the refusal is audited).
   const ctx = await guardPage("advisor.read_assigned", { type: "student", id: studentId });

@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { startIngestion } from "../actions";
 import { Card, Field, PageHeader, btnPrimary, input } from "../../catalog/_components/ui";
 
 export default async function ManualPage() {
+  await connection(); // staff-only, per request: never prerendered at build
   await guardPage(P.ingestionRun);
   return (
     <main className="mx-auto max-w-3xl p-4">

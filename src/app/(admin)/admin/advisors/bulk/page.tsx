@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { guardPage, getAdminRuntime } from "@/modules/admin";
 import { Badge, Card, Notice, PageHeader, ReasonField, Select, Table, Td, one, type SP } from "../../../_ui";
 import { bulkAssign } from "../actions";
 
 /** Bulk advisor assignment: pick students (plan / unassigned filter), preview with dry-run, then apply. */
 export default async function BulkAssignPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   await guardPage("advisor.assign");
   const sp = await searchParams;
   const rt = getAdminRuntime();

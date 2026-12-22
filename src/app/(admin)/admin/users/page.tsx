@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole, type UserFilter } from "@/modules/admin";
 import { Badge, Field, LinkButton, PageHeader, Select, Submit, Table, Td, statusTone, when, one, type SP } from "../../_ui";
 
 const PLANS = ["free", "pro", "premium"], STATUS = ["active", "suspended", "pending_invite"];
 export default async function UsersPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("users.read");
   const sp = await searchParams;
   const f: UserFilter = {

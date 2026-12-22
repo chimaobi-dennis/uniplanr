@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
 import { getIngestion } from "@/modules/ingestion";
@@ -6,6 +7,7 @@ import { decideItem } from "../../actions";
 import { Badge, Card, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../../catalog/_components/ui";
 
 export default async function ReviewItemPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, { id }, q, { items }] = await Promise.all([guardPage(P.ingestionRead), params, searchParams, getIngestion().listReviewItems({}, { limit: 200 })]);
   const item = items.find((i) => i.id === id);
   if (!item) notFound();

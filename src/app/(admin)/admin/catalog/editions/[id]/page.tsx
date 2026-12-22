@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../_lib/permissions";
@@ -19,6 +20,7 @@ function Src({ name, p }: { name: string; p?: Provenance }) {
 const dt = (iso?: string) => iso?.slice(0, 16) ?? "";
 
 export default async function EditionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [ctx, { id }, q] = await Promise.all([guardPage(P.catalogRead), params, searchParams]);
   const found = await getEditionAdmin(id);
   if (!found) notFound();

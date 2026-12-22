@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import { guardPage, getAdminRuntime, canRole, billingReads } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Notice, PageHeader, ReasonField, Table, Td, money, usd, when, type SP } from "../../_ui";
 import { saveCoupon, updatePlan } from "./actions";
 
 export default async function PlansPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("plans.read");
   const rt = getAdminRuntime();
   const plans = await billingReads(rt).plans();

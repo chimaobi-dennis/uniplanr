@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { loadAllViews, loadUniversities } from "./_lib/data";
 import { universitySlug } from "./_lib/format";
 import { pickCurrent } from "./_lib/search";
 import { absUrl } from "./_lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection(); // built per request from the live catalogue, never frozen at build time
   const [all, unis] = await Promise.all([loadAllViews(), loadUniversities()]);
   const staticPaths = ["/", "/programs", "/universities", "/study-destinations", "/partnerships", "/contact", "/legal/privacy", "/legal/terms"];
   return [

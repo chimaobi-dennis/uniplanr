@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../../catalog/_lib/permissions";
 import { getContentStore } from "@/modules/catalog";
@@ -6,6 +7,7 @@ import { addUniversityFile, saveUniversity } from "../../catalog/actions";
 import { Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function UniversityEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, { id }, q] = await Promise.all([guardPage(P.universitiesEdit), params, searchParams]);
   const [u, views, files] = await Promise.all([getUniversity(id), listEditionViews(), getContentStore().listFiles(id)]);
   const eds = views.filter((v) => v.university.id === id).map((v) => v.edition);

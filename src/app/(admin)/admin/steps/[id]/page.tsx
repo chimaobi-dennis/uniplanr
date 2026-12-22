@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { guardPage } from "@/modules/admin";
 import { getGuides } from "@/modules/guides";
@@ -7,6 +8,7 @@ import { BuilderLoader } from "./builder-loader";
 import { Badge, Card, Flash, PageHeader, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function StepEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const guides = getGuides();
   const [ctx, { id }, q, all, tracks] = await Promise.all([guardPage(P.stepsEdit), params, searchParams, guides.listTemplates(), guides.listTracks()]);
   const t = all.find((x) => x.id === id);

@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import { guardPage, getAdminRuntime, canRole, billingReads } from "@/modules/admin";
 import { ActionForm, Badge, Field, Hidden, LinkButton, Notice, PageHeader, ReasonField, Select, Submit, Table, Td, money, statusTone, when, one, type SP } from "../../_ui";
 import { refund } from "./actions";
 
 export default async function PaymentsPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("payments.read");
   const sp = await searchParams;
   const rows = await billingReads(getAdminRuntime()).payments({ status: (one(sp.status) || undefined) as never, provider: (one(sp.provider) || undefined) as never, q: one(sp.q) || undefined });

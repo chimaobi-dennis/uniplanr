@@ -38,3 +38,18 @@ jobs:
       - run: npm ci
       # typecheck + lint (incl. architecture/boundary rules) + unit tests + build
       - run: npm run check
+
+  # What Vercel does: a production build with no secrets, no MODULE_* and no SKIP_ENV_VALIDATION.
+  vercel-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:vercel

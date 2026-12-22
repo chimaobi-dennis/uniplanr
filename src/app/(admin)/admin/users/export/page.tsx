@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { EXPORT_COLUMNS, guardPage, canRole } from "@/modules/admin";
 import { Card, PageHeader, Select, Submit, one, type SP } from "../../../_ui";
 
 export default async function ExportPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("users.export");
   const sp = await searchParams;
   const pii = canRole(ctx.actor.roles, "users.read_pii");

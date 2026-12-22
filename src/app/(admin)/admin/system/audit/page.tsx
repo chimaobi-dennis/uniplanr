@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { guardPage, getAdminRuntime } from "@/modules/admin";
 import { Badge, Field, PageHeader, Submit, Table, Td, when, one, type SP } from "../../../_ui";
 
 export default async function AuditPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   await guardPage("audit.read"); // viewing the audit log is itself recorded
   const sp = await searchParams;
   const rt = getAdminRuntime();

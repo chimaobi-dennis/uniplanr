@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "./_lib/permissions";
 import { getEditionAdmin, listEditionViews } from "./_lib/repo";
@@ -6,6 +7,7 @@ import Link from "next/link";
 import { Badge, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "./_components/ui";
 
 export default async function CatalogPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [ctx, q, all] = await Promise.all([guardPage(P.catalogRead), searchParams, listEditionViews()]);
   const status = sp1(q.status), review = sp1(q.review), text = sp1(q.q)?.toLowerCase();
   const own = ctx.actor.roles.includes("catalog_contributor") && !ctx.actor.roles.some((r) => ["catalog_manager", "admin", "owner"].includes(r));

@@ -14,10 +14,8 @@ import { JsonLd } from "../../_components/json-ld";
 import { ProgramCard } from "../../_components/program-card";
 import { ButtonLink } from "@/components/ui/button";
 
-export async function generateStaticParams() {
-  const all = await loadAllViews();
-  return pickCurrent(all).map((v) => ({ slug: v.program.slug }));
-}
+/** Rendered on demand (first request), then cached by the `"use cache"` reads; nothing here can be prerendered without a database. */
+export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/programs/[slug]">): Promise<Metadata> {
   const { slug } = await params;

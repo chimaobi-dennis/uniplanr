@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { newId } from "../catalog/_lib/run";
 import { P } from "../catalog/_lib/permissions";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { Badge, PageHeader, Table, btnPrimary } from "../catalog/_components/ui";
 
 export default async function KnowledgePage() {
+  await connection(); // staff-only, per request: never prerendered at build
   await guardPage(P.knowledgeRead);
   const entries = await listKnowledge();
   const now = new Date();

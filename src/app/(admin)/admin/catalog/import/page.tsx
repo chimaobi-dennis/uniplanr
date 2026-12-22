@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { P } from "../_lib/permissions";
 import { runImport } from "../actions";
@@ -5,6 +6,7 @@ import Link from "next/link";
 import { Card, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../_components/ui";
 
 export default async function ImportPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.catalogEdit), searchParams]);
   return (
     <main className="mx-auto max-w-4xl p-4">

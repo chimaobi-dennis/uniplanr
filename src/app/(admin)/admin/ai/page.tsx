@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole, aiConsole } from "@/modules/admin";
 import { TaskKeys } from "@/contracts";
@@ -8,6 +9,7 @@ const TABS = ["models", "routes", "spend", "health", "providers", "settings"] as
 const perM = (micro: number) => `$${(micro / 1e6).toFixed(2)}/M`;
 
 export default async function AiPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const ctx = await guardPage("ai.read");
   const sp = await searchParams;
   const tab = (TABS as readonly string[]).includes(one(sp.tab) ?? "") ? one(sp.tab)! : "models";

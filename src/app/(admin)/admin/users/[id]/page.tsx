@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
@@ -8,6 +9,7 @@ const TABS = ["profile", "billing", "notifications", "notes", "audit", "actions"
 
 
 export default async function UserDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const { id } = await params; // a *target*; authority comes from the session in guardPage
   const sp = await searchParams;
   const ctx = await guardPage("users.read", { type: "user", id });

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getKnowledge } from "@/modules/knowledge";
 import { P } from "../../catalog/_lib/permissions";
@@ -7,6 +8,7 @@ import { publishKnowledge, rollbackKnowledge, saveKnowledge } from "../actions";
 import { Card, Field, Flash, PageHeader, btn, btnPrimary, input, sp1, type SP } from "../../catalog/_components/ui";
 
 export default async function KnowledgeEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   const [, { id }, q] = await Promise.all([guardPage(P.knowledgeEdit), params, searchParams]);
   const e = await getKnowledge().getEntry(id);
   const versions = getStore().knowledgeVersions.get(id) ?? [];

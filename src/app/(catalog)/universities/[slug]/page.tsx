@@ -13,9 +13,8 @@ async function find(slug: string) {
   return (await loadUniversities()).find((u) => universitySlug(u) === slug) ?? null;
 }
 
-export async function generateStaticParams() {
-  return (await loadUniversities()).map((u) => ({ slug: universitySlug(u) }));
-}
+/** Rendered on demand, then cached by the `"use cache"` reads; nothing here can be prerendered without a database. */
+export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/universities/[slug]">): Promise<Metadata> {
   const { slug } = await params;

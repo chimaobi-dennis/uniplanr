@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { guardPage } from "@/modules/admin";
 import { getAdminRuntime } from "@/modules/admin";
 import { ActionForm, Card, Field, Notice, PageHeader, ReasonField, Select, Table, Td, TextArea, one, type SP } from "../../../_ui";
 import { segmentSend } from "../actions";
 
 export default async function SegmentsPage({ searchParams }: { searchParams: SP }) {
+  await connection(); // staff-only, per request: never prerendered at build
   await guardPage("users.bulk_message");
   const sp = await searchParams;
   const preview = one(sp.channel) ? getAdminRuntime().users.resolveSegment({ plan: (one(sp.plan) || undefined) as never, country: one(sp.country) || undefined }, one(sp.channel) as "email") : null;

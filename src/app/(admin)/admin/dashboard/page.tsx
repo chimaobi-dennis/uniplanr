@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { guardPage, getAdminRuntime } from "@/modules/admin";
 import { Card, PageHeader, Stat, Table, Td, money, usd } from "../../_ui";
 
 export default async function DashboardPage() {
+  await connection(); // staff-only, per request: never prerendered at build
   await guardPage("dashboard.read");
   const m = getAdminRuntime().dashboard.metrics();
   const top = m.funnel[0]!.count || 1;

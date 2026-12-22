@@ -119,5 +119,6 @@ export const env = createEnv({
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   },
-  skipValidation: !!process.env.SKIP_ENV_VALIDATION,
+  // Not during `next build` (CI/Vercel preview builds have no secrets). The runtime guard (src/server/config.ts) and /api/health still refuse a bad config.
+  skipValidation: !!process.env.SKIP_ENV_VALIDATION || process.env.NEXT_PHASE === "phase-production-build",
 });
