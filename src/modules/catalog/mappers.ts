@@ -66,6 +66,16 @@ export interface EditionRow {
   submittedBy: string | null; submittedAt: Date | null; reviewedBy: string | null; reviewedAt: Date | null; reviewNote: string | null;
   programSources?: { id: string; kind: string; url: string; contentHash: string | null; fetchedAt: Date | null }[];
 }
+/** Requirements are a JSON column written by humans, importers and seeds: guarantee the shape the pages rely on. */
+function normaliseRequirements(raw: Record<string, unknown>): ProgramEdition["requirements"] {
+  const r: Record<string, unknown> = { ...EMPTY_REQ, ...raw };
+  for (const k of ["languages", "prerequisites", "documents", "selectionCriteria", "otherNotes"]) if (!Array.isArray(r[k])) r[k] = [];
+  const d = r.degree;
+  if (d && typeof d === "object") r.degree = { ...(d as object), acceptedFields: Array.isArray((d as { acceptedFields?: unknown }).acceptedFields) ? (d as { acceptedFields: unknown[] }).acceptedFields : [] };
+  else delete r.degree;
+  return r as ProgramEdition["requirements"];
+}
+
 const EMPTY_REQ = { languages: [], prerequisites: [], documents: [], selectionCriteria: [], otherNotes: [] };
 export function editionFromDb(r: EditionRow): ProgramEdition {
   const meta = obj(r.fieldMeta);
@@ -88,7 +98,7 @@ export function editionFromDb(r: EditionRow): ProgramEdition {
       tuitionFirstInstalment: money(r.tuitionFirstInstalment, "instalmentCurrency"), euFree: tmeta.euFree === undefined ? true : Boolean(tmeta.euFree),
       provenance: tmeta.provenance as never,
     },
-    requirements: { ...EMPTY_REQ, ...obj(r.requirements) } as ProgramEdition["requirements"],
+    requirements: normaliseRequirements(obj(r.requirements)),
     portal: {
       system: "universityadmissions", periodCode: String(portal.periodCode ?? ""), periodId: String(portal.periodId ?? ""),
       programCode: String(portal.programCode ?? r.programCode ?? ""), linkHealth: r.linkHealth === "ok" ? "ok" : r.linkHealth === "unchecked" ? "unchecked" : "broken",

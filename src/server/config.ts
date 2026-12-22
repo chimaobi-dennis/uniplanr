@@ -53,6 +53,9 @@ export interface ProductionCheckInput {
   memoryBacked?: readonly string[];
 }
 
+/** Real modules that hold no state: running without a repository is correct for them, not a data-loss risk. */
+export const STATELESS_MODULES: readonly string[] = ["matching"];
+
 /** Everything that must be true before the app serves real users. Returns problems; empty = ready. */
 export function productionProblems(input: ProductionCheckInput = {}): string[] {
   const env = input.env ?? process.env;
@@ -71,7 +74,7 @@ export function productionProblems(input: ProductionCheckInput = {}): string[] {
   if ((modes.billing === "real" || modes.admin === "real") && !env.CRYPTO_MASTER_KEY) problems.push("CRYPTO_MASTER_KEY is not set (provider keys and the portal vault need it)");
   if (modes.notifications === "real" && !env.BREVO_API_KEY) problems.push("module notifications is real but BREVO_API_KEY is not set");
   if (!env.INNGEST_SIGNING_KEY || !env.INNGEST_EVENT_KEY) problems.push("INNGEST_EVENT_KEY / INNGEST_SIGNING_KEY are not set (background jobs would not run)");
-  for (const m of input.memoryBacked ?? []) problems.push(`module "${m}" has no persistent repository: it would lose data on every deploy`);
+  for (const m of (input.memoryBacked ?? []).filter((x) => !STATELESS_MODULES.includes(x))) problems.push(`module "${m}" has no persistent repository: it would lose data on every deploy`);
   return problems;
 }
 

@@ -14,7 +14,8 @@ import { JsonLd } from "../../_components/json-ld";
 import { ProgramCard } from "../../_components/program-card";
 import { ButtonLink } from "@/components/ui/button";
 
-/** Rendered on demand (first request), then cached by the `"use cache"` reads; nothing here can be prerendered without a database. */
+
+/** Rendered on demand, then cached by the `"use cache"` reads; nothing here can be prerendered without a database. Unknown slugs are answered with a real 404 by the proxy. */
 export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/programs/[slug]">): Promise<Metadata> {

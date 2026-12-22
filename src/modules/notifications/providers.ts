@@ -1,3 +1,4 @@
+import { warnStartup } from "@/lib/warnings";
 import { FakeEmailAdapter, FakeSmsAdapter, SmsRouter, type EmailAdapter } from "./adapters";
 import { BrevoEmailAdapter } from "./brevo";
 import { createTransactionalMailer } from "./transactional";
@@ -12,6 +13,7 @@ export interface ProviderEnv {
 export function createProviders(env: ProviderEnv, opts: { fetch?: typeof fetch; apiKeyOverride?: string } = {}) {
   const key = opts.apiKeyOverride ?? env.BREVO_API_KEY;
   const email: EmailAdapter = key ? new BrevoEmailAdapter({ apiKey: key, senderEmail: env.BREVO_SENDER_EMAIL ?? "no-reply@uniplanr.app", senderName: env.BREVO_SENDER_NAME, fetch: opts.fetch }) : new FakeEmailAdapter();
+  if (!key && process.env.NODE_ENV === "production") warnStartup("notifications: BREVO_API_KEY is not set: emails go to the fake mailer and are not delivered");
   const smsA = new FakeSmsAdapter("fake-a");
   const smsB = new FakeSmsAdapter("fake-b");
   const router = new SmsRouter({ "fake-a": smsA, "fake-b": smsB });

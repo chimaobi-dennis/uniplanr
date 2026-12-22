@@ -1,3 +1,4 @@
+import { warnStartup } from "@/lib/warnings";
 import type { DocumentsApi } from "./api";
 import type { DocumentsDeps, ScholarshipPort, ObjectStorage, VirusScanner, AdvisorPort } from "./ports";
 import { createDocumentsService } from "./service";
@@ -58,7 +59,10 @@ export function createDocumentsReal(): DocumentsApi {
   const prod = process.env.NODE_ENV === "production";
   const need = <K extends keyof DocumentsInfra>(k: K, fallback: NonNullable<DocumentsInfra[K]>): NonNullable<DocumentsInfra[K]> => {
     const v = infra[k]; if (v) return v as NonNullable<DocumentsInfra[K]>;
-    if (prod) throw new Error(`documents: ${String(k)} is not configured (call configureDocuments at startup)`);
+    // Optional secrets: run reduced and say so loudly (health = degraded) instead of refusing to start. Never falls back to the fake module.
+    if (prod && k === "storage") warnStartup("documents: file storage is in memory (set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY): uploads are lost on restart");
+    else if (prod && k === "scanner") warnStartup("documents: no virus scanner configured: uploads are not scanned");
+    else if (prod) throw new Error(`documents: ${String(k)} is not configured (call configureDocuments at startup)`);
     return fallback;
   };
   registerDocumentAiHandlers();
