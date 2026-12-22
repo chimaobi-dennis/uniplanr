@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { seedProfile, signInAs } from "./helpers/auth";
-import { knownIssue } from "./helpers/known";
 
 // T1-T3: a student with a profile gets matches and a plan (fake matching + guides). The fake chat cannot extract a profile, so it is seeded via WS-B's hook.
 test.describe("profile to matches to plan", () => {
@@ -31,11 +30,14 @@ test.describe("profile to matches to plan", () => {
   });
 
   test("marking a step done moves progress", async ({ page }) => {
-    knownIssue("WS-I", "clicking \"Mark \u201cChoose and add your programmes\u201d done\" leaves progress at 0/2 (fake mode); confirm whether a prerequisite blocks it and, if so, show why");
     await seedProfile(page.request);
     await page.goto("/plan");
     await expect(page.getByText(/^0\/\d+ steps$/)).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("button", { name: /Mark .* done/ }).first().click();
-    await expect(page.getByText(/^1\/\d+ steps$/)).toBeVisible();
+    // under `next dev` the SSR button can be clicked before React attaches its handler: retry until it takes
+    const mark = page.getByRole("button", { name: /Mark .* done/ }).first();
+    await expect(async () => {
+      await mark.click({ timeout: 2000 });
+      await expect(page.getByText(/^1\/\d+ steps$/)).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
   });
 });

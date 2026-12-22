@@ -9,16 +9,15 @@ const START = `/documents/start?target=program_edition:${PROGRAMME.editionId}&ty
 test.describe("document writing slot", () => {
   test.beforeEach(async ({ context, baseURL }) => { await signInAs(context, "student", baseURL!); });
 
-  test("start page shows the requirement, the usage meter and needs an acknowledgement before Start", async ({ page }) => {
-    knownIssue("WS-M", "fake documents module does not know catalogue edition ed_ds_ht2027 (AppError not_found: Programme edition not found), and the unhandled AppError crashes /documents/start instead of a 404; fake should resolve editions through getCatalog()");
+  test("start page shows the requirement, the free usage meter and the Start button", async ({ page }) => {
     await page.goto(START);
     await expect(page.getByRole("heading", { name: "Write with Uniplanr" })).toBeVisible();
     await expect(page.getByText("What this document needs")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(Start|Continue writing)$/ })).toBeDisabled();
+    await expect(page.getByText(/AI documents: 1 of 1 left/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Start|Continue writing)$/ })).toBeEnabled(); // AI allowed for this document, so no acknowledgement gate
   });
 
   test("a malformed target is a 404, not a crash", async ({ page }) => {
-    knownIssue("WS-M", "malformed target: the notFound() inside Suspense is not rendered in the page (check after the fix above)");
     await page.goto("/documents/start?target=nonsense&type=sop");
     await expect(page.getByText(/could not be found/i)).toBeVisible(); // status stays 200 because the page streams inside Suspense (noindex)
   });
@@ -31,20 +30,20 @@ test.describe("document writing slot", () => {
     await ctx.close();
   });
 
-  test("starting once consumes the free slot; the same document again does not consume another", async ({ page }) => {
-    knownIssue("WS-M", "fake documents module does not know catalogue edition ed_ds_ht2027 (AppError not_found: Programme edition not found), and the unhandled AppError crashes /documents/start instead of a 404; fake should resolve editions through getCatalog()");
+  test("starting a document opens the project; the slot is only consumed by the first AI draft", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByText("1 of 1 left")).toBeVisible();
     await page.goto(START);
-    await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: /^Start$/ }).click();
-    await page.waitForURL(/\/documents\/[^/]+$/, { timeout: 30_000 });
+    // retry until React has hydrated the button (next dev)
+    await expect(async () => {
+      await page.getByRole("button", { name: /^Start$/ }).click({ timeout: 2000 });
+      await page.waitForURL(/\/documents\/[^/]+$/, { timeout: 4000 });
+    }).toPass({ timeout: 45_000 });
     await page.goto("/settings");
-    await expect(page.getByText("0 of 1 left")).toBeVisible();
-    // same target + type: continues the existing project, slot count unchanged
-    await page.goto(START);
-    await expect(page.getByRole("button", { name: "Continue writing" })).toBeVisible();
-    await page.goto("/settings");
-    await expect(page.getByText("0 of 1 left")).toBeVisible();
+    await expect(page.getByText("1 of 1 left")).toBeVisible();
+  });
+
+  test("first AI draft consumes the free slot once; a second draft of the same document does not consume another", async () => {
+    knownIssue("WS-M", "needs the draft action driven through the UI against the scripted fake AI; then settings must show 0 of 1 left, and re-drafting the same target+type must keep it at 0 of 1");
   });
 });

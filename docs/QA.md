@@ -62,10 +62,14 @@ Status as of the last run. "Fixed" means a peer reported a fix on its own branch
 
 ## Fix status reported by owners (not yet verified in a merged run)
 #1 WS-J1 moved admin to /admin/* (claude/admin-core-72acf6). #3 WS-0 `globalSingleton` on ws-0/foundations db91bcf; accounts uses it (43c7233). #4/#5 WS-B 227409f (`peekActor()` for renders). #7 WS-H 220ca3b. #8/#9 WS-C. #14 WS-H 25f1e98 (/programs); `[slug]` Suspense notice is deliberate (keeps unknown slug a 404). Seed hook `POST /api/e2e/seed-profile` exists (WS-B) and is used by `journey-plan.e2e.ts`.
-New: #15 WS-I Prisma-under-fake crash fixed (6c92ca4) and portal anonymous redirect verified in a merged run. #16 fixed (WS-I 14256b8): seeded profile now yields a plan; `journey-plan.e2e.ts` passes (4 tracks, steps, reload). Open #18 WS-I: marking the first admission step done leaves progress at 0/2. WS-J2 URLs: /admin/catalog, /admin/steps, /admin/ingestion on claude/admin-catalogue-7d4526 (no "create track" form yet); those tests are still fixme.
+New: #15 WS-I Prisma-under-fake crash fixed (6c92ca4) and portal anonymous redirect verified in a merged run. #16 fixed (WS-I 14256b8): seeded profile now yields a plan; `journey-plan.e2e.ts` passes (4 tracks, steps, reload). Open #18 WS-I: with accounts real + e2e cookie, Mark done (clicked 6s after load) leaves progress at 0/2 even after reload; WS-I sees it work with fake accounts. WS-J2 URLs: /admin/catalog, /admin/steps, /admin/ingestion on claude/admin-catalogue-7d4526 (no "create track" form yet); those tests are still fixme.
 A merge of all of the above except billing/ai-gateway needs `@ai-sdk/anthropic`, `@openrouter/ai-sdk-provider`, `ai` installed (student/documents import src/modules/ai).
 
-Verified in a merged run: #12 WS-M documents slot meter now agrees with settings (fake delegates to billing). New: #17 WS-M fake documents does not know catalogue edition ids (ed_ds_ht2027), so /documents/start crashes with an unhandled not_found AppError; slot-consumption test (`documents.e2e.ts`) is a known issue until the fake resolves editions via the catalogue.
+Verified in a merged run: #12 WS-M documents slot meter now agrees with settings (fake delegates to billing). #17 fixed (WS-M): /documents/start now renders for ed_ds_ht2027 (verified). #19 was a hydration race in my test (fixed with retry): Start opens the project; WS-M consumes the slot at the first AI draft, so that part is a stub. Malformed target still shows no visible not-found text (known issue).
 
 ## Re-check when integration/m0 moves
 `git merge integration/m0`, run `npm run e2e:strict`, remove `knownIssue(...)` lines that now pass. At the time of writing integration/m0 equals main (no module merged).
+
+## Base URL must be `localhost`, not `127.0.0.1`
+
+Next 16 dev blocks `/_next` resources requested from a non-allowed origin, so on `http://127.0.0.1:3100` React never hydrates (buttons have no React props, clicks do nothing, HMR websocket fails). This was the root cause of the "Mark done does nothing" (WS-I) and documents-start-page hang (WS-M) symptoms — not their bugs. The config now uses `http://localhost:3100`; if you must use 127.0.0.1, set `allowedDevOrigins: ["127.0.0.1"]` in next.config.ts.
