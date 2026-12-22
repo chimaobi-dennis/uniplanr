@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFakeBilling } from "./fake";
+import { createFakeBilling } from "./testing";
 import type { PlanKey } from "./types";
 
 const T = { type: "program_edition", id: "pe1" } as const;

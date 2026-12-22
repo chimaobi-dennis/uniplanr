@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { testKeyring } from "@/lib/crypto";
-import { createFakeBilling } from "../fake";
+import { createFakeBilling } from "../testing";
 import { CouponService } from "../coupons";
 import { TermsService, CURRENT_TERMS_VERSION } from "../terms";
 import { InMemoryProviderConfigStore, ProviderConfigService, credentialsFromEnv } from "./config";

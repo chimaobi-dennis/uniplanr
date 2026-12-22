@@ -1,22 +1,16 @@
+import { selectModule } from "../_shared/select";
+import { createBillingFake } from "./fake";
+import { createBillingReal } from "./real";
+export type { BillingApi, ConsumeDocumentSlotInput } from "./api";
+export { fixtureEntitlements, fixturePlans } from "./fixtures";
+export const getBilling = selectModule("billing", { fake: () => createBillingFake(), real: createBillingReal });
 /**
  * Public API of the billing module. Other modules import ONLY from here.
  * Server-only: never import from client components (it reaches credential code).
  */
-import { selectModule } from "../_shared/select";
-import { createBillingFake } from "./contract-fake";
-import { createBillingReal } from "./adapter";
-
-// ws-0 contract surface (BillingApi) + selector (MODULE_BILLING=fake|real). `real` is the WS-L service behind an adapter.
-export type { BillingApi, ConsumeDocumentSlotInput } from "./api";
-export { createBillingFake } from "./contract-fake";
-export { createBillingReal } from "./adapter";
-export { fixtureEntitlements, fixturePlans } from "./fixtures";
-export const getBilling = selectModule("billing", { fake: () => createBillingFake(), real: () => createBillingReal() });
-
-// WS-L native surface
 export { BillingService, createInMemoryBilling, upgradeHint, NEVER } from "./service";
 export type { BillingDeps } from "./service";
-export { createFakeBilling } from "./fake";
+export { createFakeBilling } from "./testing";
 export { DEFAULT_PLAN_CATALOG, resolveTier } from "./plans";
 export * from "./stores";
 export { CouponService } from "./coupons";
