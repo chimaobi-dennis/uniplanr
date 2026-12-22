@@ -8,6 +8,7 @@ Owner: WS-A. Postgres on Supabase, Prisma 7 (`prisma-client` generator, `@prisma
 | `prisma/legacy/schema.prisma` | Read-only mirror of the old MySQL schema (73 models, INFERRED columns marked). Used only by `scripts/etl`. Output `src/generated/legacy`. Generate: `npx prisma generate --schema prisma/legacy/schema.prisma`. App code must never import it. |
 | `prisma/migrations/20261222000000_init` | `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` (no database needed). |
 | `prisma/migrations/20261222000100_constraints` | Hand-written: partial unique indexes, CHECKs, append-only triggers, GIN/FTS, RLS on. |
+| `prisma/migrations/20261222000200_guest_profile_session_auth` | `guest_session.profile`, `profile_version`, `session.authenticated_at`. Later changes are new migration folders; never edit applied ones. |
 | `prisma/seed.ts`, `prisma/seed-data/` | Synthetic, idempotent seed (data in `seed-data/data.ts`, unit-tested). Run `npx tsx prisma/seed.ts` with `DATABASE_URL`. |
 | `scripts/etl/` | Legacy -> v2 ETL skeleton, enum mapping, redaction, tests. |
 
