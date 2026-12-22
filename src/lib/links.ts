@@ -1,15 +1,13 @@
-// Pages not yet ported point at the live (legacy) site. Swap to local routes as each phase ships.
-const LEGACY = "https://uniplanr.com";
-
+// Local routes only (the legacy app is retired). Pages ship from WS-H / WS-B; until merged some paths 404.
 export const links = {
   programs: "/programs",
-  community: `${LEGACY}/forum/home`,
-  partners: `${LEGACY}/pages/university/partnerships`,
-  blog: `${LEGACY}/blog/home`,
-  getStarted: `${LEGACY}/register`,
-  privacy: `${LEGACY}/pages/legal/privacy-policy`,
-  terms: `${LEGACY}/pages/legal/terms-conditions`,
-  studyDestinations: `${LEGACY}/pages/study-destinations`,
+  community: "/forum",
+  partners: "/partnerships",
+  blog: "/blog",
+  getStarted: "/start",
+  privacy: "/legal/privacy",
+  terms: "/legal/terms",
+  studyDestinations: "/study-destinations",
   contactEmail: "mailto:info@uniplanr.com",
 } as const;
 
