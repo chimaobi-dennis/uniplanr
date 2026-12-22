@@ -35,9 +35,8 @@ export async function generateMetadata({ params }: PageProps<"/programs/[slug]">
 
 export default async function ProgramPage({ params }: PageProps<"/programs/[slug]">) {
   const { slug } = await params;
-  const data = await loadProgramBySlug(slug);
+  const [data, all] = await Promise.all([loadProgramBySlug(slug), loadAllViews()]);
   if (!data) notFound();
-  const all = await loadAllViews();
   const v = pickCurrent(data.views)[0]!;
   const { program: p, university: u, edition: e } = v;
   const rounds = editionsOfProgram(data.views, p.id);

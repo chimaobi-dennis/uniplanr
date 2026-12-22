@@ -49,3 +49,11 @@ Re-merged later commits of every branch at the end (see "Final state"). `claude/
 - e2e (`E2E_PORT=3217 npm run e2e`, chromium installed), final run: 140 passed, 60 skipped (known issues), 8 failed: the 6 student isolation failures above plus 2 timeouts that passed in the run before (134 passed, 66 skipped, 6 failed). Needs `allowedDevOrigins: ["127.0.0.1"]` in `next.config.ts` (added).
 - Use a free port for e2e (`E2E_PORT`): other sessions on this machine also use 3100.
 - Last fix: catalog PGlite test harness (`src/modules/catalog/__tests__/pg.ts`) applied only the first two migrations; it now applies all of `prisma/migrations` in order (WS-A added `scholarship.funder_mission`).
+
+## Performance pass (vercel-react-best-practices, vercel-composition-patterns)
+
+Mechanical, behaviour-preserving only. `npm run check` stays green (1690 tests, build ok).
+- Parallelised independent awaits: `(catalog)/_lib/data.ts` `loadProgramBySlug` (portal URLs and scholarships), `(catalog)/programs/[slug]/page.tsx` (programme and all views), `(student)/plan/[id]/page.tsx` (params and searchParams).
+- Already fine, left alone: student context and documents pages use `Promise.all`; catalogue reads are `"use cache"` (per-request dedup between `generateMetadata` and the page); the admin step builder is already lazy-loaded (`builder-loader.tsx`); `lucide-react` is imported per icon (Next optimises it); no barrel imports of `@/components`; no editor or chart libraries, and the largest client file is about 12 KB, so more `next/dynamic` would add risk for no gain.
+- UI kit: only `DataTable` has boolean props (`sortable`, `selectable`), which are plain config, so no compound-component refactor.
+- Not done (needs behaviour or design decisions): `PlanBoard` receives the whole `guide` object; trimming it to the fields it renders would reduce RSC payload but touches WS-I's component contract.

@@ -40,7 +40,8 @@ export async function loadProgramBySlug(slug: string): Promise<{ views: ProgramE
   }
   const currentId = pickCurrent(views)[0]!.edition.id;
   cacheTag(`edition:${currentId}`);
-  return { views, portal: await catalog.buildPortalUrls(currentId), currentId, scholarships: await catalog.listScholarshipsForEdition(currentId) };
+  const [portal, scholarships] = await Promise.all([catalog.buildPortalUrls(currentId), catalog.listScholarshipsForEdition(currentId)]);
+  return { views, portal, currentId, scholarships };
 }
 
 /** Resolves a slug or an old portal programme code to the canonical slug, or null. */

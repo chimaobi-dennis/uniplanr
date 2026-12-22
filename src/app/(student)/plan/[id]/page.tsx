@@ -7,8 +7,7 @@ import { timelineRows } from "../../_lib/plan";
 export const metadata = { title: "Your plan · Uniplanr" };
 
 export default async function PlanPage({ params, searchParams }: PageProps<"/plan/[id]">) {
-  const { id } = await params;
-  const sp = await searchParams;
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const ctx = await loadPlan(id, `/plan/${id}`);
   const { guide, editions, now } = ctx;
   const tracks = trackViews(ctx);
