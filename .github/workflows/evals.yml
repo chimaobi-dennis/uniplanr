@@ -29,7 +29,7 @@ jobs:
       - run: npm ci
       - name: Run all suites (fake mode, no secrets, no network)
         run: npm run eval -- ${{ inputs.suite || 'all' }} --no-cache
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: eval-reports-fake, path: evals/.reports, if-no-files-found: ignore }
       - name: Summary
@@ -52,6 +52,6 @@ jobs:
         run: |
           if [ -z "$AI_GATEWAY_LIVE_KEY" ]; then echo "no live key configured; skipping"; exit 0; fi
           npm run eval -- ${{ inputs.suite || 'all' }} --live --no-cache --max-cost ${{ inputs.max_cost || '2' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: eval-reports-live, path: evals/.reports, if-no-files-found: ignore }
