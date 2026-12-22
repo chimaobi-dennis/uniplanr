@@ -61,6 +61,9 @@ describe("module selection", () => {
     process.env.MODULE_BILLING = "real";
     expect(() => getBilling()).toThrow(/no real implementation/);
     delete process.env.MODULE_BILLING;
+    process.env.MODULE_ALL = "real";
+    expect(moduleMode("billing")).toBe("real");
+    delete process.env.MODULE_ALL;
     expect(getBilling()).toBeDefined();
   });
 });

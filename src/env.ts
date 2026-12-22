@@ -19,6 +19,7 @@ export const env = createEnv({
     AUTH_GOOGLE_ID: z.string().optional(),
     AUTH_GOOGLE_SECRET: z.string().optional(),
     // --- module selection (REBUILD_PLAN §3 rule 4): fake|real; default fake outside production ---
+    MODULE_ALL: moduleMode,
     MODULE_ACCOUNTS: moduleMode,
     MODULE_CATALOG: moduleMode,
     MODULE_INGESTION: moduleMode,
@@ -76,6 +77,7 @@ export const env = createEnv({
     AUTH_SECRET: process.env.AUTH_SECRET,
     AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID,
     AUTH_GOOGLE_SECRET: process.env.AUTH_GOOGLE_SECRET,
+    MODULE_ALL: process.env.MODULE_ALL,
     MODULE_ACCOUNTS: process.env.MODULE_ACCOUNTS,
     MODULE_CATALOG: process.env.MODULE_CATALOG,
     MODULE_INGESTION: process.env.MODULE_INGESTION,

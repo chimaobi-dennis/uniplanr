@@ -38,6 +38,11 @@ export const NotifyEventSchema = z.object({
   subjectRef: z.object({ type: z.string(), id: z.string() }).optional(),
   vars: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
   idempotencyKey: z.string().min(1),
+  /** Optional hints; when absent the template decides. */
+  category: InboxTypeSchema.optional(),
+  priority: PrioritySchema.optional(),
+  /** Worth an SMS (paid plans, opted in, verified phone) when the rules allow. */
+  smsWorthy: z.boolean().optional(),
 });
 export type NotifyEvent = z.infer<typeof NotifyEventSchema>;
 
