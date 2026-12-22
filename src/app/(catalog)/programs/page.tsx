@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { absUrl } from "../_lib/site";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { loadAllViews } from "../_lib/data";
 import { applyFilters, buildFacets, paginate, parseQuery, pickCurrent } from "../_lib/search";
@@ -33,6 +34,7 @@ export default function ProgramsPage({ searchParams }: PageProps<"/programs">) {
 
 async function Results({ searchParams }: { searchParams: PageProps<"/programs">["searchParams"] }) {
   const q = parseQuery(await searchParams);
+  await connection(); // "now" is request-time data; keep it out of the prerendered shell
   const all = await loadAllViews();
   const current = pickCurrent(all);
   const filtered = applyFilters(current, q, new Date());
