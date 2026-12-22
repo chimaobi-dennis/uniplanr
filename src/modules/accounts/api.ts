@@ -39,6 +39,8 @@ export interface AccountsApi {
   requireRole(...roles: Role[]): Promise<Actor & { userId: string }>;
   /** The caller as an Actor: the signed-in user, or the guest (a guest session is started on demand). Never throws for guests. */
   requireActor(): Promise<Actor>;
+  /** Read-only variant of requireActor() for Server Component renders (cookies cannot be written there): the signed-in user, the existing guest, or null. Never creates a session. */
+  peekActor(): Promise<Actor | null>;
   /** Roles + permissions + 2FA state for WS-J1's can(). Null when anonymous. */
   getAccessSubject(): Promise<AccessSubject | null>;
   /** No signup wall: an anonymous session starts immediately. Idempotent per browser. */

@@ -19,6 +19,7 @@ export const env = createEnv({
     AUTH_GOOGLE_ID: z.string().optional(),
     AUTH_GOOGLE_SECRET: z.string().optional(),
     // --- module selection (REBUILD_PLAN §3 rule 4): fake|real; default fake outside production ---
+    MODULE_ALL: moduleMode,
     MODULE_ACCOUNTS: moduleMode,
     MODULE_CATALOG: moduleMode,
     MODULE_INGESTION: moduleMode,
@@ -59,6 +60,9 @@ export const env = createEnv({
     SENTRY_AUTH_TOKEN: z.string().optional(),
     // --- bot protection ---
     TURNSTILE_SECRET_KEY: z.string().optional(),
+    TURNSTILE_SITE_KEY: z.string().optional(),
+    APP_URL: z.string().url().optional(), // server-side absolute URL (emails, redirects)
+    E2E_AUTH: flag, // test-only auth shortcut; must never be "true" in production
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.string().url(),
@@ -73,6 +77,7 @@ export const env = createEnv({
     AUTH_SECRET: process.env.AUTH_SECRET,
     AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID,
     AUTH_GOOGLE_SECRET: process.env.AUTH_GOOGLE_SECRET,
+    MODULE_ALL: process.env.MODULE_ALL,
     MODULE_ACCOUNTS: process.env.MODULE_ACCOUNTS,
     MODULE_CATALOG: process.env.MODULE_CATALOG,
     MODULE_INGESTION: process.env.MODULE_INGESTION,
@@ -106,6 +111,9 @@ export const env = createEnv({
     SENTRY_DSN: process.env.SENTRY_DSN,
     SENTRY_AUTH_TOKEN: process.env.SENTRY_AUTH_TOKEN,
     TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
+    TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
+    APP_URL: process.env.APP_URL,
+    E2E_AUTH: process.env.E2E_AUTH,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,

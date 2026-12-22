@@ -481,3 +481,16 @@ describe("hooks registered by other modules", () => {
     expect((await d.svc.getAccessSubject())?.authenticatedAt).toBeTruthy();
   });
 });
+
+describe("peekActor", () => {
+  it("never creates a session; returns user, existing guest, or null", async () => {
+    const w = world();
+    const d = w.device();
+    expect(await d.svc.peekActor()).toBeNull();
+    expect(d.ctx.jar.size).toBe(0); // nothing written
+    const guest = await d.svc.requireActor();
+    expect(await d.svc.peekActor()).toEqual({ userId: null, anonymousId: guest.anonymousId, roles: [] });
+    await d.svc.register({ email: "p@example.test", password: PW });
+    expect((await d.svc.peekActor())?.userId).toBeTruthy();
+  });
+});
