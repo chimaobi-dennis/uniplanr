@@ -64,7 +64,7 @@ const legacyAct = adminAction(P.stepsEdit, { schema: Legacy }, async (ctx, i) =>
 export async function importLegacy(fd: FormData) { await runForm(legacyAct, fd, "/admin/steps", (d) => `/admin/steps?imported=${d.imported}&dropped=${d.dropped}`); }
 
 /** Gateway failures (no model configured, budget, provider down) become a readable admin error instead of a crash. */
-async function aiRun<O>(task: string, input: unknown, userId: string) {
+async function aiRun<O>(task: "steps.generate" | "steps.improve", input: unknown, userId: string) {
   try { return await getAi().run<O>(task, input, { userId, plan: "premium" }); }
   catch (e) {
     if (e instanceof GatewayError) throw new AppError(e.code === "BUDGET_EXCEEDED" ? "budget_exhausted" : "ai_disabled", `AI is not available for this task (${e.code}). Configure a provider key and model under AI in the admin console.`);
@@ -85,8 +85,8 @@ const genAct = adminAction(P.stepsEdit, { schema: Gen }, async (ctx, i) => {
     const p = StepTemplateSchema.safeParse(t);
     if (p.success) drafts.push(await getGuides().saveDraft(asDraftFromAi(p.data, i.sourceUrl ? [{ url: i.sourceUrl }] : []), ctx.actor.userId));
   }
-  await ctx.write("step_template.ai_generate", { type: "track", id: i.trackKey }, { after: { drafts: drafts.length, model: run.model.id, promptVersion: run.promptVersion, costMicroUsd: run.usage.costMicroUsd } });
-  return { drafts: drafts.length, costMicroUsd: run.usage.costMicroUsd };
+  await ctx.write("step_template.ai_generate", { type: "track", id: i.trackKey }, { after: { drafts: drafts.length, model: run.meta.modelId, promptVersion: run.meta.promptVersion, costMicroUsd: run.meta.costMicroUsd } });
+  return { drafts: drafts.length, costMicroUsd: run.meta.costMicroUsd };
 });
 export async function generateSteps(fd: FormData) { await runForm(genAct, fd, "/admin/steps", (d) => `/admin/steps?generated=${d.drafts}`); }
 
@@ -96,7 +96,7 @@ const improveAct = adminAction(P.stepsEdit, { schema: Improve, resource: (i) => 
   const t = (await getGuides().listTemplates()).find((x) => x.id === i.id);
   if (!t) throw new AppError("not_found", "Template not found");
   const run = await aiRun<{ template?: unknown; notes?: string[] }>("steps.improve", { template: t, knowledge: [] }, ctx.actor.userId);
-  await ctx.write("step_template.ai_improve", { type: "step_template", id: i.id }, { after: { model: run.model.id, promptVersion: run.promptVersion } });
+  await ctx.write("step_template.ai_improve", { type: "step_template", id: i.id }, { after: { model: run.meta.modelId, promptVersion: run.meta.promptVersion } });
   const p = StepTemplateSchema.safeParse(run.output.template);
   return { suggestion: p.success ? asDraftFromAi(p.data, t.sources) : null, notes: run.output.notes ?? [] };
 });
