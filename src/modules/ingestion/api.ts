@@ -1,0 +1,10 @@
+import type { IngestionJob, Page, PageRequest, ReviewItem } from "@/contracts";
+export interface IngestionApi {
+  startIngestion(source: { kind: IngestionJob["kind"]; url?: string; admissionPeriodId?: string; content?: string; costCapMicroUsd?: number }, actorId: string): Promise<IngestionJob>;
+  getJob(id: string): Promise<IngestionJob | null>;
+  listReviewItems(filter?: { jobId?: string; status?: ReviewItem["status"]; kind?: ReviewItem["kind"] }, page?: Partial<PageRequest>): Promise<Page<ReviewItem>>;
+  approve(itemId: string, actorId: string): Promise<ReviewItem>;
+  reject(itemId: string, actorId: string, reason: string): Promise<ReviewItem>;
+  edit(itemId: string, proposed: unknown, actorId: string): Promise<ReviewItem>;
+  scheduleRefresh(opts: { admissionPeriodId?: string; universityId?: string }): Promise<void>;
+}

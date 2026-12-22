@@ -27,7 +27,7 @@ export const ExtractedFieldSchema = <T extends z.ZodType>(value: T) =>
     quote: z.string().optional(),
     source: SourceRefSchema.optional(),
     confidence: z.number().min(0).max(1),
-    status: z.enum(["extracted", "unknown", "needs_review"]),
+    status: z.enum(["extracted", "unknown", "needs_verification"]),
   });
 
 export const ExtractedProgramSchema = z.object({
@@ -47,7 +47,7 @@ export const ExtractedProgramSchema = z.object({
 export type ExtractedProgram = z.infer<typeof ExtractedProgramSchema>;
 
 export const AnomalyFlagSchema = z.enum([
-  "fee_change_over_25pct", "deadline_earlier", "requirement_removed", "duration_or_credits_changed", "language_score_lowered", "not_listed_this_year",
+  "fee_change_over_25pct", "deadline_earlier", "requirement_removed", "credits_changed", "duration_changed", "language_score_lowered", "not_listed_this_year",
 ]);
 export type AnomalyFlag = z.infer<typeof AnomalyFlagSchema>;
 
@@ -96,7 +96,7 @@ export type IngestionJob = z.infer<typeof IngestionJobSchema>;
 
 /** Events emitted onto the bus (Inngest). */
 export const IngestionEventSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("edition.published"), editionId: IdSchema, changedFields: z.array(z.string()) }),
+  z.object({ type: z.literal("edition.published"), editionId: IdSchema, programId: IdSchema.optional(), changedFields: z.array(z.string()) }),
   z.object({ type: z.literal("edition.deadline_changed"), editionId: IdSchema, before: z.string().optional(), after: z.string().optional() }),
   z.object({ type: z.literal("scholarship.published"), scholarshipEditionId: IdSchema }),
   z.object({ type: z.literal("source.changed"), sourceUrl: z.string().url(), contentHash: z.string() }),
