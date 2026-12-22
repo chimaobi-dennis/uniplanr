@@ -1,10 +1,11 @@
-import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
+import { guardPage, getAdminRuntime, canRole, billingReads } from "@/modules/admin";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Submit, when, type SP } from "../../../_ui";
 import { configure, saveRouting, setKey, testConnection, verifyWebhook } from "../actions";
 
 export default async function ProvidersPage({ searchParams }: { searchParams: SP }) {
   const ctx = await guardPage("billing.providers.read"); // sensitive read: audited by the matrix
   const rt = getAdminRuntime();
+  const providers = await billingReads(rt).providers();
   const edit = canRole(ctx.actor.roles, "billing.providers.edit"), test = canRole(ctx.actor.roles, "billing.providers.test");
   const routing = rt.billing.routing()[0];
   return (
@@ -12,7 +13,7 @@ export default async function ProvidersPage({ searchParams }: { searchParams: SP
       <PageHeader title="Payment providers" desc="Each provider is off until configured. Keys are write-only: shown masked, never read back, encrypted at rest, every change audited. Environment variables take precedence when set." />
       <Notice sp={await searchParams as { ok?: string; error?: string }} />
       <div className="grid gap-4 min-[1100px]:grid-cols-2">
-        {rt.billing.providers().map((p) => (
+        {providers.map((p) => (
           <Card key={p.key} title={p.key}>
             <div id={p.key} className="mb-2 flex flex-wrap gap-2"><Badge tone={p.enabled ? "green" : "gray"}>{p.enabled ? "enabled" : "disabled"}</Badge><Badge tone={p.mode === "live" ? "amber" : "blue"}>{p.mode}</Badge>{p.lastTestAt && <Badge tone={p.lastTestOk ? "green" : "red"}>test {p.lastTestOk ? "ok" : "failed"} {when(p.lastTestAt)}</Badge>}{p.webhookVerifiedAt && <Badge tone="green">webhook verified</Badge>}</div>
             <p className="text-xs text-muted">Webhook URL: {p.webhookUrl} · currencies {p.currencies.join(", ")} · countries {p.countries.join(", ")} · methods {p.methods.join(", ")}</p>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
-import { ActionForm, Badge, Card, Hidden, Notice, PageHeader, ReasonField, Select, Table, Td, when, type SP } from "../../_ui";
+import { ActionForm, Badge, Card, Hidden, LinkButton, Notice, PageHeader, ReasonField, Select, Table, Td, when, type SP } from "../../_ui";
 import { assignAdvisor } from "./actions";
 
 export default async function AdvisorsPage({ searchParams }: { searchParams: SP }) {
@@ -12,7 +12,7 @@ export default async function AdvisorsPage({ searchParams }: { searchParams: SP 
   const advisors = rt.advisors.advisors();
   return (
     <>
-      <PageHeader title={isManager ? "Advisor workspace" : "My students"} desc="Assigned students with SLA timers. Open a student for the plan, thread, documents and notes." />
+      <PageHeader title={isManager ? "Advisor workspace" : "My students"} desc="Assigned students with SLA timers. Open a student for the plan, thread, documents and notes." actions={isManager ? <LinkButton href="/admin/advisors/bulk">Bulk assign</LinkButton> : undefined} />
       <Notice sp={await searchParams as { ok?: string; error?: string }} />
       {isManager && <div className="mb-4 grid gap-4 min-[1100px]:grid-cols-2">
         <Card title="Workload"><Table head={["Advisor", "Assigned", "Overdue SLA"]}>{rt.advisors.workload().map((w) => <tr key={w.advisor.id}><Td>{w.advisor.name}</Td><Td>{w.assigned}</Td><Td>{w.overdue ? <Badge tone="red">{w.overdue}</Badge> : 0}</Td></tr>)}</Table></Card>

@@ -6,9 +6,21 @@
 - Tests (vitest): RBAC matrix (all permissions x all roles), route-guard scan (fails any `(admin)` page/route/action without a guard — covers WS-J2 files), services (audit chain, 2FA/session, reason, redaction, 100k users < 500ms, GDPR two-person, impersonation, portal reveal, provider keys never returned, refunds, AI test-before-activate/rollback/kill switch).
 - Dev sign-in for smoke tests: `ADMIN_DEV_ROLE=owner npm run dev` (only when accounts is fake and not production).
 
-## Next (integration)
-- Adapters from ports to real modules: WS-B (`setPermissionChecker(can)`, `setAuditWriter(audit.record)`, start/endImpersonation, invites, force logout, session `authenticatedAt`), WS-L (plans, providers, vault crypto, refunds), WS-K (templates/rules/queue/dailyStats), WS-N (`createAiAdmin`; routes/models/spend), WS-M (document slots), WS-A (Prisma audit store implementing `AuditStore`).
-- Persistent `AuditStore` (insert-only DB role, no UPDATE/DELETE grants).
+## Integration round (owner priority: functional app)
+- Pages now live at `/admin/*` (`src/app/(admin)/admin/<area>`), so they cannot collide with student `/dashboard`.
+- `configureAdmin(deps)` (`configure.ts`, exported from the module index; WS-R's container calls it): with `deps.db` it swaps in the persistent audit store (`sql-audit.ts`, raw SQL over the `audit_log` table, hash chain kept, advisory lock for concurrent writers, secrets scrubbed) and DB-backed facts (`advisor_assignment`, `user_role`); with `deps.apis.accounts.getSession` it uses the real session (+`authenticatedAt` via `getAccessSubject`); it finds ports on `apis.<module>.admin` or on the api object itself (`ports.ts`, duck-typed), and returns `{audit, facts, session, ports, missing}` so the composition root can log what is still demo.
+- Real `AdminApi` in `real.ts` (`can`, `requirePermission`, `audit.record/list`), so WS-R can wire accounts' `setPermissionChecker/setAuditWriter` (it only does so when admin and accounts are both real).
+- Service side effects go to real modules when a port exists, else stay in memory: accounts (invite, roles, force logout, impersonation start/end, GDPR export/delete), billing (plan update, refund, document-slot/plan-time grants, provider keys/settings/test). AI console and billing reads go through async facades (`facades.ts`: `aiConsole(rt)`, `billingReads(rt)`) that map WS-N/WS-L shapes (route id is `<task>@<version>`).
+- New screens: audited conversations/documents viewer (`/admin/users/[id]/content`, reason required, read recorded before content is fetched), bulk advisor assignment with dry-run (`/admin/advisors/bulk`).
+- `/admin` hides the public site header/footer with a scoped CSS rule in the admin layout (interim, see Asks).
+- Tests: `sql-audit.test.ts` and `configure.test.ts` run on PGlite + stubs shaped like the peer signatures. Never touched a real database or network.
+
+## Not done / unverified
+- Peer branches are not merged here: adapters are written against the announced signatures and tested with stubs. Verify against the real builds once the container merges them.
+- Needs DB change (WS-A): `audit_log` gets `actor_ref TEXT, prev_hash TEXT, hash TEXT, kind TEXT NOT NULL DEFAULT 'write', ip TEXT` (`SQL_DDL_EXTRA` in `sql-audit.ts`); keep the append-only trigger.
+- Needs from peers: WS-L `apis.billing.admin` (BillingAdmin), WS-N `apis.ai.admin` (createAiAdmin), WS-M advisor API on `apis.documents`, WS-K `apis.notifications.admin`, WS-G chat transcript reader (`listConversations`, `getTranscript`). Email console and system flags still read local state (notifications adapter not wired).
+- User directory has no accounts API: with a real DB the users list still shows demo data until accounts exposes a listing or WS-A grants a read view.
+- `@electric-sql/pglite` is only a transitive dependency; add it as a devDependency.
 - Student-shell impersonation banner (WS-C/WS-B) using `Actor.impersonatedBy`.
 - Blog/content CMS belongs to WS-J2 (`/content`).
 
@@ -16,6 +28,5 @@
 - Nothing.
 
 ## Asks
-- WS-0: add `docs` note that `(admin)/_ui/**` is WS-J1-owned shared UI; export the 4 new admin names from contracts only if needed (none now).
-- WS-C: root `src/app/layout.tsx` wraps every route in SiteHeader/SiteFooter; the `(admin)` group needs a bare root layout (route-group root layouts) or WS-C to make header/footer conditional.
-- WS-B: Session.authenticatedAt; `/login?next=` and `/login?step=2fa` routes (layout redirects there).
+- WS-C: move SiteHeader/SiteFooter into a `(site)` route group (or make them conditional) so `/admin` can have a bare root layout; the CSS hide in the admin layout is a stopgap.
+- WS-B: `/login?next=` and `/login?step=2fa` routes (layout redirects there).

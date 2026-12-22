@@ -6,6 +6,7 @@ import { addNote, changePlan, forceLogout, grant, impersonate, mergeUsers, revok
 
 const TABS = ["profile", "billing", "notifications", "notes", "audit", "actions"] as const;
 
+
 export default async function UserDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params; // a *target*; authority comes from the session in guardPage
   const sp = await searchParams;
@@ -25,6 +26,7 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
       <Notice sp={sp as { ok?: string; error?: string }} />
       <nav className="mb-4 flex gap-1 border-b border-black/10" aria-label="User sections">
         {TABS.filter((t) => t !== "actions" || can("users.entitlements.edit") || can("users.suspend") || can("users.impersonate")).map((t) => <Link key={t} href={`/admin/users/${id}?tab=${t}`} aria-current={tab === t ? "page" : undefined} className={`px-3 py-2 capitalize ${tab === t ? "border-b-2 border-ink font-medium" : "text-muted"}`}>{t}</Link>)}
+        {(can("users.conversations.read") || can("users.documents.read")) && <Link href={`/admin/users/${id}/content`} className="ml-auto px-3 py-2 text-muted hover:underline">Conversations and documents</Link>}
       </nav>
       {tab === "profile" && (
         <div className="grid gap-4 min-[1100px]:grid-cols-2">

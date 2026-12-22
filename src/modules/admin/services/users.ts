@@ -4,6 +4,7 @@ import { canRole } from "../can";
 import { toBase64, toCsv, toPdf, toXlsx, type Cell } from "../exporters";
 import type { AdminState } from "../store";
 import type * as T from "../types";
+import type { ExternalPorts } from "../ports";
 
 export const EXPORT_COLUMNS = ["id", "name", "email", "phone", "role", "plan", "status", "country", "nationality", "intake", "profileCompleteness", "lastActiveAt", "advisorId"] as const;
 const PII_COLS = new Set(["email", "phone", "name"]);
@@ -17,7 +18,7 @@ const row = (u: T.AdminUser, col: string): Cell => {
   }
 };
 
-export function createUserService(s: AdminState) {
+export function createUserService(s: AdminState, ext: () => ExternalPorts = () => ({})) {
   const all = () => [...s.users.values()];
   const get = (id: string) => { const u = s.users.get(id) ?? s.staff.get(id); if (!u) throw new AppError("not_found", "User not found"); return u; };
 
@@ -51,6 +52,7 @@ export function createUserService(s: AdminState) {
 
     async setPlan(ctx: AdminContext, input: { userId: string; plan: PlanKey; reason: string; until?: string }) {
       const u = get(input.userId); const before = { plan: u.plan };
+      await ext().billing?.grantPlanTime?.(u.id, input.plan, 30);
       u.plan = input.plan;
       if (input.plan !== "premium") u.advisorId = null;
       await ctx.write("users.plan.change", { type: "user", id: u.id }, { before, after: { plan: u.plan, until: input.until } }, input.reason);
@@ -59,6 +61,9 @@ export function createUserService(s: AdminState) {
     async grant(ctx: AdminContext, input: { userId: string; kind: T.Grant["kind"]; amount: number; reason: string; plan?: PlanKey }) {
       if (input.amount <= 0 || input.amount > 10_000_000) throw new AppError("validation_failed", "Amount out of range", { details: { field: "amount" } });
       const u = get(input.userId);
+      const b = ext().billing;
+      if (input.kind === "document_slots") await b?.grantDocumentSlots?.(u.id, input.amount);
+      else if (input.kind === "plan_time") await b?.grantPlanTime?.(u.id, input.plan ?? "pro", input.amount);
       const g: T.Grant = { id: `gr_${u.grants.length + 1}_${u.id}`, kind: input.kind, amount: input.amount, unit: input.kind === "plan_time" ? "days" : input.kind === "document_slots" ? "slots" : "microUsd", plan: input.plan, reason: input.reason, by: ctx.actor.userId, at: ctx.at };
       u.grants.push(g);
       await ctx.write("users.grant.create", { type: "user", id: u.id }, { after: g }, input.reason);
@@ -77,7 +82,8 @@ export function createUserService(s: AdminState) {
       if (input.status === "suspended") s.sessionsRevoked.add(u.id);
       await ctx.write(`users.${input.status === "suspended" ? "suspend" : "reactivate"}`, { type: "user", id: u.id }, { before, after: { status: u.status } }, input.reason);
     },
-    async forceLogout(ctx: AdminContext, input: { userId: string }) {
+    async forceLogout(ctx: AdminContext, input: { userId: string; reason?: string }) {
+      await ext().accounts?.forceLogout?.(get(input.userId).id, input.reason ?? "admin force logout");
       s.sessionsRevoked.add(get(input.userId).id);
       await ctx.write("users.force_logout", { type: "user", id: input.userId });
     },
@@ -86,6 +92,12 @@ export function createUserService(s: AdminState) {
     },
     /** "Create account for student" becomes an invite link the student sets their own password from. */
     async invite(ctx: AdminContext, input: { email: string; name: string }) {
+      const acc = ext().accounts;
+      if (acc?.createInvite) {
+        const { inviteUrl } = await acc.createInvite({ email: input.email.toLowerCase(), roles: ["student"], name: input.name });
+        await ctx.write("users.invite", { type: "user", id: input.email.toLowerCase() }, { after: { email: input.email } });
+        return { userId: "", link: inviteUrl };
+      }
       if ([...s.users.values()].some((u) => u.email === input.email.toLowerCase())) throw new AppError("conflict", "An account with this email already exists");
       const id = `usr_inv_${s.users.size + 1}`;
       const token = Buffer.from(`${id}:${ctx.at}`).toString("base64url");
@@ -112,6 +124,7 @@ export function createUserService(s: AdminState) {
     async changeRoles(ctx: AdminContext, input: { userId: string; roles: Role[]; reason: string }) {
       const u = get(input.userId);
       if (input.userId === ctx.actor.userId) throw new AppError("forbidden", "You cannot change your own roles");
+      await ext().accounts?.setUserRoles?.(u.id, input.roles, input.reason);
       const before = { roles: [...u.roles] }; u.roles = input.roles;
       await ctx.write("roles.assign", { type: "user", id: u.id }, { before, after: { roles: input.roles } }, input.reason);
     },
@@ -169,10 +182,12 @@ export function createUserService(s: AdminState) {
         if (r.status === "queued") { r.status = "confirmed_once"; r.firstConfirmBy = ctx.actor.userId; }
         else if (r.status === "confirmed_once") {
           if (r.firstConfirmBy === ctx.actor.userId) throw new AppError("forbidden", "A second person must confirm a deletion");
+          await ext().accounts?.deleteUser?.(r.userId);
           r.status = "done"; r.confirmedBy = ctx.actor.userId;
           const u = s.users.get(r.userId); if (u) { u.status = "deleted"; u.email = `deleted-${u.id}@invalid`; u.name = "Deleted user"; }
         }
       } else if (r.status === "queued") r.status = "done";
+      if (r.kind === "export" && r.status === "done") await ext().accounts?.exportUserData?.(r.userId);
       await ctx.write(`gdpr.${r.kind}.${r.status}`, { type: "gdpr_request", id: r.id }, { after: { status: r.status } }, input.reason);
       return r;
     },
@@ -181,7 +196,8 @@ export function createUserService(s: AdminState) {
     async startImpersonation(ctx: AdminContext, input: { targetId: string; reason: string; minutes?: number }) {
       const t = get(input.targetId);
       const minutes = Math.min(input.minutes ?? 15, 30);
-      const sess: T.ImpersonationSession = { id: `imp_${s.impersonations.length + 1}`, adminId: ctx.actor.userId, targetId: t.id, reason: input.reason, startedAt: ctx.at, expiresAt: new Date(Date.parse(ctx.at) + minutes * 60_000).toISOString() };
+      const real = await ext().accounts?.startImpersonation?.({ targetUserId: t.id, reason: input.reason, ttlMinutes: minutes });
+      const sess: T.ImpersonationSession = { id: `imp_${s.impersonations.length + 1}`, adminId: ctx.actor.userId, targetId: t.id, reason: input.reason, startedAt: ctx.at, expiresAt: real?.expiresAt ?? new Date(Date.parse(ctx.at) + minutes * 60_000).toISOString() };
       s.impersonations.push(sess);
       await ctx.write("users.impersonate.start", { type: "user", id: t.id }, { after: { sessionId: sess.id, expiresAt: sess.expiresAt } }, input.reason);
       return sess;
@@ -189,6 +205,7 @@ export function createUserService(s: AdminState) {
     async endImpersonation(ctx: AdminContext, input: { sessionId: string }) {
       const sess = s.impersonations.find((i) => i.id === input.sessionId && i.adminId === ctx.actor.userId);
       if (!sess) throw new AppError("not_found", "Session not found");
+      await ext().accounts?.endImpersonation?.();
       sess.endedAt = ctx.at;
       await ctx.write("users.impersonate.end", { type: "user", id: sess.targetId }, { after: { sessionId: sess.id } });
     },

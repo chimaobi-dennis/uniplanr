@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { guardPage, getAdminRuntime, canRole } from "@/modules/admin";
+import { guardPage, getAdminRuntime, canRole, aiConsole } from "@/modules/admin";
 import { TaskKeys } from "@/contracts";
 import { ActionForm, Badge, Card, Field, Hidden, Notice, PageHeader, ReasonField, Select, Stat, Submit, Table, Td, statusTone, usd, when, one, type SP } from "../../_ui";
 import { draftRoute, killSwitch, promoteRoute, rollbackRoute, setModelStatus, testModel, testProvider } from "./actions";
@@ -11,13 +11,17 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
   const ctx = await guardPage("ai.read");
   const sp = await searchParams;
   const tab = (TABS as readonly string[]).includes(one(sp.tab) ?? "") ? one(sp.tab)! : "models";
-  const ai = getAdminRuntime().ai;
+  const ai = aiConsole(getAdminRuntime());
   const can = (p: Parameters<typeof canRole>[1]) => canRole(ctx.actor.roles, p);
-  const models = ai.models();
+  const models = await ai.models();
   const name = (id: string) => models.find((m) => m.id === id)?.displayName ?? id;
-  const settings = ai.settings();
-  const total = ai.totalSpend();
-  const drafts = TaskKeys.flatMap((t) => ai.routeVersions(t)).filter((r) => !r.active && r.updatedAt >= "2026-12-22");
+  const settings = await ai.settings();
+  const total = await ai.totalSpend();
+  const routes = await ai.routes();
+  const health = await ai.health();
+  const providers = await ai.providers();
+  const spendBy = { task: await ai.spend("task"), model: await ai.spend("model"), plan: await ai.spend("plan") };
+  const drafts = await ai.drafts();
   return (
     <>
       <PageHeader title="AI console" desc="Models, routes and prices are data. A model must pass a test before it can be activated; routes can be rolled back without a deploy." />
@@ -26,7 +30,7 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
       <div className="mb-4 grid grid-cols-3 gap-3">
         <Stat label="Spend this month" value={usd(total)} hint={`${Math.round((total / settings.monthlyBudgetMicroUsd) * 100)}% of ${usd(settings.monthlyBudgetMicroUsd)} (alert at ${settings.budgetAlertPct}%)`} />
         <Stat label="Active models" value={models.filter((m) => m.status === "active").length} />
-        <Stat label="Active routes" value={ai.routes().length} />
+        <Stat label="Active routes" value={routes.length} />
       </div>
       <nav className="mb-4 flex gap-1 border-b border-black/10" aria-label="AI sections">
         {TABS.map((t) => <Link key={t} href={`/admin/ai?tab=${t}`} aria-current={tab === t ? "page" : undefined} className={`px-3 py-2 capitalize ${tab === t ? "border-b-2 border-ink font-medium" : "text-muted"}`}>{t}</Link>)}
@@ -53,7 +57,7 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
       {tab === "routes" && (
         <div className="grid gap-4">
           <Table head={["Task", "Version", "Primary", "Fallbacks", "Plan overrides", "Canary", "Updated", ""]}>
-            {ai.routes().map((r) => (
+            {routes.map((r) => (
               <tr key={r.id}>
                 <Td>{r.task}</Td><Td>v{r.version}</Td><Td>{name(r.primaryModelId)}</Td><Td>{r.fallbackModelIds.map(name).join(" → ") || "—"}</Td>
                 <Td>{Object.entries(r.planOverrides).map(([p, m]) => `${p}: ${name(m!)}`).join(", ") || "—"}</Td><Td>{r.canaryPercent}%</Td><Td>{when(r.updatedAt)}</Td>
@@ -82,18 +86,18 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
       {tab === "spend" && (
         <div className="grid gap-4 min-[1100px]:grid-cols-3">
           {(["task", "model", "plan"] as const).map((g) => (
-            <Card key={g} title={`By ${g}`}><Table head={[g, "Cost", "Calls"]}>{ai.spend(g).map((r) => <tr key={r.key}><Td>{r.key}</Td><Td>{usd(r.costMicroUsd)}</Td><Td>{r.calls}</Td></tr>)}</Table></Card>
+            <Card key={g} title={`By ${g}`}><Table head={[g, "Cost", "Calls"]}>{spendBy[g as "task" | "model" | "plan"].map((r) => <tr key={r.key}><Td>{r.key}</Td><Td>{usd(r.costMicroUsd)}</Td><Td>{r.calls}</Td></tr>)}</Table></Card>
           ))}
         </div>
       )}
       {tab === "health" && (
         <Table head={["Model", "Calls", "Error rate", "p95", "Circuit"]}>
-          {ai.health().map((h) => <tr key={h.modelId}><Td>{name(h.modelId)}</Td><Td>{h.calls}</Td><Td><Badge tone={h.errorRatePct > 5 ? "red" : "green"}>{h.errorRatePct}%</Badge></Td><Td>{h.p95Ms} ms</Td><Td>{h.breaker}</Td></tr>)}
+          {health.map((h) => <tr key={h.modelId}><Td>{name(h.modelId)}</Td><Td>{h.calls}</Td><Td><Badge tone={h.errorRatePct > 5 ? "red" : "green"}>{h.errorRatePct}%</Badge></Td><Td>{h.p95Ms} ms</Td><Td>{h.breaker}</Td></tr>)}
         </Table>
       )}
       {tab === "providers" && (
         <Table head={["Provider", "Key", "Last test", ""]}>
-          {ai.providers().map((p) => (
+          {providers.map((p) => (
             <tr key={p.id}><Td>{p.name}</Td><Td><Badge tone={p.keyStatus === "missing" ? "red" : "green"}>{p.keyStatus === "env" ? "from environment" : p.keyStatus}</Badge></Td>
               <Td>{p.lastTestAt ? `${when(p.lastTestAt)} ${p.lastTestOk ? "ok" : "failed"}` : "never"}</Td>
               <Td>{can("ai.providers.edit") && <form action={testProvider}><Hidden name="id" value={p.id} /><Submit>Test connection</Submit></form>}</Td></tr>

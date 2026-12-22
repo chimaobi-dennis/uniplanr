@@ -2,8 +2,9 @@ import { AppError, type PaymentProviderKey } from "@/contracts";
 import type { AdminContext } from "../guard";
 import type { AdminState } from "../store";
 import type * as T from "../types";
+import type { ExternalPorts } from "../ports";
 
-export function createBillingAdminService(s: AdminState) {
+export function createBillingAdminService(s: AdminState, ext: () => ExternalPorts = () => ({})) {
   const provider = (k: PaymentProviderKey) => { const p = s.providers.find((x) => x.key === k); if (!p) throw new AppError("not_found", "Unknown provider"); return p; };
   /** Never expose key values: this is the only shape that leaves the service. */
   const view = (p: T.ProviderSettings): T.ProviderSettings => ({ ...p, keys: p.keys.map(({ name, set, last4, updatedAt }) => ({ name, set, last4, updatedAt })) });
@@ -11,6 +12,7 @@ export function createBillingAdminService(s: AdminState) {
     plans: () => s.plans,
     async updatePlan(ctx: AdminContext, input: { key: T.PlanConfigRow["key"]; patch: Partial<Pick<T.PlanConfigRow, "monthlyMinor" | "seasonMinor" | "documentsPerPeriod" | "aiBudgetMicroUsd" | "smsMonthlyCap">>; reason: string }) {
       const p = s.plans.find((x) => x.key === input.key); if (!p) throw new AppError("not_found", "Plan not found");
+      await ext().billing?.updatePlan?.(p.key, input.patch);
       const before = { ...p }; Object.assign(p, input.patch);
       await ctx.write("plans.update", { type: "plan", id: p.key }, { before, after: p }, input.reason);
     },
@@ -28,6 +30,7 @@ export function createBillingAdminService(s: AdminState) {
       const o = s.payments.find((p) => p.id === input.orderId); if (!o) throw new AppError("not_found", "Order not found");
       if (!["paid", "partially_refunded"].includes(o.status)) throw new AppError("conflict", "Only paid orders can be refunded");
       if (input.amountMinor <= 0 || input.amountMinor + o.refundedMinor > o.amountMinor) throw new AppError("validation_failed", "Refund exceeds the paid amount", { details: { field: "amountMinor" } });
+      await ext().billing?.refund?.(o.id, input.amountMinor);
       const before = { status: o.status, refundedMinor: o.refundedMinor };
       o.refundedMinor += input.amountMinor; o.status = o.refundedMinor === o.amountMinor ? "refunded" : "partially_refunded";
       await ctx.write("billing.refund", { type: "order", id: o.id }, { before, after: { status: o.status, refundedMinor: o.refundedMinor } }, input.reason);
@@ -40,7 +43,8 @@ export function createBillingAdminService(s: AdminState) {
       const p = provider(input.provider); const k = p.keys.find((x) => x.name === input.name);
       if (!k) throw new AppError("validation_failed", "Unknown key field", { details: { field: "name" } });
       if (input.value.length < 8) throw new AppError("validation_failed", "Key looks too short", { details: { field: "value" } });
-      // Real adapter: encrypt with WS-L envelope crypto and store; here we keep only metadata.
+      // Real: WS-L encrypts and stores (write-only); locally we keep only metadata.
+      await ext().billing?.setProviderKeys?.(ctx.actor.userId, p.key, p.mode, { [input.name]: input.value });
       k.set = true; k.last4 = input.value.slice(-4); k.updatedAt = ctx.at;
       await ctx.write("billing.provider.key.set", { type: "payment_provider", id: p.key }, { after: { field: input.name, set: true } }, input.reason); // never the value
     },
@@ -48,11 +52,14 @@ export function createBillingAdminService(s: AdminState) {
       const p = provider(input.provider); const before = { enabled: p.enabled, mode: p.mode, priority: p.priority };
       if ((input.enabled ?? p.enabled) && p.keys.some((k) => !k.set)) throw new AppError("conflict", "Set every key before enabling this provider");
       if (input.mode === "live" && !p.webhookVerifiedAt) throw new AppError("conflict", "Verify the webhook before switching to live");
+      await ext().billing?.updateProviderSettings?.(ctx.actor.userId, { provider: p.key, mode: input.mode ?? p.mode, enabled: input.enabled ?? p.enabled, priority: input.priority ?? p.priority, countries: p.countries, currencies: p.currencies });
       Object.assign(p, { enabled: input.enabled ?? p.enabled, mode: input.mode ?? p.mode, priority: input.priority ?? p.priority });
       await ctx.write("billing.provider.configure", { type: "payment_provider", id: p.key }, { before, after: { enabled: p.enabled, mode: p.mode, priority: p.priority } }, input.reason);
     },
     async testConnection(ctx: AdminContext, k: PaymentProviderKey) {
-      const p = provider(k); p.lastTestAt = ctx.at; p.lastTestOk = p.keys.every((x) => x.set); // real: harmless API call via adapter
+      const p = provider(k); p.lastTestAt = ctx.at;
+      const real = await ext().billing?.testConnection?.(k);
+      p.lastTestOk = real ? !!real.ok : p.keys.every((x) => x.set);
       await ctx.write("billing.provider.test", { type: "payment_provider", id: k }, { after: { ok: p.lastTestOk } });
       return { ok: p.lastTestOk };
     },

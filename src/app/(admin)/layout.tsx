@@ -36,7 +36,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const items = NAV.filter((n) => canRole(roles, n.perm));
   const groups = [...new Set(items.map((n) => n.group))];
   return (
-    <div className="flex min-h-screen bg-black/[0.02] text-sm">
+    <div data-admin-shell className="flex min-h-screen bg-black/[0.02] text-sm">
+      {/* The root layout (WS-C) wraps every page in the public SiteHeader/SiteFooter. Until it moves them into a (site) route group, hide them here. */}
+      <style>{"body:has([data-admin-shell]) > header, body:has([data-admin-shell]) > footer { display: none; }"}</style>
       <aside className="sticky top-0 hidden h-screen w-52 shrink-0 overflow-y-auto border-r border-black/10 bg-white p-3 min-[900px]:block" aria-label="Admin navigation">
         <Link href="/admin/dashboard" className="mb-4 block px-2 font-display text-lg font-semibold">Uniplanr admin</Link>
         {groups.map((g) => (

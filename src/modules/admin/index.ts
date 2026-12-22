@@ -25,3 +25,9 @@ export { renderTemplate, extractVars } from "./services/comms";
 export async function isAssigned(studentId: string, advisorId: string): Promise<boolean> {
   return getAdminRuntime().facts.isAssigned(advisorId, studentId);
 }
+export { configureAdmin } from "./configure";
+export type { AdminDeps, ConfigureResult } from "./configure";
+export { createSqlAuditStore, SQL_DDL_EXTRA } from "./sql-audit";
+export { aiConsole, billingReads } from "./facades";
+export type { AiConsole, BillingReads } from "./facades";
+export * from "./ports";
