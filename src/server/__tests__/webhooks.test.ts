@@ -97,4 +97,16 @@ describe("health", () => {
     expect((await buildHealth({ ...c, memoryBacked: ["chat"], problems: () => [] } as unknown as Container, {})).status).toBe("degraded");
     await c.dispose();
   });
+
+  it("D8: in production, missing optional secrets give status degraded with a warnings list, not down", async () => {
+    const c = await createContainer({ env: { NODE_ENV: "test", MODULE_ALL: "fake" }, skipGuard: true });
+    const modes = Object.fromEntries(Object.keys(c.modes).map((k) => [k, "real"]));
+    const prod = { ...c, appEnv: "production", modes, memoryBacked: ["matching"], problems: () => [] } as unknown as Container;
+    const h = await buildHealth(prod, { DATABASE_URL: "postgres://u:p@h/db", CRYPTO_MASTER_KEY: "k" });
+    expect(h.status).toBe("degraded");
+    expect(h.productionBlockers).toEqual([]);
+    expect(h.warnings.join("\n")).toContain("notifications:");
+    expect(JSON.stringify(h)).not.toContain("postgres://");
+    await c.dispose();
+  });
 });

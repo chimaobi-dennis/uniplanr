@@ -33,6 +33,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       try { return await deps.ai.run(task, input, ctx); } catch (e) {
         const code = (e as { code?: string }).code;
         if (code === "BUDGET_EXCEEDED") throw new AppError("budget_exhausted", "The AI budget for this period is used up. Your documents and templates stay available.");
+        if (code === "NO_ROUTE" || code === "NO_HANDLER" || code === "UNKNOWN_TASK") throw new AppError("ai_disabled", "AI writing isn't configured yet. Ask the admin to set it up; your documents and templates stay available.");
         if (code === "AI_DISABLED") throw new AppError("ai_disabled", "AI writing is temporarily unavailable.", { retryable: true });
         if (code === "ALL_MODELS_FAILED" || code === "NO_AVAILABLE_MODEL") throw new AppError("provider_unavailable", "The writing assistant is unavailable. Please try again shortly.", { retryable: true });
         throw e;

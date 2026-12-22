@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureEditions } from "@/modules/catalog";
-import { CompositionError, MODULE_NAMES, appEnv, assertProductionReady, productionProblems, resolveModes } from "../config";
+import { CompositionError, MODULE_NAMES, appEnv, assertProductionReady, productionProblems, productionWarnings, resolveModes } from "../config";
 import { createContainer, type Container } from "../container";
 import { createDb } from "../db";
 import { moduleMode } from "@/modules/_shared/select";
 
 const allReal = Object.fromEntries(MODULE_NAMES.map((n) => [`MODULE_${n.toUpperCase()}`, "real"]));
 const prodEnv = {
-  NODE_ENV: "production", APP_ENV: "production", DATABASE_URL: "postgres://u:p@h/db", AUTH_SECRET: "x".repeat(40), ANTHROPIC_API_KEY: "k",
+  NODE_ENV: "production", APP_ENV: "production", DATABASE_URL: "postgres://u:p@h/db", AUTH_SECRET: "x".repeat(40), APP_URL: "https://uniplanr.example", ANTHROPIC_API_KEY: "k",
   CRYPTO_MASTER_KEY: "m".repeat(44), BREVO_API_KEY: "b", INNGEST_EVENT_KEY: "e", INNGEST_SIGNING_KEY: "s", ...allReal,
 };
 
@@ -45,7 +45,14 @@ describe("production guard", () => {
   });
   it("catches MODULE_ALL=fake, missing secrets, E2E shortcut and in-memory persistence", () => {
     const p = productionProblems({ env: { NODE_ENV: "production", MODULE_ALL: "fake", E2E_AUTH: "true" }, memoryBacked: ["chat"] }).join("\n");
-    for (const s of ["is fake", "DATABASE_URL", "AUTH_SECRET", "E2E_AUTH", "INNGEST", "no persistent repository"]) expect(p).toContain(s);
+    for (const s of ["is fake", "DATABASE_URL", "AUTH_SECRET", "E2E_AUTH", "APP_URL", "no persistent repository"]) expect(p).toContain(s);
+  });
+  it("D8: AI, Brevo, Inngest, storage and Turnstile keys are warnings, never start blockers", () => {
+    const { ANTHROPIC_API_KEY: _a, BREVO_API_KEY: _b, INNGEST_EVENT_KEY: _e, INNGEST_SIGNING_KEY: _s, ...core } = prodEnv;
+    expect(productionProblems({ env: core, memoryBacked: ["matching"] })).toEqual([]);
+    const w = productionWarnings({ env: core }).join("\n");
+    for (const s of ["ai:", "notifications:", "jobs:", "documents:", "auth:"]) expect(w).toContain(s);
+    expect(w).not.toMatch(/postgres:|xxxx/); // names only
   });
   it("does not fire in staging, in development, or during next build", () => {
     expect(() => assertProductionReady({ env: { NODE_ENV: "production", APP_ENV: "staging", MODULE_ALL: "fake" } })).not.toThrow();

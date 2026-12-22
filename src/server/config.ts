@@ -68,14 +68,26 @@ export function productionProblems(input: ProductionCheckInput = {}): string[] {
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET is missing or shorter than 32 characters");
   if (env.E2E_AUTH === "true" || env.E2E_AUTH === "1") problems.push("E2E_AUTH must not be enabled");
   if (env.MODULE_FAKE_NOW) problems.push("MODULE_FAKE_NOW must not be set");
-  if (modes.ai === "real" && !env.ANTHROPIC_API_KEY && !env.OPENROUTER_API_KEY && env.AI_DISABLED !== "true") {
-    problems.push("module ai is real but neither ANTHROPIC_API_KEY nor OPENROUTER_API_KEY is set (or set AI_DISABLED=true)");
-  }
   if ((modes.billing === "real" || modes.admin === "real") && !env.CRYPTO_MASTER_KEY) problems.push("CRYPTO_MASTER_KEY is not set (provider keys and the portal vault need it)");
-  if (modes.notifications === "real" && !env.BREVO_API_KEY) problems.push("module notifications is real but BREVO_API_KEY is not set");
-  if (!env.INNGEST_SIGNING_KEY || !env.INNGEST_EVENT_KEY) problems.push("INNGEST_EVENT_KEY / INNGEST_SIGNING_KEY are not set (background jobs would not run)");
+  if (!env.APP_URL && !env.NEXT_PUBLIC_APP_URL) problems.push("APP_URL / NEXT_PUBLIC_APP_URL is not set (links in emails and metadata need it)");
   for (const m of (input.memoryBacked ?? []).filter((x) => !STATELESS_MODULES.includes(x))) problems.push(`module "${m}" has no persistent repository: it would lose data on every deploy`);
   return problems;
+}
+
+/**
+ * Decision D8: secrets the owner enters after deploy (AI keys in the admin console, mail, background jobs, file storage) are
+ * warnings, never start blockers. Names only, no values. /api/health lists them and reports "degraded".
+ */
+export function productionWarnings(input: ProductionCheckInput = {}): string[] {
+  const env = input.env ?? process.env;
+  const modes = input.modes ?? resolveModes(env);
+  const w: string[] = [];
+  if (modes.ai === "real" && !env.ANTHROPIC_API_KEY && !env.OPENROUTER_API_KEY) w.push("ai: no provider key in the environment; add one in the admin AI console (needs CRYPTO_MASTER_KEY) or AI features answer \"not configured\"");
+  if (modes.notifications === "real" && !env.BREVO_API_KEY) w.push("notifications: BREVO_API_KEY is not set; emails use the fake mailer and are not delivered");
+  if (!env.INNGEST_SIGNING_KEY || !env.INNGEST_EVENT_KEY) w.push("jobs: INNGEST_EVENT_KEY / INNGEST_SIGNING_KEY are not set; background jobs do not run");
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) w.push("documents: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set; file storage is in memory");
+  if (!env.TURNSTILE_SECRET_KEY) w.push("auth: TURNSTILE_SECRET_KEY is not set; bot checks are off");
+  return w;
 }
 
 /** Throws CompositionError in production (outside the build phase). Other environments only get warnings from health. */
