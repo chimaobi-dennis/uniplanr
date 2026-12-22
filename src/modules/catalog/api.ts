@@ -3,6 +3,7 @@ import type {
 } from "@/contracts";
 
 export interface PortalUrls { addToBasket: string; findOnPortal: string; }
+export type { CatalogAdminApi, EditionSubmission, PortalTemplates, CodeHistoryRow } from "./admin-api";
 
 export interface EditionScholarship { scholarship: Scholarship; edition: ScholarshipEdition; link: ScholarshipProgramLink }
 
@@ -31,4 +32,9 @@ export interface CatalogApi {
   // ---- admin writes (ingestion publishes through these) ----
   upsertEdition(edition: ProgramEdition, actorId: string): Promise<ProgramEdition>;
   publishEdition(editionId: string, actorId: string): Promise<ProgramEdition>;
+  /** Archive an expired scholarship edition (called by the expiry job). */
+  archiveScholarshipEdition(id: string): Promise<void>;
 }
+
+/** What `getCatalog()` returns: public reads plus the admin service. */
+export type CatalogService = CatalogApi & import("./admin-api").CatalogAdminApi;
