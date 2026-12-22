@@ -249,3 +249,18 @@ describe("dashboard", () => {
     expect(rt.dashboard.metrics().mrrMinor).toBeGreaterThan(before);
   });
 });
+
+describe("unexpected failures in an admin action", () => {
+  it("come back as a readable message with a reference, never a bare 500, and never echo what was typed", async () => {
+    as("usr_owner", ["owner"]);
+    const pasted = "sk-test-not-real-9876";
+    const act = adminAction("ai.providers.edit", { schema: z.object({ id: z.string(), key: z.string() }) }, async (_ctx, i) => { throw Object.assign(new Error(`relation "audit_log" does not exist while saving ${i.key}`), { code: "42P01" }); });
+    const res = await act({ id: "p1", key: pasted });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error.code).toBe("internal");
+    expect(res.error.message).toContain("audit_log");
+    expect(res.error.message).toMatch(/Reference [a-z0-9]{6,}/);
+    expect(res.error.message).not.toContain(pasted);
+  });
+});

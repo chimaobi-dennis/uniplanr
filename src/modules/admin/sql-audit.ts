@@ -32,7 +32,8 @@ const toStored = (r: Row): StoredAudit => ({
   before: r.before ?? undefined, after: r.after ?? undefined, reason: r.reason ?? undefined, ip: r.ip ?? undefined, at: iso(r.created_at),
   prevHash: r.prev_hash, hash: r.hash, kind: r.kind,
 });
-const COLS = "id, actor_id, actor_ref, action, target_type, target_id, before, after, reason, ip, created_at, prev_hash, hash, kind";
+const COLS = `id, actor_id, actor_ref, action, target_type, target_id, before, after, reason, ip, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, prev_hash, hash, kind`;
+// created_at is read as UTC text: the hash covers the exact instant, so it must not depend on the driver's or session's time zone.
 
 export function createSqlAuditStore(db: SqlTx): AuditStore {
   return {

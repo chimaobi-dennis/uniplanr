@@ -7,7 +7,7 @@ import { getAiAdmin } from "@/modules/ai";
 import { getBillingRuntime } from "@/modules/billing";
 import { MODULE_NAMES } from "../config";
 import { createContainer } from "../container";
-import type { Db } from "../db";
+import { withSearchPath, type Db } from "../db";
 
 /**
  * Keys the owner pastes in the admin console after deploy (decision D8), end to end on a real Postgres engine (PGlite, real migrations):
@@ -91,6 +91,27 @@ describe("owner-entered keys", () => {
 
     vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_from_env_0000");
     expect((await getBillingRuntime().providers.getProviderConfig("paystack", "test"))?.secretKey).toBe("sk_test_from_env_0000");
+    await c.dispose();
+  }, 90_000);
+
+  // Last: it leaves the connection on the pooler's search_path.
+  it("on the pooler's public search_path: save an AI key and a payment key, with the audit chain written in a transaction", async () => {
+    await pg.pg.exec("SET search_path = public"); // what a transaction-mode pooler connection looks like
+    const pooled = withSearchPath(pg.client as never, "uniplanr") as unknown as typeof pg.client;
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    vi.stubEnv("ANTHROPIC_API_KEY", ""); vi.stubEnv("OPENROUTER_API_KEY", ""); vi.stubEnv("UNIPLANR_MASTER_KEYS", ""); vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    resetSingletons();
+    const c = await createContainer({ env, db: { ...dbOf(), client: async () => pooled }, skipGuard: true });
+    const rt = getAdminRuntime();
+    const console_ = aiConsole(rt);
+    const anthropic = (await console_.providers()).find((p) => p.key === "anthropic")!;
+    await console_.setProviderKey!(ctx, { providerId: anthropic.id, key: "sk-test-not-real" });
+    expect((await console_.providers()).find((p) => p.key === "anthropic")).toMatchObject({ keyStatus: "set", last4: "real" });
+    await rt.ext.repos!.providers.setKey({ provider: "paystack", mode: "test", name: "secretKey", value: "sk_test_synthetic_5678", actor: ACTOR });
+    // The audit chain appends inside an interactive transaction: the path the owner's key save took.
+    await rt.audit.record({ actorId: ACTOR, action: "ai.provider.key_set", target: { type: "ai_provider", id: anthropic.id }, reason: "regression: pooler search_path" });
+    expect((await rt.audit.list({ action: "ai.provider.key_set" })).length).toBe(1);
+    expect(await rt.audit.verify()).toBe(true);
     await c.dispose();
   }, 90_000);
 });

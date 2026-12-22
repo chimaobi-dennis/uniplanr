@@ -130,10 +130,33 @@ export function adminAction<S extends z.ZodType, R>(
       const ctx = await authorize(permission, opts.resource?.(parsed.data), { reason: typeof reason === "string" ? reason : undefined });
       return { ok: true, data: await fn(ctx, parsed.data) };
     } catch (e) {
-      if (e instanceof AppError) return { ok: false, error: { code: e.code, message: e.message, field: (e.details?.field as string | undefined), details: e.details } };
-      throw e;
+      const known = e as { name?: string; code?: unknown; message?: string; details?: Record<string, unknown> } | null;
+      // Compared by name and code: `instanceof` fails when the class is bundled twice (it turned expected errors into bare 500s).
+      if (e instanceof AppError || (known?.name === "AppError" && typeof known.code === "string")) {
+        const a = e as AppError;
+        return { ok: false, error: { code: a.code, message: a.message, field: (a.details?.field as string | undefined), details: a.details } };
+      }
+      // Next's own control-flow signals (redirect, notFound) must keep propagating.
+      if (typeof (e as { digest?: unknown } | null)?.digest === "string" && /^NEXT_/.test((e as { digest: string }).digest)) throw e;
+      return { ok: false, error: unexpected(e, raw) };
     }
   };
+}
+
+/**
+ * An unexpected failure becomes a readable message with the reason and a reference (logged with the same reference), never a bare 500.
+ * Values the person typed are scrubbed from the reason, so a pasted key can never be echoed back or logged.
+ */
+function unexpected(e: unknown, raw: unknown): { code: string; message: string } {
+  const ref = Math.random().toString(36).slice(2, 10);
+  const name = e instanceof Error ? e.name : "Error";
+  const code = (e as { code?: unknown } | null)?.code;
+  let reason = e instanceof Error ? e.message : String(e);
+  const typed = raw instanceof FormData ? [...raw.values()] : raw && typeof raw === "object" ? Object.values(raw as Record<string, unknown>) : [];
+  for (const v of typed) if (typeof v === "string" && v.length >= 6) reason = reason.split(v).join("[hidden]");
+  reason = reason.replace(/\s+/g, " ").slice(0, 240);
+  console.error(`[admin action] ref ${ref}: ${name}${typeof code === "string" ? ` ${code}` : ""}: ${reason}`);
+  return { code: "internal", message: `That did not work: ${reason} (${name}${typeof code === "string" ? `, ${code}` : ""}). Reference ${ref}: quote it to find the server log entry.` };
 }
 
 /** For route handlers (CSV/XLSX/PDF downloads, JSON). Maps AppError to 401/403/400. */

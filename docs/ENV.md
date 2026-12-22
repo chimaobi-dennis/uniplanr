@@ -80,3 +80,7 @@ Names only: values live in `.env.local` (git-ignored) and the Vercel project set
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | app | recommended | |
 | `NEXT_PUBLIC_POSTHOG_KEY` | analytics | optional | |
 | `VERCEL_GIT_COMMIT_SHA` | `/api/health` | set by Vercel | Shown as a 7-character commit id. |
+
+## Function region (performance)
+
+`vercel.json` pins Vercel Functions to `arn1` (Stockholm), next to the Supabase project in `eu-north-1`. Without it functions default to US East and every database query pays a transatlantic round trip (`/api/health` showed about 560 ms). The owner may need to confirm **Settings, Functions, Function Region** in the Vercel project: a region set in the dashboard can override `vercel.json` on some plans.
