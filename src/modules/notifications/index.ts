@@ -21,3 +21,5 @@ export type { EntitlementsPort, UserDirectoryPort, UsagePort, PersonalizerPort, 
 export { deadlineToSubject, eventToSubject, type GuideDeadlineLike, type GuideEventLike, type DeadlineChangeLike } from "./guides-adapter";
 
 export const getNotifications = selectModule("notifications", { fake: () => createNotificationsFake(), real: getNotificationsApi });
+export { activityContext, loadLifecycleSignals, PROFILE_COMPLETE_SCORE, SIGNAL_WINDOW_DAYS } from "./lifecycle-signals";
+export type { LifecycleSignals, SignalDb } from "./lifecycle-signals";

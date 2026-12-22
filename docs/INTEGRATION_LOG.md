@@ -226,3 +226,12 @@ Verified in code first: the student "share portal access" action used `discardin
 - The notifications module still receives the aggregate email and in-app choices (unchanged); the per-type matrix is stored and shown in settings. Making individual reminder types obey it is not done.
 - Test `student-state.pglite.test.ts`: activity and matrix round-trip; stored ciphertext, audit events and activity contain no plaintext; unassigned advisor, missing 2FA and empty reason refused; assigned advisor sees the login and the student's history shows it; revoke removes the row; purge ends activity.
 - Not done: students notified in their inbox on reveal (history only), the sweeper that records `expired` events, the share/revoke buttons exercised in a browser.
+
+## Lifecycle email signals from real data (round 23)
+
+`scanLifecycle` set `profileComplete: true` for everyone and left the other three signals absent, so the profile nudge, abandoned-application, unpaid-order and recommendation emails could never fire. `notifications/lifecycle-signals.ts` now reads them for the whole batch in four queries:
+- `profileComplete`: the active profile's completeness score is at least 80 (`PROFILE_COMPLETE_SCORE`; **the 80 is my choice, the owner should confirm it**). No profile counts as not complete.
+- `lastProgrammeViewedAt`: latest portal click or saved programme. Page views are not recorded anywhere, so this is a proxy; recommendations go to people who interacted with a programme.
+- `abandonedAt`: latest "open the portal to add this programme" click in the last 14 days for a programme the student has not confirmed adding. Fallback searches do not count.
+- `paymentPendingSince`: oldest still-pending order in the last 14 days with no paid order from that student since.
+Instants cross the driver as epoch seconds (a one-hour shift appeared in a CET environment with timestamp strings). Test `notifications-signals.pglite.test.ts` (passes in CET and UTC). Not tested: the emails themselves going out from a tick with these signals (rule engine tests already cover candidates for a given context).

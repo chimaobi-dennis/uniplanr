@@ -5,6 +5,7 @@ import type { Receipt } from "./adapters";
 import type { NotificationsApi } from "./api";
 import { DEFAULT_ALERTS, DEFAULT_LIMITS, DEFAULT_QUIET_HOURS, defaultRules, type OffsetRuleConfig } from "./config";
 import { PrismaDeliveryStore, PrismaInbox, PrismaPhoneStore, PrismaPrefsStore, PrismaReminderStore, PrismaRuleRepo, PrismaSettingsRepo, PrismaTemplateRepo, type NotificationSettings, type NotificationsDb } from "./prisma-repos";
+import { activityContext, loadLifecycleSignals, type SignalDb } from "./lifecycle-signals";
 import { createProviders, type ProviderEnv } from "./providers";
 import { createNotificationsApiFromService } from "./real";
 import { NotificationService, type EntitlementsPort, type UsagePort, type UserDirectoryPort } from "./service";
@@ -106,9 +107,9 @@ function build(deps: ConfigureDeps): State {
   const scanLifecycle = async (n: Date) => {
     const since = new Date(n.getTime() - 45 * 86_400_000);
     const users = await (db as unknown as { user: { findMany(a: Record<string, unknown>): Promise<Record<string, any>[]> } }).user.findMany({ where: { deletedAt: null, OR: [{ createdAt: { gte: since } }, { lastActiveAt: { gte: since } }] }, take: 5000 }); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const signals = await loadLifecycleSignals(db as unknown as SignalDb, users.map((u) => String(u.id)), n);
     for (const u of users) {
-      // TODO(accounts/guides): profileComplete, abandonedAt, paymentPendingSince, lastProgrammeViewedAt need their owners' signals; treated as absent.
-      const ctx: UserActivityContext = { userId: u.id, signedUpAt: u.createdAt, emailVerified: !!u.emailVerifiedAt, profileComplete: true, lastActiveAt: u.lastActiveAt ?? undefined };
+      const ctx: UserActivityContext = activityContext({ id: u.id, createdAt: u.createdAt, emailVerifiedAt: u.emailVerifiedAt, lastActiveAt: u.lastActiveAt }, signals.get(String(u.id)) ?? { profileComplete: false });
       await service.planLifecycle(ctx, n);
     }
   };
