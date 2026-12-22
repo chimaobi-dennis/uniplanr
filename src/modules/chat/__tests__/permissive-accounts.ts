@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 // Integration (WS-Z): the pre-WS-B permissive accounts fake, kept for chat unit tests that use arbitrary actors.
 // WS-B's fake now enforces that the actor matches the cookie session.
