@@ -24,3 +24,6 @@
 - WS-D: job listing/costs, roll-forward service, SI parser, `approve` must not publish.
 - WS-A: tables listed in my NEED (store.ts header). WS-J1: authorize before schema validation in adminAction.
 - WS-0: `catalog` module lacks admin list/read (draft editions); I keep my own store until then.
+
+## Integration to-do (from WS-H)
+- After merging WS-H, call `revalidateCatalog({editionId, programSlug})` (src/app/(catalog)/_lib/revalidate.ts) from the publish paths: `publishEdition` and `bulkStatus` in `src/app/(admin)/catalog/actions.ts`, and the programme/university saves. Not wired yet because that file is not on this branch.
