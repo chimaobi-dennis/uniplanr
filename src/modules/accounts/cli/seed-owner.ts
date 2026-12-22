@@ -23,10 +23,22 @@ async function main() {
     // CRYPTO_MASTER_KEY is not the key the site used (OWNER_PASSWORD_ONLY=1 with OWNER_RESET_PASSWORD=1).
     if (process.env.OWNER_PASSWORD_ONLY === "1") {
       if (!password || password.length < 8) throw new Error("OWNER_PASSWORD of at least 8 characters is required");
-      const found = await db.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true } });
-      if (!found) throw new Error("No account with that email");
-      await db.user.update({ where: { id: found.id }, data: { passwordHash: await hashPassword(password) } });
-      console.log(`password updated for ${email.trim().toLowerCase()} (${found.id})`);
+      const e = email.trim().toLowerCase();
+      const passwordHash = await hashPassword(password);
+      const found = await db.user.findFirst({ where: { email: { equals: e, mode: "insensitive" } }, select: { id: true } });
+      if (found) {
+        await db.user.update({ where: { id: found.id }, data: { passwordHash } });
+        console.log(`password updated for ${e} (${found.id})`);
+        return;
+      }
+      // No account yet: create an owner without touching any encrypted column (2FA is set up at first sign-in on the site).
+      const roles = await db.role.findMany({ where: { key: { in: ["student", "owner"] } }, select: { id: true, key: true } });
+      if (roles.length < 2) throw new Error("The student and owner roles are missing: run the seed first");
+      const made = await db.user.create({
+        data: { email: e, passwordHash, status: "active", emailVerifiedAt: new Date(), roles: { create: roles.map((r) => ({ roleId: r.id })) } },
+        select: { id: true },
+      });
+      console.log(`created owner ${e} (${made.id})`);
       return;
     }
     const key = process.env.CRYPTO_MASTER_KEY;
