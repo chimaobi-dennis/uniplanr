@@ -5,7 +5,7 @@ import { OrderService, InMemoryOrderStore, InMemoryPaymentEvents } from "./payme
 import { InMemoryProviderConfigStore } from "./payments/config";
 import { CouponService } from "./coupons";
 import { TermsService } from "./terms";
-import { createFakeBilling } from "./fake";
+import { createFakeBilling } from "./testing";
 import type { PaymentOrder } from "./payments/types";
 
 describe("billing data participant", () => {
