@@ -8,6 +8,7 @@ function fakeDb() {
   const clicks: Record<string, unknown>[] = [], saved: { userId: string; editionId: string }[] = [], progs: Record<string, unknown>[] = [{ userId: "u1", editionId: "e1", rank: 1 }, { userId: "u1", editionId: "e2", rank: 2 }];
   const events: Record<string, unknown>[] = [], threads: { id: string; studentId: string }[] = [], msgs: { id: string; studentId: string; senderRole: string; body: string; createdAt: Date; readByStudentAt: Date | null }[] = [];
   const db = {
+    $queryRawUnsafe: async () => [] as never, $executeRawUnsafe: async () => 0,
     portalClick: { async create({ data }) { clicks.push(data); return data; }, async findMany({ where }) { return clicks.filter((c) => c.userId === where.userId).map((c) => ({ editionId: c.editionId as string })); } },
     savedProgram: {
       async findMany({ where }) { return saved.filter((s) => s.userId === where.userId); }, async findFirst({ where }) { return saved.find((s) => s.userId === where.userId && s.editionId === where.editionId) ? { id: "x" } : null; },

@@ -149,13 +149,13 @@ export function createSqlAdvisorOverrides(db: SqlTx, users: () => UsersPort, ext
       const hist = await q("SELECT action, created_at FROM audit_log WHERE target_id = $1 AND action LIKE 'advisors.portal_access%' ORDER BY id DESC LIMIT 20", studentId);
       return { studentId, system: "portal", sharedAt: iso(p.created_at), expiresAt: iso(p.expires_at), revoked: !!p.revoked_at || Date.parse(iso(p.expires_at)) < Date.now(), history: hist.map((h) => ({ at: iso(h.created_at), event: String(h.action) })) };
     },
-    async revealPortalAccess(ctx: AdminContext, input: { studentId: string; reason: string }, vault?: { reveal(studentId: string, advisorId: string): Promise<string> }) {
+    async revealPortalAccess(ctx: AdminContext, input: { studentId: string; reason: string }, vault?: { reveal(studentId: string, advisorId: string, opts: { reason: string; twoFactorVerified: boolean }): Promise<string> }) {
       const v = vault ?? ext().portalVault;
       if (!v) throw new AppError("conflict", "The credential vault is not connected, so the shared login cannot be shown");
       const info = await svc.portalInfo(asUuid(input.studentId, "Student"));
       if (!info || info.revoked) throw new AppError("not_found", "No active shared access");
       await ctx.sensitiveRead("advisors.portal_access.reveal", { type: "student", id: input.studentId }, input.reason); // never the value
-      return { value: await v.reveal(input.studentId, ctx.actor.userId) };
+      return { value: await v.reveal(input.studentId, ctx.actor.userId, { reason: input.reason, twoFactorVerified: !!ctx.session.twoFactorVerified }) };
     },
   };
   return svc;

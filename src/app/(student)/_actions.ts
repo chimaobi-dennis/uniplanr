@@ -9,9 +9,9 @@ import { programsOverride } from "./_lib/store";
 import { acceptOffer, DecisionError, isSelectionLocked, moveProgram, recordOutcome, type Outcome } from "./_lib/decisions";
 import { collectWrites, eventInstant, validateAnswers } from "./_lib/forms";
 import { matchImpact, type MatchImpact } from "./_lib/impact";
-import { revokeAccess, shareAccess } from "./_lib/portal-access";
+import { revokeAccess, shareAccess, studentVault } from "./_lib/portal-access";
 import { REMINDER_TYPES, isE164, normalizePhone, sanitizeMatrix, smsState, validateQuietHours, type ChannelMatrix } from "./_lib/settings";
-import { setConfirmed, logActivity, markThreadRead, postStudentMessage, saveEvent, setMatrix, setPrograms, toggleSaved } from "./_lib/store";
+import { currentShare, setConfirmed, logActivity, markThreadRead, postStudentMessage, saveEvent, setMatrix, setPrograms, toggleSaved } from "./_lib/store";
 
 export type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof AppError || e instanceof DecisionError || e instanceof Error ? e.message : "Something went wrong." });
@@ -226,7 +226,12 @@ export async function sharePortalAccessAction(input: { username: string; passwor
     const { userId } = await requireStudent("/settings/portal-access");
     const ent = await (await apis()).billing.getEntitlements(userId);
     if (!ent.features.advisor) return { ok: false, error: "Sharing is for students with an assigned Premium advisor." };
-    const r = await shareAccess(userId, input);
+    const { actor } = await requireStudent("/settings/portal-access");
+    const guide = await (await apis()).guides.getGuide(actor);
+    if (!guide) return { ok: false, error: "Create your plan first, then you can share portal access." };
+    let r: Awaited<ReturnType<typeof shareAccess>>;
+    try { r = await shareAccess(userId, input, studentVault(guide.id), new Date(), guide.id); }
+    catch { return { ok: false, error: "Secure storage is not set up, so nothing was stored. Please contact support." }; } // never echo the cause: it can name key configuration
     if (!r.ok) return { ok: false, error: r.error };
     await (await apis()).accounts.recordConsent({ userId, kind: "portal_access_sharing", version: (await import("./_lib/sharing")).PORTAL_SHARING_CONSENT_VERSION, granted: true, at: new Date().toISOString() });
     revalidatePath("/settings/portal-access");
@@ -234,5 +239,13 @@ export async function sharePortalAccessAction(input: { username: string; passwor
   } catch (e) { return fail(e); }
 }
 export async function revokePortalAccessAction(): Promise<ActionResult> {
-  try { const { userId } = await requireStudent("/settings/portal-access"); await revokeAccess(userId); revalidatePath("/settings/portal-access"); return { ok: true }; } catch (e) { return fail(e); }
+  try {
+    const { userId, actor } = await requireStudent("/settings/portal-access");
+    const guide = await (await apis()).guides.getGuide(actor);
+    const app = (await currentShare(userId))?.applicationId || guide?.id;
+    if (!app) return { ok: true };
+    await revokeAccess(userId, studentVault(app), app);
+    revalidatePath("/settings/portal-access");
+    return { ok: true };
+  } catch (e) { return fail(e); }
 }

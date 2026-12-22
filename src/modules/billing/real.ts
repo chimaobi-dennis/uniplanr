@@ -77,4 +77,23 @@ export function createBillingReal(): BillingApi {
   };
 }
 
+/** The credential vault: encrypted, expiring, revealed only to the student or their assigned advisor. */
+export function getPortalVault() { return getBillingRuntime().vault; }
+
+/**
+ * Port for the admin advisor workspace: shows the shared login to the ASSIGNED advisor only (the vault refuses everyone else, support and
+ * admin staff included), with 2FA and a reason, and writes its own audit event. Returns text for one-time display, never stored.
+ */
+export function createAdvisorReveal() {
+  return {
+    async reveal(studentId: string, advisorId: string, opts: { reason: string; twoFactorVerified: boolean }): Promise<string> {
+      const rt = getBillingRuntime();
+      const rec = (await rt.stores.portal.listAll()).find((r) => r.studentId === studentId && r.expiresAt > rt.now());
+      if (!rec) throw new Error("No active shared access");
+      const login = await rt.vault.reveal({ id: advisorId, role: "advisor", twoFactorVerified: opts.twoFactorVerified }, studentId, rec.applicationId, opts.reason);
+      return `Username: ${login.username}\nPassword: ${login.password}`;
+    },
+  };
+}
+
 export { PaymentTermsError };

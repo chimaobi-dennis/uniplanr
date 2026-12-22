@@ -27,6 +27,7 @@ export type {
   ProviderCapabilities, ProviderCredentials, ProviderMode, ProviderTxn, RefundResult,
 } from "./payments/types";
 export { ProviderError, ProviderUnavailableError, SignatureError } from "./payments/types";
+export { getPortalVault, createAdvisorReveal } from "./real";
 export { OrderService, InMemoryOrderStore, InMemoryPaymentEvents, PaymentTermsError } from "./payments/orders";
 export type { CheckoutRequest, OrderStore, PaymentEventStore, WebhookOutcome } from "./payments/orders";
 export { ProviderConfigService, InMemoryProviderConfigStore, credentialsFromEnv } from "./payments/config";

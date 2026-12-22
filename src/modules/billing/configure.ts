@@ -19,7 +19,13 @@ const audit = (e: AuditEntry) => sinkHolder().fn?.(e);
  */
 export function configureBilling(deps: ModuleDeps): void {
   const common = { now: deps.now, audit };
-  setBillingRuntime(deps.db ? createPrismaRuntime(deps.db as Db, common) : createRuntime({ ...common, stores: memoryStores() }));
+  // The student sees every reveal in their sharing history (ids and the advisor's role, never the login).
+  const noteReveal = async (studentId: string, applicationId: string) => {
+    const raw = deps.db as unknown as { $executeRawUnsafe?(sql: string, ...v: unknown[]): Promise<number> } | null;
+    if (!raw?.$executeRawUnsafe) return;
+    await raw.$executeRawUnsafe("INSERT INTO portal_share_event (id, user_id, guide_id, at, action, by_role) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, now(), 'revealed_by_advisor', 'advisor')", studentId, applicationId);
+  };
+  setBillingRuntime(deps.db ? createPrismaRuntime(deps.db as Db, { ...common, notifyStudentOfReveal: noteReveal }) : createRuntime({ ...common, stores: memoryStores() }));
 }
 
 const PROVIDERS: PaymentProviderKey[] = ["stripe", "paystack", "flutterwave", "remita"];

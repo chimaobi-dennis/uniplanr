@@ -486,12 +486,15 @@ model User {
   paymentOrders             PaymentOrder[]
   entitlementGrants         EntitlementGrant[]
 
-  shareGrantsOwned    ShareGrant[]      @relation("ShareGrantOwner")
-  shareGrantsReceived ShareGrant[]      @relation("ShareGrantAdvisor")
-  documentFiles       DocumentFile[]
-  documentFolders     DocumentFolder[]
-  storyEntries        StoryEntry[]
-  profileProposals    ProfileProposal[]
+  shareGrantsOwned     ShareGrant[]          @relation("ShareGrantOwner")
+  shareGrantsReceived  ShareGrant[]          @relation("ShareGrantAdvisor")
+  documentFiles        DocumentFile[]
+  documentFolders      DocumentFolder[]
+  storyEntries         StoryEntry[]
+  profileProposals     ProfileProposal[]
+  studentActivity      StudentActivity[]     @relation("StudentActivityUser")
+  reminderChannelPrefs ReminderChannelPref[] @relation("ReminderChannelPrefUser")
+  portalShareEvents    PortalShareEvent[]    @relation("PortalShareEventUser")
 
   @@index([status])
   @@index([lastActiveAt])
@@ -2368,4 +2371,49 @@ model JobClaim {
   claimedAt DateTime @default(now()) @map("claimed_at") @db.Timestamptz
 
   @@map("job_claim")
+}
+
+/// The student's activity timeline ("Completed step X", "Updated settings"). No secrets.
+model StudentActivity {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  at        DateTime @default(now()) @db.Timestamptz
+  actor     String /// student | advisor | system
+  actorName String?  @map("actor_name")
+  action    String
+  detail    String?
+  user      User     @relation("StudentActivityUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at(sort: Desc)])
+  @@map("student_activity")
+}
+
+/// Which channels a student wants for each kind of reminder (deadline, stalled step, appointment, lifecycle).
+model ReminderChannelPref {
+  userId       String   @map("user_id") @db.Uuid
+  reminderType String   @map("reminder_type")
+  email        Boolean  @default(true)
+  inApp        Boolean  @default(true) @map("in_app")
+  sms          Boolean  @default(false)
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  user         User     @relation("ReminderChannelPrefUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, reminderType])
+  @@map("reminder_channel_pref")
+}
+
+/// History of sharing the portal login with an advisor: who, when, until. Never the login itself (that is `portal_access`, encrypted).
+model PortalShareEvent {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  guideId        String?   @map("guide_id") @db.Uuid
+  at             DateTime  @default(now()) @db.Timestamptz
+  action         String /// shared | revoked | expired | revealed_by_advisor
+  byRole         String    @map("by_role") /// student | advisor | system
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz
+  consentVersion String?   @map("consent_version")
+  user           User      @relation("PortalShareEventUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at(sort: Desc)])
+  @@map("portal_share_event")
 }

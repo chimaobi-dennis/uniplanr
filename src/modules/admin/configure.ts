@@ -18,6 +18,7 @@ import { createSqlSystemOverrides } from "./services/system-sql";
 import { configureSystemSettings } from "../_shared/system-settings";
 import { createSqlAdvisorOverrides } from "./services/advisors-sql";
 import { createSqlDashboardOverrides } from "./services/dashboard-sql";
+import { createAdvisorReveal } from "@/modules/billing";
 import { createRealBillingOverrides } from "./services/billing-real";
 import { createSqlUserOverrides } from "./services/users-sql";
 import { createSqlAuditStore, type SqlTx } from "./sql-audit";
@@ -105,6 +106,7 @@ export async function configureAdmin(deps: AdminDeps): Promise<ConfigureResult> 
   const ai = pickPort<AiAdminPort>(apis.ai, "listModels"); if (ai) ext.ai = ai; else out.missing.push("ai admin (expose `admin` = createAiAdmin(...))");
   const documents = pickPort<DocumentsAdvisorPort>(apis.documents, "advisorList"); if (documents) ext.documents = documents; else out.missing.push("documents advisor API");
   const chat = pickPort<ChatReadPort>(apis.chat, "getTranscript"); if (chat) ext.chat = chat; else out.missing.push("chat transcript reader");
+  if (isSql(deps.db)) ext.portalVault = createAdvisorReveal(); // the real vault: only the assigned advisor, with 2FA and a reason
   rt.use({ ext });
   out.ports = Object.keys(ext);
   return out;
