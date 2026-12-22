@@ -5,6 +5,7 @@ import { getCatalog, resetCatalogMemory } from "@/modules/catalog";
 import { getGuides } from "@/modules/guides";
 import { resetStore } from "../_lib/store";
 import * as catalog from "../actions";
+import { getProgram } from "../_lib/repo";
 import * as steps from "../../steps/actions";
 
 let role: Role | null = null;
@@ -69,6 +70,37 @@ describe("an admin can add a university, programme and edition and publish it (e
     expect(await call(catalog.saveEdition, { id: id!, mode: "submit", programCode: "NT-DS-SELF" })).toMatch(/ok=1/);
     expect(await call(catalog.publishEdition, { id: id! })).toMatch(/error=/);
     expect((await cat.getEditionAdmin(id!))?.view.edition.reviewStatus).toBe("in_review");
+  });
+});
+
+describe("creating a programme also creates its first draft edition", () => {
+  it("one form: language, description, duration, fees and a draft edition; a bad period writes nothing", async () => {
+    const cat = getCatalog();
+    as("catalog_manager", "u_manager");
+    await call(catalog.saveUniversity, { id: "uni_one", name: "One-step University", country: "SE", universityCode: "ON", city: "Umeå" });
+    await call(catalog.savePeriod, { id: "ap_one", portalPeriodId: "97", portalPeriodCode: "HT_2097", label: "Autumn 2097", term: "autumn", year: "2097", status: "open" });
+    // fees need a currency; the edition needs a programme code: field errors, nothing saved
+    expect(await call(catalog.saveProgram, { id: "prog_one_bad", slug: "one-bad", universityId: "uni_one", name: "Bad", level: "master", field: "design", admissionPeriodId: "ap_one" })).toMatch(/error=|programCode/);
+    expect(await getProgram("prog_one_bad")).toBeNull();
+    expect(await call(catalog.saveProgram, { id: "prog_one_bad2", slug: "one-bad2", universityId: "uni_one", name: "Bad 2", level: "master", field: "design", admissionPeriodId: "ap_missing", programCode: "X-1" })).toMatch(/error=.*period/i);
+    expect(await getProgram("prog_one_bad2")).toBeNull();
+
+    const url = await call(catalog.saveProgram, {
+      id: "prog_one", slug: "one-step-design", universityId: "uni_one", name: "Design, MSc", level: "master", field: "design", language: "sv", description: "A two-year design programme.",
+      durationMonths: "24", studyPace: "full_time", credits: "120", admissionPeriodId: "ap_one", programCode: "ON-DES-1", applicationDeadline: "2097-01-15T12:00", currency: "SEK", tuitionTotal: "250000", applicationFee: "900",
+    });
+    const id = /editions\/([^?]+)\?ok=1/.exec(url)?.[1];
+    expect(id).toBeTruthy();
+    const prog = await getProgram("prog_one");
+    expect(prog).toMatchObject({ language: "sv", durationMonths: 24, studyPace: "full_time", credits: 120, editorial: { about: "A two-year design programme." } });
+    const ed = (await cat.getEditionAdmin(id!))!.view.edition;
+    expect(ed).toMatchObject({ reviewStatus: "draft", programCode: "ON-DES-1" });
+    expect(ed.tuition.tuitionTotal).toEqual({ amountMinor: 25000000, currency: "SEK" });
+    expect(ed.tuition.applicationFee).toEqual({ amountMinor: 90000, currency: "SEK" });
+    expect(ed.needsVerification).toContain("tuition"); // typed by hand: still to be verified, never auto-published
+    expect(await cat.getEdition(id!)).toBeNull(); // not public
+    // programme only (no period chosen): back to the list, no edition
+    expect(await call(catalog.saveProgram, { id: "prog_one_b", slug: "one-b", universityId: "uni_one", name: "Plain", level: "bachelor", field: "design" })).toMatch(/programmes\?ok=1/);
   });
 });
 

@@ -68,19 +68,26 @@ const CreateEdition = z.object({
   programId: z.string().min(1, "Choose a programme"), admissionPeriodId: z.string().min(1, "Choose an admission period"), programCode: z.string().min(1, "Programme code required"),
   applicationDeadline: z.string().optional(), tz: z.string().default("Europe/Stockholm"), reason,
 });
+type Period = Awaited<ReturnType<typeof repo.listPeriods>>[number];
+interface DraftInput { programCode: string; applicationDeadline?: string; tz: string; tuitionTotal?: number; applicationFee?: number; currency?: string }
+/** A blank DRAFT edition for a programme in an admission period. Never published from here; everything entered still needs verification. */
+function editionDraft(programId: string, period: Period, i: DraftInput) {
+  const money = (v: number | undefined) => (v && v > 0 ? { amountMinor: Math.round(v * 100), currency: i.currency ?? "SEK" } : undefined);
+  return ProgramEditionSchema.parse({
+    id: newId("ed"), programId, programCode: i.programCode, academicYear: period.year, intakeTerm: period.term, admissionPeriodId: period.id,
+    status: "expected", reviewStatus: "draft",
+    deadlines: i.applicationDeadline ? { application: { at: new Date(i.applicationDeadline).toISOString(), timeZone: i.tz, label: "Application deadline" } } : {},
+    tuition: { euFree: true, tuitionTotal: money(i.tuitionTotal), applicationFee: money(i.applicationFee) }, requirements: {},
+    portal: { system: "universityadmissions", periodCode: period.portalPeriodCode, periodId: period.portalPeriodId, programCode: i.programCode, linkHealth: "unchecked" },
+    sources: [], needsVerification: ["deadlines", "tuition", "requirements"],
+  });
+}
 const createEditionAct = adminAction(P.catalogSubmit, { schema: CreateEdition, resource: (i) => ({ type: "program", id: i.programId }) }, async (ctx, i) => {
   const [program, periods] = await Promise.all([repo.getProgram(i.programId), repo.listPeriods()]);
   const period = periods.find((p) => p.id === i.admissionPeriodId);
   if (!program) throw new AppError("not_found", "Programme not found");
   if (!period) throw new AppError("not_found", "Admission period not found");
-  const draft = ProgramEditionSchema.parse({
-    id: newId("ed"), programId: program.id, programCode: i.programCode, academicYear: period.year, intakeTerm: period.term, admissionPeriodId: period.id,
-    status: "expected", reviewStatus: "draft",
-    deadlines: i.applicationDeadline ? { application: { at: new Date(i.applicationDeadline).toISOString(), timeZone: i.tz, label: "Application deadline" } } : {},
-    tuition: { euFree: true }, requirements: {},
-    portal: { system: "universityadmissions", periodCode: period.portalPeriodCode, periodId: period.portalPeriodId, programCode: i.programCode, linkHealth: "unchecked" },
-    sources: [], needsVerification: ["deadlines", "tuition", "requirements"],
-  });
+  const draft = editionDraft(program.id, period, i);
   const saved = await repo.saveEditionDraft(draft, ctx.actor);
   await ctx.write("edition.create", { type: "edition", id: saved.id }, { after: saved }, i.reason);
   return saved;
@@ -106,14 +113,39 @@ export async function runImport(_prev: FormState, fd: FormData): Promise<FormSta
 }
 
 // ───── programmes ─────
-const SaveProgram = ProgramSchema.pick({ id: true, slug: true, universityId: true, name: true, level: true, field: true }).extend({ language: z.string().default("en"), credits: z.coerce.number().optional(), reason });
+const blank = (v: unknown) => (v === "" || v === null ? undefined : v);
+const num = z.preprocess(blank, z.coerce.number().positive().optional());
+/** Creating a programme also creates its first draft edition when an admission period is chosen, so a new programme is never left without data. */
+const SaveProgram = ProgramSchema.pick({ id: true, slug: true, universityId: true, name: true, level: true, field: true }).extend({
+  language: z.string().trim().min(2).max(8).default("en"), credits: num, durationMonths: z.preprocess(blank, z.coerce.number().int().positive().max(120).optional()),
+  studyPace: z.preprocess(blank, z.enum(["full_time", "part_time"]).optional()), description: z.string().trim().max(4000).optional(), reason,
+  admissionPeriodId: z.preprocess(blank, z.string().optional()), programCode: z.string().trim().optional(), applicationDeadline: z.preprocess(blank, z.string().optional()),
+  tz: z.string().default("Europe/Stockholm"), currency: z.preprocess(blank, z.string().length(3).toUpperCase().optional()), tuitionTotal: num, applicationFee: num,
+}).superRefine((v, ctx) => {
+  if (!v.admissionPeriodId) return;
+  if (!v.programCode) ctx.addIssue({ code: "custom", path: ["programCode"], message: "Programme code is required for the first edition" });
+  if ((v.tuitionTotal || v.applicationFee) && !v.currency) ctx.addIssue({ code: "custom", path: ["currency"], message: "Choose a currency for the fees" });
+});
 const saveProgramAct = adminAction(P.catalogEdit, { schema: SaveProgram, resource: (i) => ({ type: "program", id: i.id }) }, async (ctx, i) => {
   const prev = await repo.getProgram(i.id);
-  const p = await repo.saveProgram({ ...(prev ?? { keywords: [], status: "active" as const }), ...i, credits: i.credits || undefined } as never, ctx.actor.userId);
+  // Check the edition's inputs before anything is written: a failure here leaves nothing behind.
+  const period = i.admissionPeriodId ? (await repo.listPeriods()).find((p) => p.id === i.admissionPeriodId) : undefined;
+  if (i.admissionPeriodId && !period) throw new AppError("not_found", "Admission period not found");
+  const { description, admissionPeriodId: _p, programCode: _c, applicationDeadline: _d, tz: _t, currency: _cu, tuitionTotal: _tt, applicationFee: _af, reason: _r, ...fields } = i;
+  void _p; void _c; void _d; void _t; void _cu; void _tt; void _af; void _r;
+  const editorial = description ? { ...(prev?.editorial ?? {}), about: description } : prev?.editorial;
+  const p = await repo.saveProgram({ ...(prev ?? { keywords: [], status: "active" as const }), ...fields, ...(editorial ? { editorial } : {}) } as never, ctx.actor.userId);
   await ctx.write(prev ? "program.update" : "program.create", { type: "program", id: p.id }, { before: prev, after: p }, i.reason);
-  return p;
+  if (!period) return { program: p, edition: null as { id: string } | null };
+  try {
+    const saved = await repo.saveEditionDraft(editionDraft(p.id, period, { programCode: i.programCode!, applicationDeadline: i.applicationDeadline, tz: i.tz, tuitionTotal: i.tuitionTotal, applicationFee: i.applicationFee, currency: i.currency }), ctx.actor);
+    await ctx.write("edition.create", { type: "edition", id: saved.id }, { after: saved }, i.reason);
+    return { program: p, edition: saved };
+  } catch (e) {
+    throw new AppError("conflict", `The programme was created, but its first edition was not: ${e instanceof Error ? e.message : "unknown error"}. Add the edition from Editions, New.`);
+  }
 });
-export async function saveProgram(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveProgramAct, fd, "/admin/catalog/programmes"); }
+export async function saveProgram(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveProgramAct, fd, "/admin/catalog/programmes", (r) => (r.edition ? `/admin/catalog/editions/${r.edition.id}` : "/admin/catalog/programmes")); }
 
 const MergeIn = z.object({ keepId: z.string(), dropId: z.string(), reason: z.string().min(5, "Reason required") });
 const mergeProgAct = adminAction(P.catalogEdit, { schema: MergeIn, resource: (i) => ({ type: "program", id: i.keepId }) }, async (ctx, i) => {
