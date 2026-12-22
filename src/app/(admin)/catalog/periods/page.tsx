@@ -1,0 +1,49 @@
+import { guardPage } from "@/modules/admin";
+import { P } from "../_lib/permissions";
+import { getStore } from "../_lib/store";
+import { runLinkCheck, savePeriod, saveTemplates } from "../actions";
+import { Badge, Card, Field, Flash, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../_components/ui";
+
+export default async function PeriodsPage({ searchParams }: { searchParams: SP }) {
+  await guardPage(P.catalogRead);
+  const q = await searchParams;
+  const s = getStore();
+  const eds = [...s.editions.values()].filter((e) => e.reviewStatus === "published");
+  return (
+    <main className="mx-auto max-w-5xl p-4">
+      <PageHeader title="Admission periods and portal link templates" sub="Nothing hardcodes a period id or code. URLs are generated from these templates." />
+      <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
+      <Table head={["Label", "Portal id", "Portal code", "Term", "Status"]}>
+        {[...s.periods.values()].map((p) => <tr key={p.id}><td className="px-2 py-2">{p.label}</td><td className="px-2 py-2">{p.portalPeriodId}</td><td className="px-2 py-2 font-mono">{p.portalPeriodCode}</td><td className="px-2 py-2">{p.term} {p.year}</td><td className="px-2 py-2"><Badge>{p.status}</Badge></td></tr>)}
+      </Table>
+      <Card title="Add or update a period">
+        <form action={savePeriod} className="grid grid-cols-4 gap-3">
+          <Field label="Id"><input name="id" required className={input} placeholder="ap_ht2028" /></Field>
+          <Field label="Portal period id"><input name="portalPeriodId" required className={input} /></Field>
+          <Field label="Portal period code"><input name="portalPeriodCode" required className={input} /></Field>
+          <Field label="Label"><input name="label" required className={input} /></Field>
+          <Field label="Term"><select name="term" className={input}><option>autumn</option><option>spring</option></select></Field>
+          <Field label="Year"><input name="year" type="number" required className={input} /></Field>
+          <Field label="Status"><select name="status" className={input}><option>upcoming</option><option>open</option><option>closed</option></select></Field>
+          <Field label="Reason"><input name="reason" className={input} /></Field>
+          <button className={btnPrimary}>Save period</button>
+        </form>
+      </Card>
+      <Card title={`Link templates (version ${s.portalTemplates.version})`}>
+        <form action={saveTemplates} className="space-y-3">
+          <Field label="Add to application" hint="Placeholders: {periodCode} {programCode}"><input name="addToBasket" defaultValue={s.portalTemplates.addToBasket} className={input} /></Field>
+          <Field label="Find on portal (fallback)" hint="{programCode} {periodId}"><input name="search" defaultValue={s.portalTemplates.search} className={input} /></Field>
+          <Field label="Listing crawl" hint="{periodId}"><input name="listingCrawl" defaultValue={s.portalTemplates.listingCrawl} className={input} /></Field>
+          <Field label="Reason"><input name="reason" required minLength={5} className={input} /></Field>
+          <button className={btnPrimary}>Save templates</button>
+        </form>
+      </Card>
+      <Card title="Link health">
+        <Table head={["Edition", "Code", "Health"]}>
+          {eds.map((e) => <tr key={e.id}><td className="px-2 py-2">{e.id}</td><td className="px-2 py-2 font-mono">{e.portal.programCode}</td><td className="px-2 py-2"><Badge tone={e.portal.linkHealth === "ok" ? "good" : e.portal.linkHealth === "broken" ? "bad" : "warn"}>{e.portal.linkHealth}</Badge></td></tr>)}
+        </Table>
+        <form action={runLinkCheck} className="mt-3"><button className={btn}>Re-check links now</button></form>
+      </Card>
+    </main>
+  );
+}

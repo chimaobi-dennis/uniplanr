@@ -1,6 +1,4 @@
-import { AppError, ContentBlockSchema, StepTemplateSchema, type ContentBlock, type ContentBlockType, type StepTemplate } from "@/contracts";
-
-export type BlockDraft = ContentBlock & { _id?: string };
+import { AppError, StepTemplateSchema, type ContentBlock, type ContentBlockType, type StepTemplate } from "@/contracts";
 
 /** Pure ops behind the drag-and-drop editor (the client just calls these and posts the result). */
 export function moveBlock<T>(blocks: T[], from: number, to: number): T[] {
@@ -13,22 +11,23 @@ export function moveBlock<T>(blocks: T[], from: number, to: number): T[] {
 export const removeBlock = <T,>(blocks: T[], i: number): T[] => blocks.filter((_, k) => k !== i);
 export const insertBlock = <T,>(blocks: T[], i: number, b: T): T[] => [...blocks.slice(0, i), b, ...blocks.slice(i)];
 
-/** Empty valid block per type, so "add block" always yields something the contract accepts. Null if the type is unknown. */
-export function newBlock(type: ContentBlockType): ContentBlock | null {
-  const seeds: Record<string, unknown> = {
-    richText: { type: "richText", markdown: "" },
-    video: { type: "video", url: "https://", caption: "" },
-    alert: { type: "alert", tone: "info", text: "" },
-    buttons: { type: "buttons", buttons: [] },
-    form: { type: "form", fields: [] },
-    documentChecklist: { type: "documentChecklist", items: [] },
-    programmePicker: { type: "programmePicker", maxProgrammes: 4, lockAfterDeadline: true },
-    notes: { type: "notes", text: "" },
-    linkList: { type: "linkList", links: [] },
+/**
+ * Starter block per type (ids are generated). Drafts may be incomplete while editing (e.g. a video with no URL yet);
+ * `validateTemplate` is the gate on save-for-review and publish.
+ */
+export function newBlock(type: ContentBlockType, id: string): ContentBlock {
+  const seeds: Record<ContentBlockType, Record<string, unknown>> = {
+    richText: { heading: "", paragraphs: [""], bullets: [] },
+    video: { url: "", caption: "" },
+    alert: { severity: "info", body: "" },
+    buttons: { buttons: [{ label: "Open", style: "primary", action: { kind: "open_url", url: "" } }] },
+    form: { title: "", fields: [{ key: "answer", type: "text", label: "Question", required: false }] },
+    documentChecklist: { items: [], fromTarget: true },
+    programmePicker: { maxProgrammes: 4, ranking: true, lockAfterDeadline: true },
+    notes: { authorRole: "advisor", body: "" },
+    linkList: { links: [] },
   };
-  const seed = seeds[type];
-  const r = ContentBlockSchema.safeParse(seed);
-  return r.success ? r.data : (seed as ContentBlock) ?? null;
+  return { id, type, ...seeds[type] } as unknown as ContentBlock;
 }
 
 /** Validation every save and publish goes through; returns human-readable problems. */
@@ -84,12 +83,12 @@ export function stripLegacy(value: unknown): { value: unknown; dropped: string[]
 
 export interface LegacyStep { title?: string; description?: string; type?: string; videoUrl?: string; buttons?: { label?: string; url?: string }[]; instructions?: string[] }
 export function legacyStepToTemplate(s: LegacyStep, ctx: { key: string; trackKey: string; id: string; order: number }): StepTemplate {
-  const blocks: ContentBlock[] = [];
-  const text = [s.description, ...(s.instructions ?? []).map((i) => `- ${i}`)].filter(Boolean).join("\n\n");
-  if (text) blocks.push({ type: "richText", markdown: text } as ContentBlock);
-  if (s.videoUrl) blocks.push({ type: "video", url: s.videoUrl } as ContentBlock);
+  const blocks: unknown[] = [];
+  const paragraphs = [s.description].filter(Boolean) as string[];
+  if (paragraphs.length || s.instructions?.length) blocks.push({ id: `${ctx.key}-text`, type: "richText", paragraphs, bullets: s.instructions ?? [] });
+  if (s.videoUrl) blocks.push({ id: `${ctx.key}-video`, type: "video", url: s.videoUrl });
   const buttons = (s.buttons ?? []).filter((b) => b.label && b.url);
-  if (buttons.length) blocks.push({ type: "buttons", buttons: buttons.map((b) => ({ label: b.label!, action: { kind: "open_url", url: b.url! } })) } as ContentBlock);
+  if (buttons.length) blocks.push({ id: `${ctx.key}-buttons`, type: "buttons", buttons: buttons.map((b) => ({ label: b.label!, style: "secondary", action: { kind: "open_url", url: b.url! } })) });
   const t = StepTemplateSchema.safeParse({
     id: ctx.id, key: ctx.key, trackKey: ctx.trackKey, stepType: "information", title: s.title ?? ctx.key, blocks,
     scope: { level: "global", mode: "add" }, order: ctx.order, version: 1, status: "draft",

@@ -1,0 +1,39 @@
+import { guardPage } from "@/modules/admin";
+import { getIngestion } from "@/modules/ingestion";
+import { P } from "../catalog/_lib/permissions";
+import { getStore } from "../catalog/_lib/store";
+import { startIngestion } from "./actions";
+import { Card, Field, Flash, Link, PageHeader, Table, btn, btnPrimary, input, sp1, type SP } from "../catalog/_components/ui";
+
+export default async function IngestionPage({ searchParams }: { searchParams: SP }) {
+  await guardPage(P.ingestionRead);
+  const q = await searchParams;
+  const pending = await getIngestion().listReviewItems({ status: "pending" }, { limit: 200 });
+  const eds = [...getStore().editions.values()];
+  const broken = eds.filter((e) => e.portal.linkHealth === "broken").length;
+  const byKind = pending.items.reduce<Record<string, number>>((m, i) => ((m[i.kind] = (m[i.kind] ?? 0) + 1), m), {});
+  return (
+    <main className="mx-auto max-w-5xl p-4">
+      <PageHeader title="Ingestion" sub="Sources, runs, failures, costs and link health." actions={<Link className={btnPrimary} href="/ingestion/review">Review queue ({pending.items.length})</Link>} />
+      <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
+      <div className="mb-4 grid grid-cols-4 gap-3">
+        {[["Pending review", pending.items.length], ["With anomalies", pending.items.filter((i) => i.anomalies.length).length], ["Broken portal links", broken], ["Source changed", byKind.source_changed ?? 0]].map(([l, n]) => (
+          <div key={l as string} className="rounded border border-neutral-200 p-3"><div className="text-2xl font-semibold">{n}</div><div className="text-xs text-neutral-600">{l}</div></div>
+        ))}
+      </div>
+      <Card title="Start a run (cost preview and per-run cap enforced)">
+        <form action={startIngestion} className="grid grid-cols-3 gap-3">
+          <Field label="Source"><select name="kind" className={input}><option value="portal_listing">Portal listing</option><option value="university_page">University page</option><option value="csv">CSV / JSON</option></select></Field>
+          <Field label="URL"><input name="url" type="url" className={input} placeholder="https://" /></Field>
+          <Field label="Period"><select name="admissionPeriodId" className={input}>{[...getStore().periods.values()].map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
+          <Field label="Pages to fetch (estimate)"><input name="pages" type="number" defaultValue={10} className={input} /></Field>
+          <Field label="Cost cap (USD)"><input name="capUsd" type="number" defaultValue={25} className={input} /></Field>
+          <Field label="Reason"><input name="reason" className={input} /></Field>
+          <button className={btnPrimary}>Start run</button>
+          <Link className={btn} href="/ingestion/manual">Manual paste / upload fallback</Link>
+        </form>
+      </Card>
+      <Card title="Queue by kind"><Table head={["Kind", "Items"]}>{Object.entries(byKind).map(([k, n]) => <tr key={k}><td className="px-2 py-2"><Link className="underline" href={`/ingestion/review?kind=${k}`}>{k}</Link></td><td className="px-2 py-2">{n}</td></tr>)}</Table></Card>
+    </main>
+  );
+}
