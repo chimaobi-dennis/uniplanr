@@ -133,8 +133,8 @@ export const TOOLS: { [N in ChatToolName]: (ctx: ToolContext, input: In<N>) => P
     if (!ctx.entitlements.features.aiDocuments || d.remaining === 0)
       return { ok: false, upgrade: { feature: "documents", requiredPlan: ctx.entitlements.plan === "free" ? "pro" : "premium", message: !ctx.entitlements.features.aiDocuments ? "AI document writing is part of Pro." : "You have used your document slots for this period." }, ui: "none" };
     const project = await ctx.deps.documents.startDocument(ctx.actor.userId, target, docType);
-    const context = await ctx.deps.documents.buildContext(project.id);
-    const iv = await ctx.deps.documents.interview(project.id);
+    const context = await ctx.deps.documents.buildContext(ctx.actor.userId, project.id);
+    const iv = await ctx.deps.documents.interview(ctx.actor.userId, project.id);
     return okRes({ projectId: project.id, docType, target: context.targetFacts.name, aiPolicy: context.requirement.aiAssistance, aiPolicyNote: context.requirement.aiAssistanceNote, wordLimit: context.requirement.wordLimit, questions: iv.questions, editorUrl: `/documents/${project.id}`, slotsRemaining: d.remaining }, "document_editor");
   },
   async draftDocument(ctx, { projectId, instruction }) {
@@ -144,7 +144,7 @@ export const TOOLS: { [N in ChatToolName]: (ctx: ToolContext, input: In<N>) => P
       return { ok: false, upgrade: { feature: "documents", requiredPlan: "pro", message: "No document slot is available, so I can't draft this one." }, ui: "none" };
     const owned = (await ctx.deps.documents.listProjects(ctx.actor.userId)).some((p) => p.id === projectId);
     if (!owned) return fail("not_found");
-    const v = instruction ? await ctx.deps.documents.revise(projectId, instruction) : await ctx.deps.documents.draft(projectId);
+    const v = instruction ? await ctx.deps.documents.revise(ctx.actor.userId, projectId, instruction) : await ctx.deps.documents.draft(ctx.actor.userId, projectId);
     return okRes({ projectId, version: v.number, wordCount: v.wordCount, editorUrl: `/documents/${projectId}`, note: "Draft is in the editor; the student reviews and edits it." }, "document_editor");
   },
 };

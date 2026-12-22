@@ -1,5 +1,5 @@
 import type { Actor, ProfilePatch } from "@/contracts";
-import { createAccountsFake } from "../../accounts";
+import { createAccountsFake } from "./permissive-accounts";
 import { createBillingFake } from "../../billing";
 import { createCatalogFake } from "../../catalog";
 import { createDocumentsFake } from "../../documents";
