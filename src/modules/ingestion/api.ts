@@ -8,5 +8,7 @@ export interface IngestionApi {
   approve(itemId: string, actorId: string): Promise<ReviewItem>;
   reject(itemId: string, actorId: string, reason: string): Promise<ReviewItem>;
   edit(itemId: string, proposed: unknown, actorId: string): Promise<ReviewItem>;
+  /** Publishes every reviewed draft that is safe to publish; the rest are listed with the reason. A manager action: the caller checks the permission and audits it. */
+  publishAllReviewed?(actorId: string): Promise<{ published: string[]; skipped: { editionId: string; label: string; reason: string }[] }>;
   scheduleRefresh(opts: { admissionPeriodId?: string; universityId?: string }): Promise<void>;
 }

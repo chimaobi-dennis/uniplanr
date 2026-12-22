@@ -98,3 +98,29 @@ describe("pasted rows are matched against the catalogue", () => {
     expect(await svc.rejectReason(it!.id)).toMatch(/Not applied: university "Nowhere University"/);
   });
 });
+
+describe("bulk publish of reviewed editions", () => {
+  it("publishes only drafts with every item decided and nothing left to verify; lists the rest with a reason", async () => {
+    const { svc, catalog } = setup();
+    const csv = [
+      "name,university,code,deadline,tuition,url",
+      "Alpha Studies,Nordtest University,NT-A-1,2027-01-15,100000,https://nordtest.example.edu/a",
+      "Beta Studies,Nordtest University,NT-B-1,2027-01-15,100000,https://nordtest.example.edu/b",
+    ].join("\n");
+    const job = await svc.startIngestion({ kind: "csv", content: csv, admissionPeriodId: "ap_ht2027" }, "a");
+    const [a, b] = (await svc.listReviewItems({ jobId: job.id })).items;
+    const ea = (await svc.approve(a!.id, "u1")).subject.id!;
+    const none = await svc.publishAllReviewed("u1");
+    // requirements are still unverified on a brand-new draft, so nothing goes live by accident
+    expect(none.published).toEqual([]);
+    expect(none.skipped.find((s) => s.editionId === ea)?.reason).toMatch(/needs verification: requirements/);
+    // a manager clears the last thing to verify, then it is publishable; the undecided one still is not
+    const cur = (await catalog.getEditionAdmin(ea))!.view.edition;
+    await catalog.saveEditionDraft({ ...cur, needsVerification: [] }, "u1");
+    const r = await svc.publishAllReviewed("u1");
+    expect(r.published).toEqual([ea]);
+    expect((await catalog.getEditionAdmin(ea))!.view.edition.reviewStatus).toBe("published");
+    expect(b!.status).toBe("pending");
+    await expect(svc.publishAllReviewed("")).rejects.toMatchObject({ code: "INVALID" });
+  });
+});

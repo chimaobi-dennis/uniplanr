@@ -7,7 +7,7 @@ import { adminAction } from "@/modules/admin";
 import { enforce } from "@/lib/rate-limit";
 import { P } from "../catalog/_lib/permissions";
 import { runForm } from "../catalog/_lib/run";
-import { assertWithinCap, previewCost, selectBulkAccept } from "../catalog/_lib/rollforward";
+import { assertWithinCap, previewCost, selectBulkAccept, selectBulkAcceptNew } from "../catalog/_lib/rollforward";
 
 const reason = z.string().optional();
 const URL_KINDS = new Set(["portal_listing", "university_page", "si_pdf"]);
@@ -57,3 +57,30 @@ const bulkAct = adminAction(P.catalogPublish, { schema: Bulk }, async (ctx, i) =
   return { accepted: accept.length, refused: refuse.length };
 });
 export async function bulkAccept(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(bulkAct, fd, "/admin/ingestion/review", (d) => `/admin/ingestion/review?accepted=${d.accepted}&refused=${d.refused}`); }
+
+const BulkNew = z.object({ jobId: z.string().optional(), reason: z.string().min(5, "Reason required") });
+const bulkNewAct = adminAction(P.catalogPublish, { schema: BulkNew }, async (ctx, i) => {
+  const ing = getIngestion();
+  const { items } = await ing.listReviewItems({ jobId: i.jobId || undefined, status: "pending", kind: "new_edition" }, { limit: 1000 });
+  const { accept, refuse } = selectBulkAcceptNew(items);
+  let written = 0, notApplied = 0;
+  for (const it of accept) {
+    const r = await ing.approve(it.id, ctx.actor.userId);
+    if (r.subject.id) written++; else notApplied++;
+  }
+  await ctx.write("review.bulk_accept_new", { type: "ingestion_job", id: i.jobId || "all" }, { after: { accepted: accept.length, refused: refuse.length, draftsWritten: written, notApplied } }, i.reason);
+  return { accepted: accept.length, refused: refuse.length, written, notApplied };
+});
+export async function bulkAcceptNew(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(bulkNewAct, fd, "/admin/ingestion/review", (d) => `/admin/ingestion/review?acceptedNew=${d.accepted}&refused=${d.refused}&written=${d.written}&notApplied=${d.notApplied}`); }
+
+const PublishAll = z.object({ reason: z.string().min(5, "Reason required") });
+const publishAllAct = adminAction(P.catalogPublish, { schema: PublishAll }, async (ctx, i) => {
+  const ing = getIngestion();
+  if (!ing.publishAllReviewed) throw new AppError("conflict", "Publishing is not available in this mode.");
+  const r = await ing.publishAllReviewed(ctx.actor.userId);
+  await ctx.write("review.publish_reviewed", { type: "ingestion_job", id: "all" }, { after: { published: r.published.length, skipped: r.skipped.length, editionIds: r.published.slice(0, 200) } }, i.reason);
+  return { published: r.published.length, skipped: r.skipped };
+});
+export async function publishReviewedEditions(_prev: FormState, fd: FormData): Promise<FormState> {
+  return runForm(publishAllAct, fd, "/admin/ingestion/review", (d) => `/admin/ingestion/review?published=${d.published}&skipped=${d.skipped.length}${d.skipped.length ? `&why=${encodeURIComponent(d.skipped.slice(0, 5).map((s) => `${s.label}: ${s.reason}`).join(" | "))}` : ""}`);
+}

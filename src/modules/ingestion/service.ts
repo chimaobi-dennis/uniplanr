@@ -62,6 +62,7 @@ export interface IngestionService extends IngestionApi {
   applyItem(itemId: string, actorId: string): Promise<ProgramEdition>;
   /** Publish a human-reviewed edition via catalog.publishEdition (which emits edition.published). Refuses while items are pending. */
   publishReviewed(editionId: string, actorId: string): Promise<ProgramEdition>;
+  publishAllReviewed(actorId: string): Promise<{ published: string[]; skipped: { editionId: string; label: string; reason: string }[] }>;
   /** True when an AI function was supplied. */
   aiConfigured(): boolean;
 }
@@ -423,6 +424,32 @@ export function createIngestionService(deps: ServiceDeps = {}): IngestionService
       const patch = factsToEditionPatch(facts, sourceUrl, item.status === "edited" ? now() : undefined);
       // draft stays draft: writing values never publishes
       return catalog.upsertEdition({ ...cur.edition, ...patch, reviewStatus: "in_review" } as ProgramEdition, actorId);
+    },
+
+    async publishAllReviewed(actorId) {
+      if (!actorId) throw new IngestionError("INVALID", "publish requires a human actor");
+      const catalog = needCatalog();
+      if (!catalog.listAllEditions) throw new IngestionError("CATALOG_UNAVAILABLE", "the catalogue cannot list editions");
+      const items = await store.listItems();
+      const byEdition = new Map<string, StoredItem[]>();
+      for (const i of items) if (i.subject.id && i.subject.type === "program_edition") (byEdition.get(i.subject.id) ?? byEdition.set(i.subject.id, []).get(i.subject.id)!).push(i);
+      const views = new Map((await catalog.listAllEditions()).map((v) => [v.edition.id, v]));
+      const published: string[] = [], skipped: { editionId: string; label: string; reason: string }[] = [];
+      for (const [editionId, mine] of byEdition) {
+        const label = mine[0]!.subject.label;
+        const v = views.get(editionId);
+        const why = !v ? "the edition no longer exists"
+          : v.edition.reviewStatus === "published" ? null
+          : mine.some((i) => i.status === "pending") ? "still has review items pending"
+          : !mine.some((i) => i.status === "approved" || i.status === "edited") ? "nothing approved"
+          : v.edition.needsVerification.length ? `still needs verification: ${v.edition.needsVerification.join(", ")}`
+          : null;
+        if (v?.edition.reviewStatus === "published") continue; // already live, not an error
+        if (why) { skipped.push({ editionId, label, reason: why }); continue; }
+        try { await catalog.publishEdition(editionId, actorId); published.push(editionId); }
+        catch (e) { skipped.push({ editionId, label, reason: e instanceof Error ? e.message : "publish failed" }); }
+      }
+      return { published, skipped };
     },
 
     async publishReviewed(editionId, actorId) {

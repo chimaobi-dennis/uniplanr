@@ -63,6 +63,19 @@ export function selectBulkAccept(items: ReviewItem[]): { accept: ReviewItem[]; r
   return { accept, refuse };
 }
 
+/** Bulk accept for brand-new programmes: pending `new_edition` items with no anomaly and a source attached. Nothing else is ever swept in. */
+export function selectBulkAcceptNew(items: ReviewItem[]): { accept: ReviewItem[]; refuse: { item: ReviewItem; reason: string }[] } {
+  const accept: ReviewItem[] = [];
+  const refuse: { item: ReviewItem; reason: string }[] = [];
+  for (const item of items) {
+    if (item.status !== "pending" || item.kind !== "new_edition") continue;
+    if (item.anomalies.length) refuse.push({ item, reason: `Anomaly: ${item.anomalies.join(", ")}` });
+    else if (item.evidence.length === 0) refuse.push({ item, reason: "No source attached" });
+    else accept.push(item);
+  }
+  return { accept, refuse };
+}
+
 export interface CostPreview { estimatedMicroUsd: number; capMicroUsd: number; withinCap: boolean; itemsToExtract: number; skippedUnchanged: number }
 /** Cost preview before a run; unchanged pages (same content hash) cost nothing. */
 export function previewCost(opts: { programmes: number; unchanged: number; perItemMicroUsd: number; capMicroUsd: number; escalationRate?: number; escalationMultiplier?: number }): CostPreview {

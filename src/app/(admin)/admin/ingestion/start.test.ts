@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAdminRuntime, resetAdminRuntime } from "@/modules/admin";
 import { createIngestionService, getIngestion, setIngestionService } from "@/modules/ingestion";
 import { resetStore } from "../catalog/_lib/store";
-import { resetCatalogMemory } from "@/modules/catalog";
+import { getCatalog, resetCatalogMemory } from "@/modules/catalog";
+import type { CatalogPort } from "@/modules/ingestion";
 import type { FormState } from "@/components/ui/form-state";
-import { startIngestion } from "./actions";
+import { bulkAcceptNew, publishReviewedEditions, startIngestion } from "./actions";
 
 async function start(body: Record<string, string>): Promise<{ state?: FormState; redirect?: string }> {
   const fd = new FormData();
@@ -21,7 +22,7 @@ const keys = { e: process.env.INNGEST_EVENT_KEY, s: process.env.INNGEST_SIGNING_
 
 beforeEach(() => {
   resetStore(); resetCatalogMemory();
-  process.env.MODULE_INGESTION = "real"; setIngestionService(createIngestionService()); // a fresh real service per test
+  process.env.MODULE_INGESTION = "real"; setIngestionService(createIngestionService({ catalog: getCatalog() as unknown as CatalogPort })); // a fresh real service per test
   delete process.env.INNGEST_EVENT_KEY; delete process.env.INNGEST_SIGNING_KEY;
   resetAdminRuntime(createAdminRuntime({ users: 5, getSession: async () => ({ id: "s", userId: "u_admin", anonymousId: null, roles: ["admin"], twoFactorVerified: true, expiresAt: new Date(Date.now() + 3_600_000).toISOString() }) }));
 });
@@ -65,5 +66,26 @@ describe("Start run (admin ingestion)", () => {
     const { jobs } = await getIngestion().listJobs();
     expect(jobs).toHaveLength(before + 1);
     expect(jobs.at(-1)?.status).not.toBe("queued");
+  });
+  it("bulk-accept of new programmes needs a reason, only takes new programmes with a source, and never publishes", async () => {
+    const csv = "name,university,url\nAlpha Studies,Nordtest University,https://nordtest.example.edu/a\nNo Source Studies,Nordtest University,";
+    const job = await getIngestion().startIngestion({ kind: "csv", content: csv, admissionPeriodId: "ap_ht2027" }, "u_admin");
+    const call = async (fn: typeof bulkAcceptNew, body: Record<string, string>) => {
+      const fd = new FormData(); for (const [k, v] of Object.entries(body)) fd.set(k, v);
+      try { return { state: await fn({ ok: true }, fd) } as { state?: FormState; redirect?: string }; } catch (e) {
+        const d = (e as { digest?: string }).digest;
+        if (d?.startsWith("NEXT_REDIRECT")) return { redirect: decodeURIComponent(d.split(";")[2]!) } as { state?: FormState; redirect?: string };
+        throw e;
+      }
+    };
+    const noReason = await call(bulkAcceptNew, { jobId: job.id });
+    expect(noReason.state).toMatchObject({ ok: false });
+    const r = await call(bulkAcceptNew, { jobId: job.id, reason: "Loading the autumn list" });
+    expect(r.redirect).toContain("acceptedNew=1");
+    expect(r.redirect).toContain("refused=1");
+    const { items } = await getIngestion().listReviewItems({ jobId: job.id });
+    expect(items.filter((i) => i.status === "approved")).toHaveLength(1);
+    const pub = await call(publishReviewedEditions, { reason: "Autumn 2027 list reviewed" });
+    expect(pub.redirect).toContain("published=0");
   });
 });
