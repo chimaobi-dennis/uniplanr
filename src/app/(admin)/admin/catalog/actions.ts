@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { AppError, ProgramEditionSchema, ProgramSchema, UniversitySchema, AdmissionPeriodSchema } from "@/contracts";
 import { adminAction } from "@/modules/admin";
-import { newId, runForm, str } from "./_lib/run";
+import { confirmed, newId, runForm, str } from "./_lib/run";
 import { P } from "./_lib/permissions";
 import { dryRunImport } from "./_lib/import";
 import * as repo from "./_lib/repo";
@@ -54,7 +54,7 @@ const sendBackAct = adminAction(P.catalogPublish, { schema: IdOnly, resource: (i
 });
 export async function sendBackEdition(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(sendBackAct, fd, `/admin/catalog/editions/${fd.get("id")}`); }
 
-const Bulk = z.object({ ids: z.string(), status: z.enum(["open", "closed", "archived"]), reason: z.string().min(1, "Reason required") });
+const Bulk = z.object({ ids: z.string(), status: z.enum(["open", "closed", "archived"]), reason: z.string().min(1, "Reason required"), confirm: confirmed });
 const bulkStatusAct = adminAction(P.catalogEdit, { schema: Bulk }, async (ctx, i) => {
   const ids = i.ids.split(",").filter(Boolean);
   for (const id of ids) await repo.setPublicStatus(id, i.status);
@@ -147,7 +147,7 @@ const saveProgramAct = adminAction(P.catalogEdit, { schema: SaveProgram, resourc
 });
 export async function saveProgram(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveProgramAct, fd, "/admin/catalog/programmes", (r) => (r.edition ? `/admin/catalog/editions/${r.edition.id}` : "/admin/catalog/programmes")); }
 
-const MergeIn = z.object({ keepId: z.string(), dropId: z.string(), reason: z.string().min(5, "Reason required") });
+const MergeIn = z.object({ keepId: z.string(), dropId: z.string(), reason: z.string().min(5, "Reason required"), confirm: confirmed });
 const mergeProgAct = adminAction(P.catalogEdit, { schema: MergeIn, resource: (i) => ({ type: "program", id: i.keepId }) }, async (ctx, i) => {
   const r = await repo.mergePrograms(i.keepId, i.dropId, ctx.actor.userId);
   await ctx.write("program.merge", { type: "program", id: i.keepId }, { before: { dropped: i.dropId }, after: r }, i.reason);
@@ -168,7 +168,7 @@ const saveUniAct = adminAction(P.universitiesEdit, { schema: SaveUni, resource: 
 });
 export async function saveUniversity(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(saveUniAct, fd, "/admin/universities"); }
 
-const MergeUni = z.object({ keepId: z.string(), dropId: z.string(), reason: z.string().min(5, "Reason required") });
+const MergeUni = z.object({ keepId: z.string(), dropId: z.string(), reason: z.string().min(5, "Reason required"), confirm: confirmed });
 const mergeUniAct = adminAction(P.universitiesEdit, { schema: MergeUni, resource: (i) => ({ type: "university", id: i.keepId }) }, async (ctx, i) => {
   const r = await repo.mergeUniversities(i.keepId, i.dropId, ctx.actor.userId);
   await ctx.write("university.merge", { type: "university", id: i.keepId }, { before: { dropped: i.dropId }, after: r }, i.reason);

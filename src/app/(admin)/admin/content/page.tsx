@@ -19,7 +19,7 @@ export default async function ContentPage({ searchParams }: { searchParams: SP }
   const id = cur?.id ?? `${newId("post")}`;
   const canPublish = ctx.actor.roles.some((r) => ["catalog_manager", "admin", "owner"].includes(r));
   return (
-    <main className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl p-4">
       <PageHeader title="Blog and guides" actions={<Link className={btn} href="/admin/content/document-types">Document types and writing templates</Link>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Table head={["Title", "Category", "Status", "Checks"]}>
@@ -39,6 +39,6 @@ export default async function ContentPage({ searchParams }: { searchParams: SP }
         </Form>
         {cur && canPublish && <Form action={publishPost} className="mt-3"><input type="hidden" name="id" value={cur.id} /><SubmitButton className={btn}>Publish / schedule (checks must pass)</SubmitButton></Form>}
       </Card>
-    </main>
+    </div>
   );
 }

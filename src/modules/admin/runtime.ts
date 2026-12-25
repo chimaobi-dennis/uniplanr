@@ -11,6 +11,8 @@ import { createAdvisorService } from "./services/advisors";
 import { createBillingAdminService } from "./services/billing";
 import { createAiConsoleService, createCommsService, createSystemService } from "./services/comms";
 import { createDashboardService } from "./services/dashboard";
+import { createCatalogLists, type CatalogLists } from "./services/catalog-lists";
+import { getCatalog } from "@/modules/catalog";
 
 export interface AdminRuntime {
   state: AdminState; audit: AuditWriter; facts: ResourceFacts; guardDeps: GuardDeps;
@@ -25,6 +27,8 @@ export interface AdminRuntime {
   system: ReturnType<typeof createSystemService>;
   ai: ReturnType<typeof createAiConsoleService>;
   dashboard: ReturnType<typeof createDashboardService>;
+  /** Paginated catalogue lists for the admin screens (in memory here; SQL when a database is configured). */
+  catalogLists: CatalogLists;
 }
 
 /** The users service is async: in memory it answers at once, on the database every call is a query. */
@@ -72,6 +76,7 @@ export function createAdminRuntime(opts: { users?: number; getSession?: () => Pr
     },
     users: asAsync(createUserService(state, () => ext)), advisors: createAdvisorService(state), billing: createBillingAdminService(state, () => ext),
     comms: createCommsService(state), system: createSystemService(state), ai: createAiConsoleService(state), dashboard: createDashboardService(state),
+    catalogLists: createCatalogLists(() => getCatalog()),
   };
   return rt;
 }

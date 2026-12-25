@@ -14,7 +14,7 @@ export default async function ScholarshipsPage({ searchParams }: { searchParams:
   const dups = findDuplicateSchemes(list.map((l) => ({ id: l.scholarship.id, name: l.scholarship.name })));
   const now = new Date();
   return (
-    <main className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl p-4">
       <PageHeader title="Scholarships" actions={<><Link className={btn} href="/admin/scholarships/si">SI cycle wizard</Link><Link className={btnPrimary} href={`/admin/scholarships/${newId("new")}`}>New scholarship</Link></>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Table head={["Scheme", "Funder", "Cycle", "Review", "Application", "Expiry"]}>
@@ -25,6 +25,6 @@ export default async function ScholarshipsPage({ searchParams }: { searchParams:
       </Table>
       {list.length === 0 && <p className="mt-3 text-sm text-neutral-600">No scholarships yet. Create one or run the SI cycle wizard.</p>}
       {dups.length > 0 && <p className="mt-4 text-sm">Possible duplicates: {dups.map(([a, b]) => `${a.name} / ${b.name}`).join("; ")}</p>}
-    </main>
+    </div>
   );
 }

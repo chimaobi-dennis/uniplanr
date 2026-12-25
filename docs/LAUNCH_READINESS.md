@@ -6,7 +6,7 @@ As of 22 December 2026, branch `integration/m0` (local; **nothing has been pushe
 | # | What | Why it blocks launch |
 |---|---|---|
 | 1 | Push `integration/m0` and open the review/merge path | The work exists only on one machine |
-| 2 | Set production environment variables in Vercel (`docs/ENV.md`; names only there) and confirm `GET /api/health` is 200 with every module `real` | The app refuses to start in production without the required ones |
+| 2 | Set production environment variables in Vercel (`docs/ENV.md`; names only there) and confirm `GET /api/health` is 200 and, opened in a browser while signed in as an admin (2FA done), shows every module `real` (anonymous callers get only `{"status"}`) | The app refuses to start in production without the required ones |
 | 3 | Run the database migrations on the real Supabase project and baseline Prisma (`docs/supabase.md`). Newest: `student_state`, `rate_limit`, `retention` | Tables the code needs do not exist yet there; **never run against live data without a backup (section on backups below)** |
 | 4 | Check the Supabase plan, backups and PITR; split staging from production; do the restore drill | `docs/security/backup-restore.md` (nothing verified; document files are not covered by database backups) |
 | 5 | Back up `CRYPTO_MASTER_KEY` and `AUTH_SECRET` outside Vercel | Losing the master key makes every provider key and portal-vault entry unreadable |

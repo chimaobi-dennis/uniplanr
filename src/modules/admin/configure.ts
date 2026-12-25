@@ -18,6 +18,7 @@ import { createSqlSystemOverrides } from "./services/system-sql";
 import { configureSystemSettings } from "../_shared/system-settings";
 import { createSqlAdvisorOverrides } from "./services/advisors-sql";
 import { createSqlDashboardOverrides } from "./services/dashboard-sql";
+import { createSqlCatalogLists } from "./services/catalog-lists-sql";
 import { createAdvisorReveal } from "@/modules/billing";
 import { createRealBillingOverrides } from "./services/billing-real";
 import { createSqlUserOverrides } from "./services/users-sql";
@@ -57,6 +58,7 @@ export async function configureAdmin(deps: AdminDeps): Promise<ConfigureResult> 
     Object.assign(rt.billing, createSqlBillingOverrides(deps.db));
     Object.assign(rt.dashboard, createSqlDashboardOverrides(deps.db));
     Object.assign(rt.system, createSqlSystemOverrides(deps.db));
+    Object.assign(rt.catalogLists, createSqlCatalogLists(deps.db)); // list pages filter, count and page in SQL
     configureSystemSettings(deps.db);
     Object.assign(rt.comms, createSqlCommsOverrides(deps.db, { templates: new PrismaTemplateRepo(deps.db as never), rules: new PrismaRuleRepo(deps.db as never), settings: new PrismaSettingsRepo(deps.db as never) },
       () => { try { return notificationsState().providers.email as never; } catch { return undefined; } }));

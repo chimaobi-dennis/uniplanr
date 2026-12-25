@@ -3,6 +3,7 @@ import Link from "next/link";
 import { registerAction } from "../actions";
 import { AuthCard, BotWidget, ErrorNote, Field, btnCls, one } from "../ui";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { links } from "@/lib/links";
 
 export const metadata = { title: "Create your account – Uniplanr" };
 
@@ -18,7 +19,8 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
         <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters." />
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="terms" className="mt-1" required />
-          <span>I accept the terms and the privacy policy.</span>
+          {/* New tab, so what was typed in the form is not lost. */}
+          <span>I accept the <a className="underline" href={links.terms} target="_blank" rel="noopener">terms of service</a> and the <a className="underline" href={links.privacy} target="_blank" rel="noopener">privacy policy</a> (each opens in a new tab).</span>
         </label>
         <BotWidget />
         <SubmitButton className={btnCls}>Create account</SubmitButton>

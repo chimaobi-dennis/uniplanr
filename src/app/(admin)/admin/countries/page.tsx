@@ -19,7 +19,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
   const editing = editCode ? all.find((c) => c.code === editCode) : undefined;
   const dest = all.filter((c) => c.isStudyDestination).length;
   return (
-    <main className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl p-4">
       <PageHeader title="Countries" sub={`${dest} study destination${dest === 1 ? "" : "s"} of ${all.length} countries. Every country picker in the admin and on the student site reads this list.`} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Card title={editing ? `Edit ${editing.name}` : "Add or update a country"}>
@@ -49,6 +49,6 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
           </tr>
         ))}
       </Table>
-    </main>
+    </div>
   );
 }

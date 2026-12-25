@@ -22,7 +22,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: SP
   const entries = all.filter((e) => (!fCountry || e.appliesTo.countries.includes(fCountry)) && (!fTrack || e.appliesTo.tracks.includes(fTrack)) && (!fLevel || levelsOf(e).includes(fLevel)) && (!fStatus || e.status === fStatus));
   const now = new Date();
   return (
-    <main className="mx-auto max-w-6xl p-4">
+    <div className="mx-auto max-w-6xl p-4">
       <PageHeader title="Knowledge base" sub="Facts the chat assistant uses. Not student steps." actions={<Link className={btnPrimary} href={`/admin/knowledge/${newId("kb")}`}>New fact</Link>} />
       <p className="mb-3 max-w-3xl text-sm text-neutral-700">Each entry is a sourced fact (for example “Sweden: residence permit processing time”). The chat cites published entries only, with the source and the date it was last verified. Students never see this list as a to-do: what they have to <em>do</em> lives under <Link className="underline" href="/admin/steps">Steps</Link>. Tag an entry with the country, level and track it applies to so the chat finds it and you can see which steps it supports.</p>
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3 rounded border border-neutral-200 bg-white p-3">
@@ -48,6 +48,6 @@ export default async function KnowledgePage({ searchParams }: { searchParams: SP
           })}
         </Table>
       )}
-    </main>
+    </div>
   );
 }

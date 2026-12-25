@@ -142,10 +142,24 @@ describe("db", () => {
     expect(createPrisma).toHaveBeenCalledTimes(1);
     expect(createPrisma).toHaveBeenCalledWith("postgres://u:p@h/db", "uniplanr", undefined);
     expect(await db.ping()).toMatchObject({ reachable: true, schemaPresent: true });
+    await db.ping();
+    // The probe runs on the one shared client: pinging never builds another client or pool.
+    expect(createPrisma).toHaveBeenCalledTimes(1);
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(probe).toHaveBeenLastCalledWith(await db.client(), "uniplanr", 3000);
     probe.mockRejectedValueOnce(new Error("connect ECONNREFUSED secret-host:5432"));
     const bad = await db.ping();
     expect(bad.reachable).toBe(false);
     expect(JSON.stringify(bad)).not.toContain("secret-host");
+  });
+  it("the default probe queries through the shared client and gives up after its timeout", async () => {
+    const { defaultDbFactories } = await import("../db");
+    const calls: unknown[][] = [];
+    const client = { $queryRawUnsafe: async (...a: unknown[]) => { calls.push(a); return [{ ok: true }]; } };
+    expect(await defaultDbFactories.probe(client, "uniplanr", 1000)).toEqual({ schemaPresent: true });
+    expect(calls).toEqual([["select to_regclass($1) is not null as ok", "uniplanr.role"]]);
+    const hung = { $queryRawUnsafe: () => new Promise(() => undefined) };
+    await expect(defaultDbFactories.probe(hung, "uniplanr", 20)).rejects.toMatchObject({ name: "TimeoutError" });
   });
 });
 

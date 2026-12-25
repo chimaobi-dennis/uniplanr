@@ -19,7 +19,7 @@ export default async function ReviewItemPage({ params, searchParams }: { params:
   const plan = planFromProposal({ kind: item.kind, subjectType: item.subject.type, subjectLabel: item.subject.label, proposed: item.proposed, evidence: item.evidence, templates: await guides.listTemplates({ trackKey: "scholarships" }), tracks: await guides.listTracks() });
   const show = (v: unknown) => (v === undefined ? "-" : typeof v === "string" ? v : JSON.stringify(v));
   return (
-    <main className="mx-auto max-w-6xl p-4">
+    <div className="mx-auto max-w-6xl p-4">
       <PageHeader title={item.subject.label} sub={`${item.kind} · job ${item.jobId}`} actions={<Badge>{item.status}</Badge>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {item.summary && <p className="mb-3 text-sm">{item.summary}</p>}
@@ -56,6 +56,6 @@ export default async function ReviewItemPage({ params, searchParams }: { params:
           </Form>
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

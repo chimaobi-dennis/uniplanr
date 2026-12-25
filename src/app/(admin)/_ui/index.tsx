@@ -38,7 +38,9 @@ const TONES = { green: "bg-emerald-100 text-emerald-800", red: "bg-red-100 text-
 export const Badge = ({ children, tone = "gray" }: { children: ReactNode; tone?: keyof typeof TONES }) => <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
 export const statusTone = (s: string): keyof typeof TONES => (["active", "paid", "ok", "delivered", "sent", "verified", "set", "closed"].includes(s) ? "green" : ["failed", "suspended", "bounced", "disputed", "disabled", "open"].includes(s) ? "red" : ["pending", "queued", "needs_changes", "draft", "in_review", "running"].includes(s) ? "amber" : "gray");
 
-const inputCls = "w-full rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm focus:border-ink focus:outline-none focus:ring-2 focus:ring-brand";
+/** One focus style for the admin area: a dark outline with a gap, only for keyboard focus. (The yellow ring used before was too faint on white.) */
+export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const inputCls = `w-full rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm focus-visible:border-ink ${focusRing}`;
 export function Field({ label, name, type = "text", defaultValue, required, help, placeholder, min, max, minLength, inputMode }: { label: string; name: string; type?: string; defaultValue?: string | number; required?: boolean; help?: string; placeholder?: string; min?: number; max?: number; minLength?: number; inputMode?: "decimal" | "numeric" | "text" }) {
   return (<label className="block text-sm"><span className="mb-1 block font-medium">{label}</span><input className={inputCls} name={name} type={type} defaultValue={defaultValue} required={required} placeholder={placeholder} min={min} max={max} minLength={minLength} inputMode={inputMode} autoComplete="off" />{help && <span className="mt-0.5 block text-xs text-muted">{help}</span>}</label>);
 }
@@ -52,9 +54,9 @@ export function Select({ label, name, options, defaultValue, allowEmpty }: { lab
 export const ReasonField = ({ label = "Reason (kept in the audit log)" }: { label?: string }) => <Field label={label} name="reason" required minLength={5} placeholder="At least 5 characters" help="Required, at least 5 characters. It is kept in the audit log." />;
 export const Hidden = ({ name, value }: { name: string; value: string | number }) => <input type="hidden" name={name} value={value} />;
 export const Submit = ({ children, danger }: { children: ReactNode; danger?: boolean }) => (
-  <SubmitButton className={`rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 ${danger ? "bg-red-600 text-white hover:bg-red-700 focus:ring-red-400" : "bg-ink text-white hover:bg-ink-soft focus:ring-brand"}`}>{children}</SubmitButton>
+  <SubmitButton className={`rounded-lg px-3 py-1.5 text-sm font-medium ${focusRing} ${danger ? "bg-red-600 text-white hover:bg-red-700" : "bg-ink text-white hover:bg-ink-soft"}`}>{children}</SubmitButton>
 );
-export const LinkButton = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className="rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm font-medium hover:bg-black/5">{children}</Link>;
+export const LinkButton = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className={`rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm font-medium hover:bg-black/5 ${focusRing}`}>{children}</Link>;
 /** Collapsible action form: keeps tables tidy and makes the action a deliberate click. */
 export function ActionForm({ title, action, children, danger, button }: { title: string; action: (prev: FormState, fd: FormData) => Promise<FormState>; children: ReactNode; danger?: boolean; button?: string }) {
   return (
@@ -63,6 +65,40 @@ export function ActionForm({ title, action, children, danger, button }: { title:
     </details>
   );
 }
+/** The current query string with some keys changed or removed (undefined removes). One-off messages (`ok`, `error`) never carry over. */
+export function hrefWith(path: string, sp: { [k: string]: string | string[] | undefined }, patch: Record<string, string | number | undefined>): string {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) { const x = Array.isArray(v) ? v[0] : v; if (x && k !== "ok" && k !== "error" && !(k in patch)) qs.set(k, x); }
+  for (const [k, v] of Object.entries(patch)) if (v !== undefined && v !== "") qs.set(k, String(v));
+  const q = qs.toString();
+  return q ? `${path}?${q}` : path;
+}
+/**
+ * Previous / next for a server-paginated list. Plain links, so it works without JavaScript and keeps every filter in the URL.
+ * `sizes` are the allowed page sizes (PAGE_SIZES from the admin module).
+ */
+export function Pager({ path, sp, page, pages, total, pageSize, sizes, noun = "rows" }: { path: string; sp: { [k: string]: string | string[] | undefined }; page: number; pages: number; total: number; pageSize: number; sizes?: readonly number[]; noun?: string }) {
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1, to = Math.min(total, page * pageSize);
+  const link = `rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm font-medium hover:bg-black/5 ${focusRing}`;
+  const off = "rounded-lg border border-black/10 px-3 py-1.5 text-sm font-medium text-muted";
+  return (
+    <nav aria-label="Pagination" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p role="status">{total === 0 ? `No ${noun}` : `${from}–${to} of ${total} ${noun}`} · page {page} of {pages}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {sizes && <span className="flex items-center gap-1 text-muted">Per page:{sizes.map((n) => <Link key={n} href={hrefWith(path, sp, { pageSize: n, page: undefined })} aria-current={n === pageSize ? "true" : undefined} className={`rounded px-1.5 py-0.5 ${focusRing} ${n === pageSize ? "bg-ink font-medium text-white" : "underline"}`}>{n}</Link>)}</span>}
+        {page > 1 ? <Link rel="prev" href={hrefWith(path, sp, { page: page - 1 })} className={link}>Previous</Link> : <span aria-disabled="true" className={off}>Previous</span>}
+        {page < pages ? <Link rel="next" href={hrefWith(path, sp, { page: page + 1 })} className={link}>Next</Link> : <span aria-disabled="true" className={off}>Next</span>}
+      </div>
+    </nav>
+  );
+}
+/**
+ * The confirmation step for an action that touches many records or cannot be undone: the text says what will happen and to how many,
+ * and the box must be ticked. Works without JavaScript; the server action checks `confirm` again (see `confirmed` in catalog/_lib/run).
+ */
+export const ConfirmCheck = ({ children }: { children: ReactNode }) => (
+  <label className="flex items-start gap-2 text-sm font-medium"><input type="checkbox" name="confirm" value="yes" required className={`mt-0.5 size-4 ${focusRing}`} /><span>{children}</span></label>
+);
 export function Notice({ sp }: { sp: { ok?: string; error?: string } }) {
   if (sp.error) return <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{sp.error}</p>;
   if (sp.ok) return <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Done{sp.ok !== "1" ? `: ${sp.ok}` : ""}.</p>;

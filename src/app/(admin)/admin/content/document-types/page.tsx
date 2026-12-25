@@ -12,7 +12,7 @@ export default async function DocTypesPage({ searchParams }: { searchParams: SP 
   const [, q] = await Promise.all([guardPage(P.contentEdit), searchParams]);
   const [docTypes, templates] = await Promise.all([getContentStore().listDocumentTypes(), getContentStore().listWritingTemplates()]);
   return (
-    <main className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl p-4">
       <PageHeader title="Document types and writing templates" sub="Types feed the step builder checklist and the writing space." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Table head={["Key", "Label", "Words", "Pages", "AI"]}>{docTypes.map((d) => <tr key={d.key}><td className="px-2 py-2 font-mono">{d.key}</td><td className="px-2 py-2">{d.label}</td><td className="px-2 py-2">{d.wordLimit ?? "-"}</td><td className="px-2 py-2">{d.pageLimit ?? "-"}</td><td className="px-2 py-2">{d.aiAssistance}</td></tr>)}</Table>
@@ -31,6 +31,6 @@ export default async function DocTypesPage({ searchParams }: { searchParams: SP 
           <div className="col-span-2"><Field label="Template body"><textarea name="body" rows={6} required className={input} /></Field></div><SubmitButton className={btnPrimary}>Save template</SubmitButton>
         </Form>
       </Card>
-    </main>
+    </div>
   );
 }

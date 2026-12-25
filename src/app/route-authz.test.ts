@@ -38,7 +38,7 @@ const ROUTES: Record<string, Kind> = {
   "app/(catalog)/forum/[[...path]]/route.ts": { kind: "public", why: "legacy URL redirect" },
   "app/(catalog)/pages/[...path]/route.ts": { kind: "public", why: "legacy URL redirect" },
   "app/(catalog)/robots.txt/route.ts": { kind: "public", why: "robots.txt" },
-  "app/api/health/route.ts": { kind: "public", why: "load balancer probe; module modes and reachability only, no secrets" },
+  "app/api/health/route.ts": { kind: "public", why: "load balancer probe; the public answer is the status word only, the full report needs a staff session with system.read and 2FA" },
 };
 
 describe("route handlers", () => {

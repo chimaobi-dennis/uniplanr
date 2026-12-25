@@ -1,11 +1,52 @@
 import type { Deadline, IngestionJob } from "@/contracts";
 import type { EventBus } from "@/server/events";
 
-/** Idempotency guard for scheduled work. `claim` returns true only for the first caller of a key. */
-export interface RunLog { claim(key: string): Promise<boolean>; }
-export function createMemoryRunLog(): RunLog {
-  const seen = new Set<string>();
-  return { async claim(key) { if (seen.has(key)) return false; seen.add(key); return true; } };
+/** A claim nobody finished or released (the process was killed mid-run) can be taken again after this long. */
+export const CLAIM_LEASE_MS = 30 * 60_000;
+
+/**
+ * Idempotency guard for scheduled work. A key is taken with `claim`, and becomes permanent only with `complete`, after the work is done.
+ * - `claim` returns true for one caller: false while another run holds the key, and false forever once it is completed.
+ * - `release` gives the key back when the work failed, so the retry runs it again.
+ * - A claim that was neither completed nor released (crash, timeout) expires after CLAIM_LEASE_MS.
+ */
+export interface RunLog {
+  claim(key: string): Promise<boolean>;
+  complete(key: string): Promise<void>;
+  release(key: string): Promise<void>;
+}
+export function createMemoryRunLog(now: () => Date = () => new Date(), leaseMs = CLAIM_LEASE_MS): RunLog {
+  const done = new Set<string>();
+  const held = new Map<string, number>();
+  return {
+    async claim(key) {
+      if (done.has(key)) return false;
+      const since = held.get(key);
+      if (since !== undefined && now().getTime() - since < leaseMs) return false;
+      held.set(key, now().getTime());
+      return true;
+    },
+    async complete(key) { done.add(key); held.delete(key); },
+    async release(key) { held.delete(key); },
+  };
+}
+
+/**
+ * Runs `work` under a claim. The claim is kept only if the work finishes: `keep` may refuse it for a run that returned without
+ * doing its job, and a throw releases it before rethrowing, so the scheduler's retry is not answered with "already ran".
+ */
+export async function runClaimed<T>(runs: RunLog, key: string, work: () => Promise<T>, keep: (result: T) => boolean = () => true): Promise<{ ran: true; result: T } | { ran: false }> {
+  if (!(await runs.claim(key))) return { ran: false };
+  let result: T;
+  try {
+    result = await work();
+  } catch (e) {
+    await runs.release(key).catch(() => undefined); // if this fails too, the lease expiry frees the key
+    throw e;
+  }
+  if (keep(result)) await runs.complete(key);
+  else await runs.release(key);
+  return { ran: true, result };
 }
 
 export interface DueDeadline { userId: string; ref: { type: string; id: string }; deadline: Deadline }

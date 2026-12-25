@@ -1,6 +1,7 @@
 "use client";
 
 import { InlineLoading } from "@/components/ui/skeleton";
+import { BottomSheet } from "@/components/ui/dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { ChatEvent } from "@/modules/chat";
@@ -97,14 +98,10 @@ export function ChatClient({ initialId, initialMessages = [], prefill }: { initi
         </div>
       </div>
       <aside aria-label="Your plan" className="hidden w-80 shrink-0 overflow-y-auto border-l border-ink/10 lg:block">{panel}</aside>
-      {sheet && (
-        <div role="dialog" aria-modal="true" aria-label="Your plan" className="fixed inset-0 z-50 flex items-end bg-ink/40 lg:hidden" onClick={() => setSheet(false)}>
-          <div className="max-h-[80dvh] w-full overflow-y-auto rounded-t-3xl bg-white" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="m-3 ml-auto block rounded-full border border-ink/20 px-3 py-1 text-sm" onClick={() => setSheet(false)}>Close</button>
-            {panel}
-          </div>
-        </div>
-      )}
+      {/* Small screens: the same panel in the shared native <dialog> sheet (focus trap, Escape, labelled by its title, focus returns to the button). */}
+      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="Your plan">
+        <div className="-mx-6 -my-5">{panel}</div>
+      </BottomSheet>
     </div>
   );
 }

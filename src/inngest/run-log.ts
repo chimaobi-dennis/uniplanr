@@ -1,16 +1,32 @@
-import type { RunLog } from "./ports";
+import { CLAIM_LEASE_MS, type RunLog } from "./ports";
 
 interface Sql {
   $queryRawUnsafe<T = unknown>(sql: string, ...v: unknown[]): Promise<T>;
   $executeRawUnsafe(sql: string, ...v: unknown[]): Promise<number>;
 }
 
-/** Idempotency claims in the database: the first writer of a key wins across instances and restarts. */
-export function createSqlRunLog(db: Sql): RunLog {
+const lockKey = (key: string) => `${key}#running`;
+
+/**
+ * Idempotency claims in the database, shared across instances and restarts. Two kinds of row in job_claim:
+ * `<key>` means the work finished (permanent; rows written before this scheme are read the same way), and `<key>#running` is the
+ * lease of a run in progress, which another run may take over once it is older than CLAIM_LEASE_MS (the holder died).
+ */
+export function createSqlRunLog(db: Sql, leaseMs = CLAIM_LEASE_MS): RunLog {
   return {
     async claim(key) {
-      const rows = await db.$queryRawUnsafe<{ key: string }[]>("INSERT INTO job_claim (key) VALUES ($1) ON CONFLICT (key) DO NOTHING RETURNING key", key);
+      const rows = await db.$queryRawUnsafe<{ key: string }[]>(
+        `INSERT INTO job_claim (key) SELECT $2 WHERE NOT EXISTS (SELECT 1 FROM job_claim WHERE key = $1)
+         ON CONFLICT (key) DO UPDATE SET claimed_at = CURRENT_TIMESTAMP WHERE job_claim.claimed_at < CURRENT_TIMESTAMP - ($3::int * interval '1 millisecond')
+         RETURNING key`, key, lockKey(key), leaseMs);
       return rows.length === 1;
+    },
+    async complete(key) {
+      await db.$executeRawUnsafe("INSERT INTO job_claim (key) VALUES ($1) ON CONFLICT (key) DO NOTHING", key);
+      await db.$executeRawUnsafe("DELETE FROM job_claim WHERE key = $1", lockKey(key));
+    },
+    async release(key) {
+      await db.$executeRawUnsafe("DELETE FROM job_claim WHERE key = $1", lockKey(key));
     },
   };
 }

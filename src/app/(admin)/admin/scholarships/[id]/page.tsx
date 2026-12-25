@@ -23,7 +23,7 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
   const plan = e && sc ? previewScholarshipPlan({ scholarship: sc, edition: e, templates: await guides.listTemplates({ trackKey: "scholarships" }), tracks: await guides.listTracks() }) : null;
   const gaps = e ? planGaps(e) : [];
   return (
-    <main className="mx-auto max-w-4xl p-4">
+    <div className="mx-auto max-w-4xl p-4">
       <PageHeader title={sc?.name ?? "New scholarship"} sub={e ? `Cycle ${e.cycle}` : "Draft"} actions={e && <Badge tone={e.reviewStatus === "published" ? "good" : "warn"}>{e.reviewStatus}</Badge>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Form action={saveScholarship} className="space-y-4">
@@ -87,6 +87,6 @@ export default async function ScholarshipEditor({ params, searchParams }: { para
           </Card>
         </>
       )}
-    </main>
+    </div>
   );
 }

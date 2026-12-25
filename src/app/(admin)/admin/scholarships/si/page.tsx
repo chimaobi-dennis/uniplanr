@@ -12,7 +12,7 @@ export default async function SiWizard({ searchParams }: { searchParams: SP }) {
   const [, q] = await Promise.all([guardPage(P.scholarshipsPublish), searchParams]);
   const eds = (await listScholarships()).flatMap((l) => l.editions);
   return (
-    <main className="mx-auto max-w-4xl p-4">
+    <div className="mx-auto max-w-4xl p-4">
       <PageHeader title="SI scholarship cycle" sub="PDF rows → match to editions → diff vs last year → publish links. Unmatched rows are queued, never dropped." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {sp1(q.total) && <Card title="Dry-run result"><p className="text-sm">{sp1(q.total)} rows: {sp1(q.matched)} matched, {sp1(q.queued)} need a decision (ambiguous or not in the catalogue). Versus last year: {sp1(q.added)} added, {sp1(q.removed)} dropped from the list.</p></Card>}
@@ -23,6 +23,6 @@ export default async function SiWizard({ searchParams }: { searchParams: SP }) {
         <Field label="Reason"><input name="reason" className={input} /></Field>
         <div className="flex gap-2"><SubmitButton className={btn}>Dry run</SubmitButton><SubmitButton name="publish" value="1" className={btnPrimary}>Publish links (only when no row is queued)</SubmitButton></div>
       </Form>
-    </main>
+    </div>
   );
 }

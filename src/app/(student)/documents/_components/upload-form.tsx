@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Button } from "./ui";
+import { MAX_INLINE_UPLOAD_BYTES, UPLOAD_TOO_LARGE } from "../_lib/upload-limits";
 import { uploadAction, confirmProposalAction, dismissProposalAction } from "../actions";
 
 const TYPES = [["transcript", "Transcript"], ["cv", "CV"], ["degree_certificate", "Degree certificate"], ["passport", "Passport"], ["language_test", "Language test"], ["lor", "Recommendation letter"], ["sop", "Statement of purpose"], ["other", "Other"]];
@@ -12,14 +13,19 @@ export function UploadForm() {
   return (
     <div className="mt-3">
       <form className="flex flex-wrap items-end gap-3" action={(fd) => start(async () => {
-        const r = await uploadAction(fd);
-        setMsg(r.ok ? "Uploaded and scanned." : r.error.message); setProposal(r.ok ? r.data.proposalId : null);
+        const file = fd.get("file");
+        // Checked here first: a body over the server limit is cut off by the platform and would surface as a generic failure.
+        if (file instanceof File && file.size > MAX_INLINE_UPLOAD_BYTES) { setMsg(UPLOAD_TOO_LARGE); setProposal(null); return; }
+        try {
+          const r = await uploadAction(fd);
+          setMsg(r.ok ? "Uploaded and scanned." : r.error.message); setProposal(r.ok ? r.data.proposalId : null);
+        } catch { setMsg("The upload did not go through. Check your connection and try again."); setProposal(null); }
       })}>
         <label className="text-sm">Type<select name="docType" className="mt-1 block rounded-lg border border-ink/20 p-2">{TYPES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
         <label className="text-sm">File (PDF, DOCX, PNG, JPEG)<input name="file" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" className="mt-1 block text-sm" required /></label>
         <Button type="submit" loading={pending} size="sm">Upload</Button>
       </form>
-      <p className="mt-1 text-xs text-ink/60">Files over 10 MB upload directly to secure storage. Files are scanned and encrypted. Only you (and an advisor you choose) can open them.</p>
+      <p className="mt-1 text-xs text-ink/60">Up to 4 MB per file. Files are scanned and encrypted. Only you (and an advisor you choose) can open them.</p>
       {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
       {proposal && (
         <div className="mt-3 rounded-xl border border-ink/10 p-3 text-sm" role="region" aria-label="Profile suggestions">

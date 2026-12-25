@@ -67,7 +67,7 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
   const tab = (v: string, label: string) => <Link key={v} href={tabHref(v)} className={`rounded px-3 py-1.5 text-sm ${view === v ? "bg-neutral-900 text-white" : "border border-neutral-300 bg-white"}`}>{label}</Link>;
 
   return (
-    <main className="mx-auto max-w-6xl p-4">
+    <div className="mx-auto max-w-6xl p-4">
       <PageHeader title="Steps: the student journey" sub="Each track is a journey. Steps can be global, or specific to a country, university, programme edition or scholarship." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {sp1(q.imported) && <p className="mb-3 rounded bg-green-50 px-3 py-2 text-sm">Imported {sp1(q.imported)} legacy steps as drafts ({sp1(q.dropped)} legacy/credential fields dropped).</p>}
@@ -227,6 +227,6 @@ export default async function StepsPage({ searchParams }: { searchParams: SP }) 
           </div>
         </>
       )}
-    </main>
+    </div>
   );
 }

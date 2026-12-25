@@ -8,7 +8,7 @@ import {
   scholarshipEditionFromDb, scholarshipEditionToDb, scholarshipFromDb, scholarshipToDb, submissionFromDb, universityFromDb, uuidOrNull, uuidOrUndef,
   type EditionRow, type ProgramRow, type ScholarshipEditionRow, type ScholarshipRow, type UniversityRow,
 } from "./mappers";
-import { DEFAULT_TEMPLATES, matchesFilters, paginate, portalUrls, slugify, sortViews } from "./shared";
+import { DEFAULT_TEMPLATES, matchesFilters, portalUrls, slugify } from "./shared";
 
 type Db = PrismaClient;
 /** A transaction client or the client itself. */
@@ -85,36 +85,80 @@ export function createCatalogPrisma(db: Db, opts: { events?: CatalogEvents; now?
     return id;
   }
 
+  // Offset pagination in the database, in a fixed order (university, programme, newest year, id as the tie-break so pages never overlap).
+  const SEARCH_ORDER = [{ program: { university: { name: "asc" } } }, { program: { name: "asc" } }, { academicYear: "desc" }, { id: "asc" }] as const;
+  /** LIKE wildcards in user text are matched literally. */
+  const literal = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+
   const search = async (filters: ProgramSearchFilters, page?: { cursor?: string; limit?: number }) => {
+    const limit = Math.max(0, Math.floor(page?.limit ?? 50));
+    const start = Math.max(0, Math.floor(page?.cursor ? Number(page.cursor) || 0 : 0));
+    // The database has no "secondary" level (it is stored as "other" and read back as "other"), so that filter never matches.
+    if (filters.level === "secondary") return { items: [], nextCursor: null, total: 0 };
+    const tuitionCap = filters.tuitionMaxMinor !== undefined && !!filters.currency;
     const where = {
       reviewStatus: "published" as const,
       ...(filters.status ? { status: { in: filters.status } } : {}),
       ...(filters.intakeTerm ? { intakeTerm: filters.intakeTerm } : {}),
       ...(filters.academicYear ? { academicYear: filters.academicYear } : {}),
       ...(filters.hasScholarship ? { scholarshipProgramLinks: { some: { status: "confirmed" as const, scholarshipEdition: { reviewStatus: "published" as const } } } } : {}),
+      // Amount only: an edition without a total passes. The currency is checked below (it can live in field_meta).
+      ...(tuitionCap ? { OR: [{ tuitionTotal: null }, { tuitionTotal: { lte: filters.tuitionMaxMinor! / 100 } }] } : {}),
       program: {
         ...(filters.fields ? { fields: { hasSome: filters.fields } } : {}),
-        ...(filters.level ? { level: ({ phd: "doctoral", secondary: "other" } as Record<string, string>)[filters.level] ?? filters.level } : {}),
+        ...(filters.level ? { level: filters.level === "phd" ? "doctoral" : filters.level } : {}),
         ...(filters.language ? { language: filters.language } : {}),
         ...(filters.universityIds ? { universityId: { in: filters.universityIds.filter(isUuid) } } : {}),
         ...(filters.durationMaxMonths ? { durationMonths: { lte: filters.durationMaxMonths } } : {}),
-        ...(filters.text ? { OR: [{ name: { contains: filters.text, mode: "insensitive" as const } }, { university: { name: { contains: filters.text, mode: "insensitive" as const } } }] } : {}),
+        ...(filters.city ? { university: { city: { name: { equals: literal(filters.city), mode: "insensitive" as const } } } } : {}),
+        ...(filters.text ? { OR: [{ name: { contains: literal(filters.text), mode: "insensitive" as const } }, { university: { name: { contains: literal(filters.text), mode: "insensitive" as const } } }] } : {}),
       },
     };
-    const rows = await db.programEdition.findMany({ where: where as never, include: EDITION_INCLUDE });
-    const items = rows.map((r) => toView(r as never)).filter((v) => matchesFilters(v, filters)).sort(sortViews);
-    return { ...paginate(items, page), total: items.length };
+    const pageOf = (rows: unknown[], total: number) => ({ items: rows.map((r) => toView(r as never)), nextCursor: start + limit < total ? String(start + limit) : null, total });
+
+    // Three filters read values the database cannot compare as stored: the programme's FIRST field (an array position), the tuition
+    // currency (field_meta JSON, then the column, then SEK) and the application deadline (deadline_rounds JSON, then the column).
+    // For those, only the few columns needed are read for the rows that already pass every other filter; the page itself is loaded by id.
+    const residual: ProgramSearchFilters = {
+      ...(filters.fields ? { fields: filters.fields } : {}),
+      ...(tuitionCap ? { tuitionMaxMinor: filters.tuitionMaxMinor, currency: filters.currency } : {}),
+      ...(filters.deadlineWithinDays ? { deadlineWithinDays: filters.deadlineWithinDays } : {}),
+    };
+    if (Object.keys(residual).length) {
+      const light = await db.programEdition.findMany({
+        where: where as never, orderBy: SEARCH_ORDER as never,
+        select: { id: true, tuitionCurrency: true, tuitionTotal: true, fieldMeta: true, deadlineRounds: true, applicationDeadline: true, documentsDeadline: true, deadlineTz: true, program: { select: { fields: true } } },
+      });
+      // editionFromDb/matchesFilters only read the selected columns for these three filters, so the rules stay in one place.
+      const ids = light.filter((r) => matchesFilters({ edition: editionFromDb(r as never), program: { field: r.program.fields[0] ?? "other" } } as never, residual)).map((r) => r.id);
+      const pageIds = ids.slice(start, start + limit);
+      const rows = pageIds.length ? await db.programEdition.findMany({ where: { id: { in: pageIds } }, include: EDITION_INCLUDE }) : [];
+      const at = new Map(pageIds.map((id, i) => [id, i]));
+      return pageOf(rows.sort((a, b) => at.get(a.id)! - at.get(b.id)!), ids.length);
+    }
+    const [total, rows] = await Promise.all([
+      db.programEdition.count({ where: where as never }),
+      db.programEdition.findMany({ where: where as never, include: EDITION_INCLUDE, orderBy: SEARCH_ORDER as never, skip: start, take: limit }),
+    ]);
+    return pageOf(rows, total);
   };
 
   const publishedScholarshipWhere = { reviewStatus: "published" as const, status: { not: "archived" as const } };
   const sEdition = (r: unknown) => scholarshipEditionFromDb(r as ScholarshipEditionRow);
 
-  async function linkFromDb(l: { scholarshipEditionId: string; programEditionId: string; source: string; sourcePage: number | null; sourceId: string | null }): Promise<ScholarshipProgramLink> {
-    const src = l.sourceId ? await db.scholarshipSource.findUnique({ where: { id: l.sourceId } }) : null;
-    return {
-      scholarshipEditionId: l.scholarshipEditionId, programEditionId: l.programEditionId, scope: linkScopeFromDb(l.source),
-      source: { url: src?.url ?? "about:blank", quote: src?.quote ?? undefined, page: l.sourcePage ?? undefined, contentHash: src?.contentHash ?? undefined },
-    };
+  type LinkRow = { scholarshipEditionId: string; programEditionId: string; source: string; sourcePage: number | null; sourceId: string | null };
+  /** One query for all the sources the links point at (source_id has no relation in the schema, so it cannot be an include). */
+  async function linksFromDb(links: LinkRow[]): Promise<ScholarshipProgramLink[]> {
+    const ids = [...new Set(links.map((l) => l.sourceId).filter((id): id is string => !!id))];
+    const sources = ids.length ? await db.scholarshipSource.findMany({ where: { id: { in: ids } }, select: { id: true, url: true, quote: true, contentHash: true } }) : [];
+    const byId = new Map(sources.map((s) => [s.id, s]));
+    return links.map((l) => {
+      const src = l.sourceId ? byId.get(l.sourceId) : undefined;
+      return {
+        scholarshipEditionId: l.scholarshipEditionId, programEditionId: l.programEditionId, scope: linkScopeFromDb(l.source),
+        source: { url: src?.url ?? "about:blank", quote: src?.quote ?? undefined, page: l.sourcePage ?? undefined, contentHash: src?.contentHash ?? undefined },
+      };
+    });
   }
 
   const svc: CatalogService = {
@@ -165,9 +209,8 @@ export function createCatalogPrisma(db: Db, opts: { events?: CatalogEvents; now?
         where: { programEditionId: editionId, status: "confirmed", scholarshipEdition: publishedScholarshipWhere },
         include: { scholarshipEdition: { include: { ...SCHOLARSHIP_EDITION_INCLUDE, scholarship: { include: { scholarshipEditions: { select: { fieldMeta: true } } } } } } },
       });
-      return Promise.all(links.map(async (l) => ({
-        scholarship: scholarshipFromDb(l.scholarshipEdition.scholarship as never), edition: sEdition(l.scholarshipEdition), link: await linkFromDb(l),
-      })));
+      const mapped = await linksFromDb(links);
+      return links.map((l, i) => ({ scholarship: scholarshipFromDb(l.scholarshipEdition.scholarship as never), edition: sEdition(l.scholarshipEdition), link: mapped[i]! }));
     },
     async getScholarshipEdition(id) {
       if (!isUuid(id)) return null;
@@ -190,7 +233,7 @@ export function createCatalogPrisma(db: Db, opts: { events?: CatalogEvents; now?
           ...(f?.scholarshipEditionId ? { scholarshipEditionId: isUuid(f.scholarshipEditionId) ? f.scholarshipEditionId : "00000000-0000-0000-0000-000000000000" } : {}),
         },
       });
-      return Promise.all(rows.map(linkFromDb));
+      return linksFromDb(rows);
     },
     async listAdmissionPeriods() {
       const rows = await db.admissionPeriod.findMany({ orderBy: [{ academicYear: "desc" }, { term: "asc" }] });
@@ -420,7 +463,7 @@ export function createCatalogPrisma(db: Db, opts: { events?: CatalogEvents; now?
     async listLinks(id) {
       if (!isUuid(id)) return [];
       const rows = await db.scholarshipProgramLink.findMany({ where: { scholarshipEditionId: id } });
-      return Promise.all(rows.map(linkFromDb));
+      return linksFromDb(rows);
     },
   };
   void j;

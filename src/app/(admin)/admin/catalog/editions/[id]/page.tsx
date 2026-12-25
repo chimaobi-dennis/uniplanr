@@ -33,7 +33,7 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
   const readOnly = e.reviewStatus === "published";
   const pad = <T,>(a: T[]) => [...a, ...Array.from({ length: Math.max(0, ROWS - a.length) }, () => undefined as T | undefined)];
   return (
-    <main className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl p-4">
       <PageHeader title={`${v.program.name} · ${e.programCode}`} sub={`${v.university.name} · ${e.intakeTerm} ${e.academicYear}`} actions={<><Badge>{e.status}</Badge><Badge tone={readOnly ? "good" : "warn"}>{e.reviewStatus}</Badge></>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {e.needsVerification.length > 0 && <p className="mb-3 rounded bg-amber-50 px-3 py-2 text-sm text-amber-900">Needs verification: {e.needsVerification.join(", ")}</p>}
@@ -141,6 +141,6 @@ export default async function EditionPage({ params, searchParams }: { params: Pr
             <Form action={sendBackEdition} className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input name="reason" className={`${input} max-w-xs`} placeholder="Reason to send back" aria-label="Reason to send back" /><SubmitButton className={btn}>Send back</SubmitButton></Form></div>
         </Card>
       )}
-    </main>
+    </div>
   );
 }

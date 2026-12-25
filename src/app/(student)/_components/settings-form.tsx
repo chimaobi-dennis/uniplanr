@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Input } from "@/components/ui/field";
+import { Checkbox, Input, Select, type SelectOption } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { addPhoneAction, deleteAccountAction, exportDataAction, saveNotificationSettingsAction, setSmsConsentAction, verifyPhoneAction } from "../_actions";
 import { REMINDER_TYPES, type ChannelMatrix, type SmsState } from "../_lib/settings";
 
-export interface SettingsFormProps { matrix: ChannelMatrix; quietStart: string; quietEnd: string; timeZone: string; sms: SmsState; phoneMasked?: string; smsOptedIn: boolean }
+export interface SettingsFormProps { matrix: ChannelMatrix; quietStart: string; quietEnd: string; timeZone: string; timeZones: SelectOption[]; sms: SmsState; phoneMasked?: string; smsOptedIn: boolean }
 
 export function SettingsForm(p: SettingsFormProps) {
   const { toast } = useToast();
@@ -43,7 +43,7 @@ export function SettingsForm(p: SettingsFormProps) {
         <div className="grid gap-4 sm:grid-cols-3">
           <Input label="Quiet hours start" type="time" value={qs} onChange={(e) => setQs(e.target.value)} />
           <Input label="Quiet hours end" type="time" value={qe} onChange={(e) => setQe(e.target.value)} />
-          <Input label="Time zone" value={tz} onChange={(e) => setTz(e.target.value)} hint="IANA name, like Africa/Lagos" />
+          <Select label="Time zone" value={tz} onChange={(e) => setTz(e.target.value)} options={p.timeZones} hint="Quiet hours follow this time zone" />
         </div>
         {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         <Button variant="dark" loading={pending} onClick={() => start(async () => { const r = await saveNotificationSettingsAction({ matrix, quietStart: qs, quietEnd: qe, timeZone: tz }); setErr(r.ok ? null : r.error); say(r, "Settings saved"); })}>Save reminders</Button>

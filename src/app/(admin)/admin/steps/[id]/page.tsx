@@ -23,7 +23,7 @@ export default async function StepEditor({ params, searchParams }: { params: Pro
   const canPublish = ctx.actor.roles.some((r) => ["catalog_manager", "admin", "owner"].includes(r));
   const facts = relatedKnowledge(t, knowledge);
   return (
-    <main className="mx-auto max-w-6xl p-4">
+    <div className="mx-auto max-w-6xl p-4">
       <PageHeader title={t.title} sub={`${t.key} · v${t.version} · scope: ${scopeLabel(t.scope)} (${t.scope.mode})`} actions={<Badge tone={t.status === "published" ? "good" : "warn"}>{t.status}</Badge>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <BuilderLoader initial={t} tracks={tracks.map((x) => ({ key: x.key, name: x.name }))} siblingKeys={all.filter((x) => x.trackKey === t.trackKey && x.id !== t.id).map((x) => x.key)} />
@@ -41,6 +41,6 @@ export default async function StepEditor({ params, searchParams }: { params: Pro
           </Form>
         </Card>
       )}
-    </main>
+    </div>
   );
 }

@@ -109,7 +109,8 @@ export class OrderService {
   /** Price from the regional tier (data), coupon applied, then provider routing with fallback. */
   async createCheckout(req: CheckoutRequest): Promise<{ order: PaymentOrder; redirectUrl: string }> {
     if (!(await this.d.terms.hasAcceptedCurrent(req.userId))) throw new PaymentTermsError();
-    const dup = await this.d.orders.findByIdempotencyKey(req.userId, req.idempotencyKey);
+    const allAdapters = await this.d.adapters();
+    const { key: idempotencyKey, dup } = await this.resumable(req, allAdapters);
     if (dup?.checkoutUrl) return { order: dup, redirectUrl: dup.checkoutUrl };
 
     const cat = await this.d.catalog.get();
@@ -125,13 +126,13 @@ export class OrderService {
       couponCode = c.code;
     }
 
-    const adapters = await this.d.adapters();
+    const adapters = allAdapters;
     const route = await routeProviders(this.d.configStore, adapters, { country: req.country, currency: tier.currency, preferred: req.preferredProvider });
     if (!route.length) throw new ProviderUnavailableError("No payment provider available for this country/currency");
 
     const order: PaymentOrder = dup ?? {
       id: this.newId(), userId: req.userId, plan: req.plan, period: req.period, provider: route[0], status: "pending",
-      amountMinor: amount, currency: tier.currency, country: req.country, idempotencyKey: req.idempotencyKey,
+      amountMinor: amount, currency: tier.currency, country: req.country, idempotencyKey,
       couponCode, refundedMinor: 0, flags: [], createdAt: this.now(),
     };
 
@@ -150,6 +151,31 @@ export class OrderService {
       }
     }
     throw new ProviderUnavailableError(`All providers failed: ${lastErr instanceof Error ? lastErr.message : "unknown"}`);
+  }
+
+  /**
+   * Which order this request continues. The caller's key repeats for a while (one per user, plan and day), so a second click must not
+   * create a second order: a pending order whose provider session is still open is handed back. An order whose checkout failed,
+   * expired or was cancelled at the provider is dead: it is kept as it is (history, late webhooks) and the request moves on to the
+   * next key in the series (`key`, `key#2`, `key#3`, ...), which makes a new order and therefore a new provider session.
+   */
+  private async resumable(req: CheckoutRequest, adapters: Partial<Record<PaymentProviderKey, PaymentProvider>>): Promise<{ key: string; dup: PaymentOrder | null }> {
+    for (let attempt = 1; ; attempt++) {
+      const key = attempt === 1 ? req.idempotencyKey : `${req.idempotencyKey}#${attempt}`;
+      const dup = await this.d.orders.findByIdempotencyKey(req.userId, key);
+      if (!dup || !(await this.sessionIsDead(dup, adapters[dup.provider]))) return { key, dup };
+    }
+  }
+
+  private async sessionIsDead(order: PaymentOrder, adapter: PaymentProvider | undefined): Promise<boolean> {
+    if (order.status === "failed") return true;
+    if (order.status !== "pending" || !order.checkoutUrl || !adapter) return false;
+    // The "failed/expired" webhook may never have arrived: ask the provider before sending the customer back to this session.
+    let txn: Awaited<ReturnType<PaymentProvider["status"]>>;
+    try { txn = await adapter.status(order); } catch { return false; } // provider unreachable: the session we have is the best answer
+    if (txn?.status !== "failed") return false;
+    await this.d.orders.put({ ...order, status: "failed" });
+    return true;
   }
 
   /** Signature-verified, replay-safe. Provider-to-order matching by our id, else provider ref. */

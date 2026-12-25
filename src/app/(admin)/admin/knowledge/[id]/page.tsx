@@ -20,7 +20,7 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
   const versions = (await knowledgeVersions(id)).filter((v) => v.version !== e?.version);
   const problems = e ? knowledgePublishProblems(e) : [];
   return (
-    <main className="mx-auto max-w-4xl p-4">
+    <div className="mx-auto max-w-4xl p-4">
       <PageHeader title={e?.title ?? "New fact"} sub={e ? `v${e.version} · ${e.status} · a fact the chat can cite, not a student step` : "Draft. A fact the chat can cite, not a student step."} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Form action={saveKnowledge} className="space-y-3">
@@ -61,6 +61,6 @@ export default async function KnowledgeEditor({ params, searchParams }: { params
           </Card>
         </>
       )}
-    </main>
+    </div>
   );
 }

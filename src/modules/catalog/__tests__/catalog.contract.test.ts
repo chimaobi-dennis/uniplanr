@@ -161,6 +161,49 @@ describe.each([0, 1])("catalogue service %#", (i) => {
     expect((await cat.listEditionsForProgram(a.id)).map((e) => e.academicYear)).toEqual([2027, 2028]);
   });
 
+  it("search: same order, totals, pages and filter rules in every implementation", async () => {
+    const { cat, env } = get();
+    const tag = `zebrafin${randomUUID().slice(0, 6)}`;
+    const inDays = (n: number) => dl(new Date(Date.now() + n * 86_400_000).toISOString());
+    const alpha = await cat.saveUniversity(uni({ name: `Alpha ${tag}`, city: "Umxea" }), ACTOR);
+    const zeta = await cat.saveUniversity(uni({ name: `Zeta ${tag}`, city: "Um_ea" }), ACTOR);
+    const per = await cat.saveAdmissionPeriod(period(), ACTOR);
+    const mk = async (universityId: string, name: string, p: Partial<Program>, e: Partial<ProgramEdition>) => {
+      const pr = await cat.saveProgram(prog(universityId, { name, ...p }), ACTOR);
+      const ed = await cat.saveEditionDraft(edition(pr.id, per.id, e), ACTOR);
+      await cat.publishEdition(ed.id, CHECKER);
+      return ed.id;
+    };
+    const one = await mk(alpha.id, "One", { field: "physics" }, { deadlines: { application: inDays(10) }, tuition: { tuitionTotal: { amountMinor: 100_000, currency: "SEK" }, euFree: true } });
+    const two = await mk(alpha.id, "Two", {}, { deadlines: { application: inDays(100) }, tuition: { tuitionTotal: { amountMinor: 100_000, currency: "EUR" }, euFree: true } });
+    const under = await mk(zeta.id, "Night a_b", {}, { deadlines: { application: inDays(10) }, tuition: { tuitionTotal: { amountMinor: 900_000, currency: "SEK" }, euFree: true } });
+    const plain = await mk(zeta.id, "Night axb", {}, { deadlines: {}, tuition: { euFree: true } });
+    const ids = async (f: Parameters<CatalogService["searchEditions"]>[0], page?: { cursor?: string; limit?: number }) => { const r = await cat.searchEditions({ text: tag, ...f }, page); return { ids: r.items.map((v) => v.edition.id), next: r.nextCursor, total: r.total }; };
+
+    expect(await ids({})).toEqual({ ids: [one, two, under, plain], next: null, total: 4 });
+    expect(await ids({}, { limit: 3 })).toEqual({ ids: [one, two, under], next: "3", total: 4 });
+    expect(await ids({}, { limit: 3, cursor: "3" })).toEqual({ ids: [plain], next: null, total: 4 });
+    expect(await ids({ city: "um_ea" })).toMatchObject({ ids: [under, plain], total: 2 });
+    expect(await ids({ fields: ["physics"] })).toMatchObject({ ids: [one], total: 1 });
+    expect(await ids({ level: "secondary" })).toMatchObject({ ids: [], total: 0 });
+    // Tuition ceiling: over the cap or in another currency is out; an edition with no total stays in.
+    expect(await ids({ tuitionMaxMinor: 500_000, currency: "SEK" })).toMatchObject({ ids: [one, plain], total: 2 });
+    expect(await ids({ tuitionMaxMinor: 500_000, currency: "SEK" }, { limit: 1, cursor: "1" })).toEqual({ ids: [plain], next: null, total: 2 });
+    // Deadline window: needs a deadline, in the future, inside the window.
+    expect(await ids({ deadlineWithinDays: 30 })).toMatchObject({ ids: [one, under], total: 2 });
+    // "_" and "%" in the search text are literal characters, not wildcards.
+    expect((await cat.searchEditions({ text: "night a_b", universityIds: [zeta.id] })).items.map((v) => v.edition.id)).toEqual([under]);
+    expect((await cat.searchEditions({ text: "night a%", universityIds: [zeta.id] })).items).toHaveLength(0);
+
+    if (env.name.startsWith("prisma")) {
+      // The contract has one field per programme (the first stored one): a programme stored with two is found by its first only.
+      const row = await pgEnv!.client.programEdition.findUniqueOrThrow({ where: { id: one }, select: { programId: true } });
+      await pgEnv!.client.program.update({ where: { id: row.programId }, data: { fields: ["chemistry", "physics"] } });
+      expect(await ids({ fields: ["physics"] })).toMatchObject({ ids: [], total: 0 });
+      expect(await ids({ fields: ["chemistry"] })).toMatchObject({ ids: [one], total: 1 });
+    }
+  });
+
   it("portal templates are versioned and drive URLs", async () => {
     const { cat } = get();
     const t0 = await cat.getPortalTemplates();

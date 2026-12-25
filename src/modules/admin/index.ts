@@ -39,3 +39,6 @@ export { createSqlCommsOverrides } from "./services/comms-sql";
 export { createSqlSystemOverrides, KNOWN_JOBS } from "./services/system-sql";
 export { createSqlDashboardOverrides } from "./services/dashboard-sql";
 export { createAiConfigRepo } from "./config-repos";
+export { PAGE_SIZES, DEFAULT_PAGE_SIZE, parsePaging, pageOf, clampPage, createCatalogLists } from "./services/catalog-lists";
+export type { CatalogLists, Paging, Paged, EditionListFilter, EditionListRow, ProgrammeListRow, UniversityListRow, MergeImpact } from "./services/catalog-lists";
+export { createSqlCatalogLists } from "./services/catalog-lists-sql";

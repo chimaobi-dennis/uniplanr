@@ -4,9 +4,10 @@ import { apis } from "@/app/(student)/_lib/apis";
 
 import { revalidatePath } from "next/cache";
 import { AppError, type Guide, type NotificationPreferences, type ProfilePatch } from "@/contracts";
+import { failAction } from "./_lib/action-errors";
 import { loadStudent, requireStudent, applyOverlay } from "./_lib/context";
 import { programsOverride } from "./_lib/store";
-import { acceptOffer, DecisionError, isSelectionLocked, moveProgram, recordOutcome, type Outcome } from "./_lib/decisions";
+import { acceptOffer, isSelectionLocked, moveProgram, recordOutcome, type Outcome } from "./_lib/decisions";
 import { collectWrites, eventInstant, validateAnswers } from "./_lib/forms";
 import { matchImpact, type MatchImpact } from "./_lib/impact";
 import { revokeAccess, shareAccess, studentVault } from "./_lib/portal-access";
@@ -14,7 +15,7 @@ import { REMINDER_TYPES, isE164, normalizePhone, sanitizeMatrix, smsState, valid
 import { currentShare, setConfirmed, logActivity, markThreadRead, postStudentMessage, saveEvent, setMatrix, setPrograms, toggleSaved } from "./_lib/store";
 
 export type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; error: string; fieldErrors?: Record<string, string> };
-const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof AppError || e instanceof DecisionError || e instanceof Error ? e.message : "Something went wrong." });
+const fail = failAction;
 
 async function ownGuide(guideId: string, userId: string, actor: { userId: string | null; anonymousId: string | null }): Promise<Guide> {
   const g = await (await apis()).guides.getGuide(actor);

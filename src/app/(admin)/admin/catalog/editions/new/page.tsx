@@ -11,7 +11,7 @@ export default async function NewEditionPage({ searchParams }: { searchParams: S
   await connection(); // staff-only, per request: never prerendered at build
   const [, q, programs, periods] = await Promise.all([guardPage(P.catalogSubmit), searchParams, listPrograms(), listPeriods()]);
   return (
-    <main className="mx-auto max-w-3xl p-4">
+    <div className="mx-auto max-w-3xl p-4">
       <PageHeader title="New edition" sub="Creates a blank draft. Fill in requirements, then submit for review; publishing is a separate, manual step." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Card title="Programme and admission period">
@@ -26,6 +26,6 @@ export default async function NewEditionPage({ searchParams }: { searchParams: S
         </Form>
         {(programs.length === 0 || periods.length === 0) && <p className="mt-3 text-sm text-neutral-600">You need at least one programme and one admission period first (see Programmes and Periods).</p>}
       </Card>
-    </main>
+    </div>
   );
 }

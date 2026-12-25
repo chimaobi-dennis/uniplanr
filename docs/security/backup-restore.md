@@ -46,7 +46,7 @@ Pick the smallest tool that fixes the problem.
 **B. The database is lost or badly corrupted.**
 1. Put the site in maintenance mode if the app is still up (admin, System, Maintenance), or pause the Vercel deployment's traffic. Stop Inngest functions (otherwise reminders and retention run against a half-restored database).
 2. Dashboard, Database, Backups: choose the PITR timestamp (just before the incident) or the latest daily backup. Restoring replaces the project's data and takes the project offline for the duration; the time grows with database size.
-3. When it is back: check `GET /api/health` (database reachable, module modes real), then run `npx prisma migrate status` against `DIRECT_URL`. If the restore point is older than the latest migration, apply the missing ones with `npx prisma migrate deploy`. The newest migrations are `rate_limit` (20261222001300) and `retention` (20261222001400); check the list in `prisma/migrations`.
+3. When it is back: check `GET /api/health` (200; signed in as an admin it also lists database reachability and module modes), then run `npx prisma migrate status` against `DIRECT_URL`. If the restore point is older than the latest migration, apply the missing ones with `npx prisma migrate deploy`. The newest migrations are `rate_limit` (20261222001300) and `retention` (20261222001400); check the list in `prisma/migrations`.
 4. Re-apply anything the restore dropped: deletions requested after the restore point (see the audit log and support tickets), payments made after it (reconcile with each provider's dashboard; webhooks that were missed can be replayed from the provider side, and the handler is idempotent).
 5. Re-enable Inngest, lift maintenance, watch error reports (Sentry) and the admin Jobs page for an hour.
 

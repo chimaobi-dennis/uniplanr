@@ -13,7 +13,7 @@ export default async function PeriodsPage({ searchParams }: { searchParams: SP }
   const [, q, views, periods, tpl] = await Promise.all([guardPage(P.catalogRead), searchParams, listEditionViews(), listPeriods(), getTemplates()]);
   const eds = views.map((v) => v.edition).filter((e) => e.reviewStatus === "published");
   return (
-    <main className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl p-4">
       <PageHeader title="Admission periods and portal link templates" sub="Nothing hardcodes a period id or code. URLs are generated from these templates." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       <Table head={["Label", "Portal id", "Portal code", "Term", "Status"]}>
@@ -47,6 +47,6 @@ export default async function PeriodsPage({ searchParams }: { searchParams: SP }
         </Table>
         <Form action={runLinkCheck} className="mt-3"><SubmitButton className={btn}>Re-check links now</SubmitButton></Form>
       </Card>
-    </main>
+    </div>
   );
 }

@@ -63,6 +63,22 @@ describe("system settings on the real tables", () => {
     const a = createSqlRunLog(db), b = createSqlRunLog(db); // two instances
     expect(await a.claim("deadline-scan:2026-12-22T10:00")).toBe(true);
     expect(await b.claim("deadline-scan:2026-12-22T10:00")).toBe(false);
+    // finished work stays claimed for good; released work can be claimed again
+    await a.complete("deadline-scan:2026-12-22T10:00");
+    expect(await b.claim("deadline-scan:2026-12-22T10:00")).toBe(false);
+    expect(await a.claim("doc-purge:2026-12-22")).toBe(true);
+    await a.release("doc-purge:2026-12-22");
+    expect(await b.claim("doc-purge:2026-12-22")).toBe(true);
+    // a claim whose holder died is taken over once the lease has passed, but never after completion
+    expect(await b.claim("doc-purge:2026-12-22")).toBe(false);
+    await db.$executeRawUnsafe("UPDATE job_claim SET claimed_at = now() - interval '31 minutes' WHERE key LIKE 'doc-purge:%'");
+    expect(await a.claim("doc-purge:2026-12-22")).toBe(true);
+    await a.complete("doc-purge:2026-12-22");
+    await db.$executeRawUnsafe("UPDATE job_claim SET claimed_at = now() - interval '2 days'");
+    expect(await b.claim("doc-purge:2026-12-22")).toBe(false);
+    // a row written before leases existed (plain key, no lease row) still means "done"
+    await db.$executeRawUnsafe("INSERT INTO job_claim (key, claimed_at) VALUES ('rollforward:legacy', now() - interval '9 days')");
+    expect(await a.claim("rollforward:legacy")).toBe(false);
     // retry needs a trigger (Inngest); without one it says so
     await expect(sys.retryJob(ctx(), "budget-rollup")).rejects.toMatchObject({ code: "conflict" });
     const sent: string[] = [];

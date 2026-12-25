@@ -6,8 +6,9 @@ import { getIngestion } from "@/modules/ingestion";
 import { adminAction } from "@/modules/admin";
 import { enforce } from "@/lib/rate-limit";
 import { P } from "../catalog/_lib/permissions";
-import { runForm } from "../catalog/_lib/run";
-import { assertWithinCap, previewCost, selectBulkAccept, selectBulkAcceptNew } from "../catalog/_lib/rollforward";
+import { confirmed, runForm } from "../catalog/_lib/run";
+import { assertWithinCap, previewCost } from "../catalog/_lib/rollforward";
+import { previewBulkAccept, previewBulkAcceptNew } from "./bulk-preview";
 
 const reason = z.string().optional();
 const URL_KINDS = new Set(["portal_listing", "university_page", "si_pdf"]);
@@ -47,22 +48,27 @@ const decideAct = adminAction(P.catalogPublish, { schema: Decide, resource: (i) 
 });
 export async function decideItem(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(decideAct, fd, "/admin/ingestion/review"); }
 
-const Bulk = z.object({ jobId: z.string().optional(), reason: z.string().min(5, "Reason required") });
+/** The number the confirmation screen showed. The action counts again and refuses when the two differ. */
+const expected = z.coerce.number({ message: "Open the confirmation step first: it shows how many records this affects." }).int().min(0);
+function assertStillExpected(now: number, confirmedCount: number, what: string) {
+  if (now !== confirmedCount) throw new AppError("conflict", `The review queue changed: this would now accept ${now} ${what}, but you confirmed ${confirmedCount}. Nothing was changed. Reload the page to see the new number, then confirm again.`);
+}
+const Bulk = z.object({ jobId: z.string().optional(), reason: z.string().min(5, "Reason required"), confirm: confirmed, expected });
 const bulkAct = adminAction(P.catalogPublish, { schema: Bulk }, async (ctx, i) => {
   const ing = getIngestion();
-  const { items } = await ing.listReviewItems({ jobId: i.jobId || undefined, status: "pending" }, { limit: 200 });
-  const { accept, refuse } = selectBulkAccept(items);
+  const { accept, refuse } = await previewBulkAccept(i.jobId);
+  assertStillExpected(accept.length, i.expected, "items");
   for (const it of accept) await ing.approve(it.id, ctx.actor.userId);
   await ctx.write("review.bulk_accept", { type: "ingestion_job", id: i.jobId || "all" }, { after: { accepted: accept.length, refused: refuse.length } }, i.reason);
   return { accepted: accept.length, refused: refuse.length };
 });
 export async function bulkAccept(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(bulkAct, fd, "/admin/ingestion/review", (d) => `/admin/ingestion/review?accepted=${d.accepted}&refused=${d.refused}`); }
 
-const BulkNew = z.object({ jobId: z.string().optional(), reason: z.string().min(5, "Reason required") });
+const BulkNew = z.object({ jobId: z.string().optional(), reason: z.string().min(5, "Reason required"), confirm: confirmed, expected });
 const bulkNewAct = adminAction(P.catalogPublish, { schema: BulkNew }, async (ctx, i) => {
   const ing = getIngestion();
-  const { items } = await ing.listReviewItems({ jobId: i.jobId || undefined, status: "pending", kind: "new_edition" }, { limit: 1000 });
-  const { accept, refuse } = selectBulkAcceptNew(items);
+  const { accept, refuse } = await previewBulkAcceptNew(i.jobId);
+  assertStillExpected(accept.length, i.expected, "new programmes");
   let written = 0, notApplied = 0;
   for (const it of accept) {
     const r = await ing.approve(it.id, ctx.actor.userId);
@@ -73,7 +79,7 @@ const bulkNewAct = adminAction(P.catalogPublish, { schema: BulkNew }, async (ctx
 });
 export async function bulkAcceptNew(_prev: FormState, fd: FormData): Promise<FormState> { return runForm(bulkNewAct, fd, "/admin/ingestion/review", (d) => `/admin/ingestion/review?acceptedNew=${d.accepted}&refused=${d.refused}&written=${d.written}&notApplied=${d.notApplied}`); }
 
-const PublishAll = z.object({ reason: z.string().min(5, "Reason required") });
+const PublishAll = z.object({ reason: z.string().min(5, "Reason required"), confirm: confirmed });
 const publishAllAct = adminAction(P.catalogPublish, { schema: PublishAll }, async (ctx, i) => {
   const ing = getIngestion();
   if (!ing.publishAllReviewed) throw new AppError("conflict", "Publishing is not available in this mode.");

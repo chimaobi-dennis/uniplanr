@@ -56,8 +56,8 @@ export function withSearchPath<T extends RawCapable>(client: T, schema: string):
 export interface DbFactories {
   /** `new PrismaClient({ adapter: new PrismaPg({ connectionString, ...(poolMax ? { max: poolMax } : {}) }, { schema }) })` */
   createPrisma(connectionString: string, schema: string, poolMax?: number): Promise<{ $disconnect(): Promise<void> }>;
-  /** One cheap query pair against the same database; must enforce its own timeout. */
-  probe(connectionString: string, schema: string, timeoutMs: number): Promise<{ schemaPresent: boolean }>;
+  /** One cheap query on the SHARED client (no new pool per call); must enforce its own timeout. */
+  probe(client: unknown, schema: string, timeoutMs: number): Promise<{ schemaPresent: boolean }>;
 }
 
 export const defaultDbFactories: DbFactories = {
@@ -69,14 +69,16 @@ export const defaultDbFactories: DbFactories = {
     if (counting) (client as unknown as { $on(e: string, cb: (q: { duration: number; query?: string }) => void): void }).$on("query", (q) => console.log(`[dbq] ${q.duration}ms ${(q.query ?? "").replace(/\s+/g, " ").slice(0, 120)}`));
     return withSearchPath(client as unknown as RawCapable, schema) as unknown as typeof client;
   },
-  async probe(connectionString, schema, timeoutMs) {
-    const { Pool } = await import("pg");
-    const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: timeoutMs, statement_timeout: timeoutMs, idleTimeoutMillis: 1000 });
+  async probe(client, schema, timeoutMs) {
+    const run = (client as { $queryRawUnsafe<T>(sql: string, ...v: unknown[]): Promise<T> }).$queryRawUnsafe<{ ok: boolean }[]>("select to_regclass($1) is not null as ok", `${schema}.role`);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error("probe timed out"), { name: "TimeoutError" })), timeoutMs); });
     try {
-      const r = await pool.query<{ ok: boolean }>("select to_regclass($1) is not null as ok", [`${schema}.role`]);
-      return { schemaPresent: r.rows[0]?.ok === true };
+      const rows = await Promise.race([run, timeout]);
+      return { schemaPresent: rows[0]?.ok === true };
     } finally {
-      await pool.end().catch(() => undefined);
+      clearTimeout(timer);
+      run.catch(() => undefined); // a query that loses the race must not surface as an unhandled rejection
     }
   },
 };
@@ -87,14 +89,16 @@ export function createDb(env: EnvRecord = process.env, factories: DbFactories = 
     return { mode: "memory", schema, client: async () => null, ping: async () => ({ reachable: false, schemaPresent: false, latencyMs: 0, error: "DATABASE_URL not set (memory mode)" }), close: async () => undefined };
   }
   let client: Promise<{ $disconnect(): Promise<void> }> | undefined;
+  const getClient = () => (client ??= factories.createPrisma(url, schema, Number(env.DATABASE_POOL_MAX) || undefined));
   return {
     mode: "prisma",
     schema,
-    client: () => (client ??= factories.createPrisma(url, schema, Number(env.DATABASE_POOL_MAX) || undefined)),
+    client: getClient,
     async ping() {
       const t0 = Date.now();
       try {
-        const { schemaPresent } = await factories.probe(url, schema, 3000);
+        // The health probe reuses the application's client and pool: it must never open connections of its own.
+        const { schemaPresent } = await factories.probe(await getClient(), schema, 3000);
         return { reachable: true, schemaPresent, latencyMs: Date.now() - t0 };
       } catch (e) {
         // Never echo the driver message: it can contain the host or user name.

@@ -1,4 +1,4 @@
-import type { JobPorts, LinkHealth, RollupRow } from "./ports";
+import { runClaimed, type JobPorts, type LinkHealth, type RollupRow } from "./ports";
 
 export type JobResult<T extends object = Record<string, never>> = ({ skipped: string } | ({ skipped?: undefined } & T));
 const DAY = 86_400_000;
@@ -13,16 +13,20 @@ const isoWeek = (d: Date) => { const t = new Date(Date.UTC(d.getUTCFullYear(), d
 export async function scanDeadlineReminders(p: JobPorts, slot?: string): Promise<JobResult<{ scheduled: number; failed: number; ticked: boolean }>> {
   const now = p.now();
   if (!p.deadlines) return { skipped: "guides exposes no deadline feed (listBetween)" };
-  if (!(await p.runs.claim(`deadline-scan:${slot ?? now.toISOString().slice(0, 16)}`))) return { skipped: "already ran for this slot" };
-  const due = await p.deadlines.listBetween(now, new Date(+now + p.config.reminderHorizonDays * DAY));
-  let scheduled = 0, failed = 0;
-  for (const d of due) {
-    try { await p.notifications.scheduleForDeadline(d.userId, d.ref, d.deadline); scheduled++; }
-    catch (e) { failed++; p.log("warn", "deadline schedule failed", { ref: d.ref, err: e instanceof Error ? e.name : "error" }); }
-  }
-  let ticked = false;
-  if (p.notifications.tick) { await p.notifications.tick(now); ticked = true; }
-  return { scheduled, failed, ticked };
+  const deadlines = p.deadlines;
+  // The slot counts as done only when the scan and the send both finished: a crash before that leaves it open for the retry.
+  const run = await runClaimed(p.runs, `deadline-scan:${slot ?? now.toISOString().slice(0, 16)}`, async () => {
+    const due = await deadlines.listBetween(now, new Date(+now + p.config.reminderHorizonDays * DAY));
+    let scheduled = 0, failed = 0;
+    for (const d of due) {
+      try { await p.notifications.scheduleForDeadline(d.userId, d.ref, d.deadline); scheduled++; }
+      catch (e) { failed++; p.log("warn", "deadline schedule failed", { ref: d.ref, err: e instanceof Error ? e.name : "error" }); }
+    }
+    let ticked = false;
+    if (p.notifications.tick) { await p.notifications.tick(now); ticked = true; }
+    return { scheduled, failed, ticked };
+  });
+  return run.ran ? run.result : { skipped: "already ran for this slot" };
 }
 
 interface Spend { used: number; cap: number }
@@ -37,52 +41,55 @@ async function startCapped(p: JobPorts, spend: Spend, source: Parameters<JobPort
 }
 
 /**
+ * One period under a claim. The claim is kept only when an ingestion run really started: a run refused by the spending cap, or a
+ * start that threw, gives the period back so a later invocation picks it up.
+ */
+async function startPeriodRuns(p: JobPorts, periods: { id: string }[], keyOf: (periodId: string) => string) {
+  const spend: Spend = { used: 0, cap: p.config.perInvocationCostCapMicroUsd };
+  const started: string[] = [], skippedPeriods: string[] = [];
+  let capped = false;
+  for (const per of periods) {
+    const run = await runClaimed(p.runs, keyOf(per.id), () => startCapped(p, spend, { kind: "portal_listing", admissionPeriodId: per.id }), (job) => job !== null);
+    if (!run.ran) { skippedPeriods.push(per.id); continue; }
+    if (!run.result) { capped = true; break; }
+    started.push(run.result.id);
+  }
+  return { started, skippedPeriods, capped, spentMicroUsd: spend.used };
+}
+
+/**
  * 2a. Roll-forward: when an admission period opens, clone last round into drafts via a portal listing run (reviewed by humans, never auto-published).
  * Each period rolls forward once ever (claim key), capped per run and per invocation.
  */
 export async function runRollForward(p: JobPorts): Promise<JobResult<{ started: string[]; skippedPeriods: string[]; capped: boolean; spentMicroUsd: number }>> {
   const now = p.now();
   const periods = (await p.catalog.listAdmissionPeriods()).filter((x) => x.status === "open" || (x.status === "upcoming" && x.opensAt && Date.parse(x.opensAt) <= +now));
-  const spend: Spend = { used: 0, cap: p.config.perInvocationCostCapMicroUsd };
-  const started: string[] = [], skippedPeriods: string[] = [];
-  let capped = false;
-  for (const per of periods) {
-    if (!(await p.runs.claim(`rollforward:${per.id}`))) { skippedPeriods.push(per.id); continue; }
-    const job = await startCapped(p, spend, { kind: "portal_listing", admissionPeriodId: per.id });
-    if (!job) { capped = true; break; }
-    started.push(job.id);
-  }
-  return { started, skippedPeriods, capped, spentMicroUsd: spend.used };
+  return startPeriodRuns(p, periods, (id) => `rollforward:${id}`);
 }
 
 /** 2b. Weekly ingestion refresh of every open period (keeps fees, deadlines and links current). One run per period per ISO week. */
 export async function runIngestionRefresh(p: JobPorts): Promise<JobResult<{ started: string[]; skippedPeriods: string[]; capped: boolean; spentMicroUsd: number }>> {
   const now = p.now();
   const open = (await p.catalog.listAdmissionPeriods()).filter((x) => x.status === "open");
-  const spend: Spend = { used: 0, cap: p.config.perInvocationCostCapMicroUsd };
-  const started: string[] = [], skippedPeriods: string[] = [];
-  let capped = false;
-  for (const per of open) {
-    if (!(await p.runs.claim(`refresh:${per.id}:${isoWeek(now)}`))) { skippedPeriods.push(per.id); continue; }
-    const job = await startCapped(p, spend, { kind: "portal_listing", admissionPeriodId: per.id });
-    if (!job) { capped = true; break; }
-    started.push(job.id);
-  }
-  return { started, skippedPeriods, capped, spentMicroUsd: spend.used };
+  return startPeriodRuns(p, open, (id) => `refresh:${id}:${isoWeek(now)}`);
 }
 
 /** 3. Hard-delete soft-deleted documents older than the retention window. */
 export async function purgeDeletedDocuments(p: JobPorts): Promise<JobResult<{ purged: number; cutoff: string }>> {
   if (!p.documents.purgeDeleted) return { skipped: "documents exposes no purgeDeleted" };
   const cutoff = new Date(+p.now() - p.config.documentRetentionDays * DAY);
-  if (!(await p.runs.claim(`doc-purge:${isoDay(p.now())}`))) return { skipped: "already ran today" };
-  return { purged: await p.documents.purgeDeleted(cutoff), cutoff: cutoff.toISOString() };
+  const purge = p.documents.purgeDeleted;
+  const run = await runClaimed(p.runs, `doc-purge:${isoDay(p.now())}`, () => purge(cutoff));
+  return run.ran ? { purged: run.result, cutoff: cutoff.toISOString() } : { skipped: "already ran today" };
 }
 
 /** 4. Portal link health: HEAD-check generated URLs in bounded batches; record only changes; announce broken ones via the event bus. */
 export async function checkLinkHealth(p: JobPorts): Promise<JobResult<{ checked: number; broken: string[]; recorded: number }>> {
   const now = p.now();
-  if (!(await p.runs.claim(`link-health:${now.toISOString().slice(0, 13)}`))) return { skipped: "already ran this hour" };
+  const run = await runClaimed(p.runs, `link-health:${now.toISOString().slice(0, 13)}`, () => checkLinks(p, now));
+  return run.ran ? run.result : { skipped: "already ran this hour" };
+}
+async function checkLinks(p: JobPorts, now: Date) {
   const links = (await p.catalog.listPortalLinks()).slice(0, p.config.linkCheckBatch);
   const results = new Map<string, LinkHealth>();
   let i = 0;
@@ -136,10 +143,12 @@ export async function expireScholarships(p: JobPorts): Promise<JobResult<{ expir
   const expired: string[] = [];
   for (const e of due) {
     if (!p.catalog.expireScholarshipEdition) continue;
-    if (!(await p.runs.claim(`scholarship-expire:${e.id}`))) continue;
-    await p.catalog.expireScholarshipEdition(e.id);
-    await p.events.emit("scholarship.expired", { scholarshipEditionId: e.id });
-    expired.push(e.id);
+    const expire = p.catalog.expireScholarshipEdition;
+    const run = await runClaimed(p.runs, `scholarship-expire:${e.id}`, async () => {
+      await expire(e.id);
+      await p.events.emit("scholarship.expired", { scholarshipEditionId: e.id });
+    });
+    if (run.ran) expired.push(e.id);
   }
   return { expired: p.catalog.expireScholarshipEdition ? expired : due.map((e) => e.id), dryRun: !p.catalog.expireScholarshipEdition };
 }
@@ -152,7 +161,11 @@ export async function expireScholarships(p: JobPorts): Promise<JobResult<{ expir
 export async function runRetention(p: JobPorts): Promise<JobResult<{ anonymousSessions: number; anonymousChats: number; chats: number; auditRows: number; failed: string[]; cutoffs: Record<string, string> }>> {
   if (!p.retention) return { skipped: "no retention capability (database not configured)" };
   const now = p.now();
-  if (!(await p.runs.claim(`retention:${isoDay(now)}`))) return { skipped: "already ran today" };
+  // The day counts as done only when all three purges succeeded: with a failed step the day stays open for a retry (purges are repeatable).
+  const run = await runClaimed(p.runs, `retention:${isoDay(now)}`, () => purgeExpired(p, now), (out) => out.failed.length === 0);
+  return run.ran ? run.result : { skipped: "already ran today" };
+}
+async function purgeExpired(p: JobPorts, now: Date) {
   const cut = (days: number) => new Date(+now - days * DAY);
   const cutoffs = { anonymousSessions: cut(p.config.anonymousSessionRetentionDays), chats: cut(p.config.chatRetentionDays), auditRows: cut(p.config.auditRetentionDays) };
   const out = { anonymousSessions: 0, anonymousChats: 0, chats: 0, auditRows: 0, failed: [] as string[], cutoffs: Object.fromEntries(Object.entries(cutoffs).map(([k, v]) => [k, v.toISOString()])) };

@@ -18,7 +18,7 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
   const broken = eds.filter((e) => e.portal.linkHealth === "broken").length;
   const byKind = pending.items.reduce<Record<string, number>>((m, i) => ((m[i.kind] = (m[i.kind] ?? 0) + 1), m), {});
   return (
-    <main className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl p-4">
       <PageHeader title="Ingestion" sub="Sources, runs, failures, costs and link health." actions={<Link className={btnPrimary} href="/admin/ingestion/review">Review queue ({pending.items.length})</Link>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {run && (
@@ -62,6 +62,6 @@ export default async function IngestionPage({ searchParams }: { searchParams: SP
         )}
       </Card>
       <Card title="Queue by kind"><Table head={["Kind", "Items"]}>{Object.entries(byKind).map(([k, n]) => <tr key={k}><td className="px-2 py-2"><Link className="underline" href={`/admin/ingestion/review?kind=${k}`}>{k}</Link></td><td className="px-2 py-2">{n}</td></tr>)}</Table></Card>
-    </main>
+    </div>
   );
 }

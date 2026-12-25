@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import type { ActionResult } from "@/modules/admin";
 import { failure, type FormState } from "@/components/ui/form-state";
 
@@ -15,6 +16,12 @@ export async function runForm<R>(act: (raw: unknown) => Promise<ActionResult<R>>
   const target = okTo ? okTo(r.data) : back;
   redirect(`${target}${target.includes("?") ? "&" : "?"}ok=1`);
 }
+
+/**
+ * Server-side half of the confirmation step (ConfirmCheck in the admin UI): an action that touches many records or cannot be undone
+ * refuses to run unless the confirmation box was ticked, whatever the browser did.
+ */
+export const confirmed = z.literal("yes", { error: "Tick the confirmation box: it says what this will change." });
 
 export const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : undefined);
 

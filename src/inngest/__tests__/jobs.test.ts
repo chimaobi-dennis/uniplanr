@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEventBus } from "@/server/events";
-import { checkLinkHealth, expireScholarships, purgeDeletedDocuments, rollupBudgets, runIngestionRefresh, runRollForward, scanDeadlineReminders } from "../jobs";
+import { checkLinkHealth, expireScholarships, purgeDeletedDocuments, rollupBudgets, runIngestionRefresh, runRetention, runRollForward, scanDeadlineReminders } from "../jobs";
 import { DEFAULT_JOB_CONFIG, createMemoryRunLog, jobConfigFromEnv, type JobPorts } from "../ports";
 import { httpLinkCheck } from "../ports-from-container";
 
@@ -136,6 +136,67 @@ describe("scholarship expiry", () => {
     const p = ports();
     p.catalog.expireScholarshipEdition = undefined;
     expect(await expireScholarships(p)).toEqual({ expired: ["s-old", "s-dl"], dryRun: true });
+  });
+});
+
+describe("a job that fails midway is retried, not skipped as already run", () => {
+  const boom = () => Promise.reject(new Error("boom"));
+  it("deadline scan: a crash while sending leaves the slot open; it closes once the run finishes", async () => {
+    const p = ports();
+    (p.notifications.tick as ReturnType<typeof vi.fn>).mockImplementationOnce(boom);
+    await expect(scanDeadlineReminders(p, "s1")).rejects.toThrow("boom");
+    expect(await scanDeadlineReminders(p, "s1")).toEqual({ scheduled: 2, failed: 0, ticked: true });
+    expect(await scanDeadlineReminders(p, "s1")).toEqual({ skipped: "already ran for this slot" });
+  });
+  it("document purge and link health run again after a failure", async () => {
+    const p = ports();
+    (p.documents.purgeDeleted as ReturnType<typeof vi.fn>).mockImplementationOnce(boom);
+    await expect(purgeDeletedDocuments(p)).rejects.toThrow("boom");
+    expect(await purgeDeletedDocuments(p)).toMatchObject({ purged: 3 });
+    expect(await purgeDeletedDocuments(p)).toEqual({ skipped: "already ran today" });
+    (p.catalog.listPortalLinks as ReturnType<typeof vi.fn>).mockImplementationOnce(boom);
+    await expect(checkLinkHealth(p)).rejects.toThrow("boom");
+    expect(await checkLinkHealth(p)).toMatchObject({ checked: 2 });
+    expect((await checkLinkHealth(p)).skipped).toBe("already ran this hour");
+  });
+  it("roll-forward: a period whose ingestion failed to start, or was refused by the spending cap, is picked up next time", async () => {
+    const p = ports();
+    (p.ingestion.startIngestion as ReturnType<typeof vi.fn>).mockImplementationOnce(boom);
+    await expect(runRollForward(p)).rejects.toThrow("boom");
+    expect(await runRollForward(p)).toMatchObject({ started: ["job-p-open"], skippedPeriods: [] });
+    expect(await runRollForward(p)).toMatchObject({ started: [], skippedPeriods: ["p-open"] });
+
+    const q = ports({ config: { ...DEFAULT_JOB_CONFIG, perRunCostCapMicroUsd: 600, perInvocationCostCapMicroUsd: 1000 } });
+    (q.catalog.listAdmissionPeriods as ReturnType<typeof vi.fn>).mockResolvedValue(["a", "b", "c"].map((id) => ({ id, label: id, status: "open" })));
+    expect(await runRollForward(q)).toMatchObject({ started: ["job-a", "job-b"], capped: true });
+    expect(await runRollForward(q)).toMatchObject({ started: ["job-c"], skippedPeriods: ["a", "b"], capped: false }); // c was not burnt by the cap
+  });
+  it("scholarship expiry: an edition whose archive failed is expired by the next run", async () => {
+    const p = ports();
+    (p.catalog.expireScholarshipEdition as ReturnType<typeof vi.fn>).mockImplementationOnce(boom);
+    await expect(expireScholarships(p)).rejects.toThrow("boom");
+    expect(await expireScholarships(p)).toEqual({ expired: ["s-old", "s-dl"], dryRun: false });
+    expect(await expireScholarships(p)).toEqual({ expired: [], dryRun: false });
+  });
+  it("retention: a day with a failed purge stays open; a clean day is closed", async () => {
+    const retention = { purgeAnonymousSessions: vi.fn(async () => ({ sessions: 1, conversations: 1 })), purgeConversations: vi.fn(async () => 2), purgeAuditLogs: vi.fn(async () => 3) };
+    const p = ports({ retention });
+    retention.purgeConversations.mockImplementationOnce(boom);
+    expect(await runRetention(p)).toMatchObject({ failed: ["chats"], auditRows: 3 });
+    expect(await runRetention(p)).toMatchObject({ failed: [], chats: 2 });
+    expect(await runRetention(p)).toEqual({ skipped: "already ran today" });
+  });
+  it("a claim left behind by a killed process expires; a completed one never does", async () => {
+    let t = +NOW;
+    const runs = createMemoryRunLog(() => new Date(t), 30 * 60_000);
+    expect(await runs.claim("k")).toBe(true); // the process dies here: no complete, no release
+    t += 29 * 60_000;
+    expect(await runs.claim("k")).toBe(false);
+    t += 2 * 60_000;
+    expect(await runs.claim("k")).toBe(true);
+    await runs.complete("k");
+    t += 24 * 3_600_000;
+    expect(await runs.claim("k")).toBe(false);
   });
 });
 

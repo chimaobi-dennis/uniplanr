@@ -66,6 +66,8 @@ export function createBillingReal(): BillingApi {
       const rt = getBillingRuntime();
       const who = await rt.contact(userId);
       if (!who) throw new Error("User not found");
+      // One key per user, plan and day so repeated clicks share an order. A failed or expired checkout does not block the rest of the
+      // day: OrderService moves to the next key in the series and asks the provider for a new session.
       const day = rt.now().toISOString().slice(0, 10);
       const c = country ?? who.country ?? "";
       const r = await rt.orders.createCheckout({

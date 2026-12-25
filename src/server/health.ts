@@ -35,3 +35,8 @@ export async function buildHealth(c: Container, env: Record<string, string | und
     memoryBacked: [...c.memoryBacked], productionBlockers: problems, warnings,
   };
 }
+
+/** What an unauthenticated caller may see: the status word and nothing else (no versions, module modes, schema, env names or timings). */
+export function publicHealth(r: Pick<HealthReport, "status">): { status: HealthReport["status"] } {
+  return { status: r.status };
+}

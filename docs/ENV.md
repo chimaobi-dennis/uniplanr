@@ -83,7 +83,7 @@ Names only: values live in `.env.local` (git-ignored) and the Vercel project set
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | app | optional | Shared rate-limit store. Without both, limits use the database table `rate_limit_bucket`. |
 | `LOG_LEVEL` | app | optional | `debug`, `info` (default), `warn`, `error`. |
 | `NEXT_PUBLIC_POSTHOG_KEY` | analytics | optional | |
-| `VERCEL_GIT_COMMIT_SHA` | `/api/health` | set by Vercel | Shown as a 7-character commit id. |
+| `VERCEL_GIT_COMMIT_SHA` | `/api/health` | set by Vercel | Shown as a 7-character commit id in the full report (staff session with `system.read` only). |
 
 ## Function region (performance)
 

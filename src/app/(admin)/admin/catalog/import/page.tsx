@@ -11,7 +11,7 @@ export default async function ImportPage({ searchParams }: { searchParams: SP })
   await connection(); // staff-only, per request: never prerendered at build
   const [, q] = await Promise.all([guardPage(P.catalogEdit), searchParams]);
   return (
-    <main className="mx-auto max-w-4xl p-4">
+    <div className="mx-auto max-w-4xl p-4">
       <PageHeader title="Import corrections / export" sub="Imports are validated first (dry run). Applying writes drafts only, never published data." actions={<><Link className={btn} href="/admin/catalog/export?format=csv">Export CSV</Link><Link className={btn} href="/admin/catalog/export?format=json">Export JSON</Link></>} />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {q.valid !== undefined && (
@@ -23,6 +23,6 @@ export default async function ImportPage({ searchParams }: { searchParams: SP })
         <input name="reason" className={input} placeholder="Reason" aria-label="Reason" />
         <div className="flex gap-2"><SubmitButton className={btn}>Dry run</SubmitButton><SubmitButton name="apply" value="1" className={btnPrimary}>Apply valid file as drafts</SubmitButton></div>
       </Form>
-    </main>
+    </div>
   );
 }

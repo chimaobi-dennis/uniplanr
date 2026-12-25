@@ -6,6 +6,7 @@ import { getAccounts } from "@/modules/accounts";
 import { getDocuments } from "@/modules/documents";
 import { enforce } from "@/lib/rate-limit";
 import type { DocumentTone, DocumentLength } from "@/modules/documents";
+import { MAX_INLINE_UPLOAD_BYTES, UPLOAD_TOO_LARGE } from "./_lib/upload-limits";
 
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: ErrorBody };
 
@@ -55,6 +56,7 @@ export async function uploadAction(formData: FormData): Promise<ActionResult<{ i
   return run(async (u) => {
     const file = formData.get("file");
     if (!(file instanceof File) || !file.size) throw new AppError("validation_failed", "Choose a file to upload.");
+    if (file.size > MAX_INLINE_UPLOAD_BYTES) throw new AppError("validation_failed", UPLOAD_TOO_LARGE);
     const docType = String(formData.get("docType") ?? "other");
     const t = String(formData.get("target") ?? "");
     const [type, ...rest] = t.split(":");

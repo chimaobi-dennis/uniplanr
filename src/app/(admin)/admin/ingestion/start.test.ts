@@ -80,12 +80,24 @@ describe("Start run (admin ingestion)", () => {
     };
     const noReason = await call(bulkAcceptNew, { jobId: job.id });
     expect(noReason.state).toMatchObject({ ok: false });
-    const r = await call(bulkAcceptNew, { jobId: job.id, reason: "Loading the autumn list" });
+    const approved = async () => (await getIngestion().listReviewItems({ jobId: job.id })).items.filter((i) => i.status === "approved").length;
+    // The confirmation step is enforced by the server: no tick, no count, or a count that no longer matches -> nothing is accepted.
+    const noTick = await call(bulkAcceptNew, { jobId: job.id, reason: "Loading the autumn list", expected: "1" });
+    expect(noTick.state).toMatchObject({ ok: false });
+    expect(JSON.stringify(noTick.state)).toContain("Tick the confirmation box");
+    const noCount = await call(bulkAcceptNew, { jobId: job.id, reason: "Loading the autumn list", confirm: "yes" });
+    expect(noCount.state).toMatchObject({ ok: false });
+    const stale = await call(bulkAcceptNew, { jobId: job.id, reason: "Loading the autumn list", confirm: "yes", expected: "2" });
+    expect(stale.state?.formError).toMatch(/would now accept 1 new programmes, but you confirmed 2/);
+    expect(await approved()).toBe(0);
+    const r = await call(bulkAcceptNew, { jobId: job.id, reason: "Loading the autumn list", confirm: "yes", expected: "1" });
     expect(r.redirect).toContain("acceptedNew=1");
     expect(r.redirect).toContain("refused=1");
     const { items } = await getIngestion().listReviewItems({ jobId: job.id });
     expect(items.filter((i) => i.status === "approved")).toHaveLength(1);
-    const pub = await call(publishReviewedEditions, { reason: "Autumn 2027 list reviewed" });
+    const pubNoTick = await call(publishReviewedEditions, { reason: "Autumn 2027 list reviewed" });
+    expect(pubNoTick.state).toMatchObject({ ok: false });
+    const pub = await call(publishReviewedEditions, { reason: "Autumn 2027 list reviewed", confirm: "yes" });
     expect(pub.redirect).toContain("published=0");
   });
 });

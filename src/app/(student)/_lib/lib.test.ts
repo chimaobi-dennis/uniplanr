@@ -61,6 +61,11 @@ describe("plan", () => {
         }
       }
     }
+    // The database key is "pre-arrival" (hyphen); the fixtures above use "pre_arrival". Both are free.
+    const pre = g.tracks.find((t) => t.key === "pre_arrival")!;
+    for (const key of ["pre-arrival", "pre_arrival"]) {
+      expect(trackLock({ ...pre, key, gating: { ...pre.gating, entitlement: "advisor" } }, accepted, fixtureEntitlements("u", "free")), key).toEqual({ locked: false });
+    }
     // the only plan-gated track is scholarships
     expect(g.tracks.filter((t) => t.gating.entitlement).map((t) => t.key)).toEqual(["scholarships"]);
   });

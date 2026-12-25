@@ -224,6 +224,53 @@ describe("order service", () => {
     expect(b.order.id).toBe(a.order.id);
     expect((await s.orders.list()).length).toBe(1);
   });
+  it("a failed checkout gets a new order and a new provider session on the next attempt; the new pending one is then reused", async () => {
+    const s = await setup();
+    const first = await s.svc.createCheckout(s.req);
+    expect(await s.hook("stripe", { eventId: "f1", type: "payment_failed", orderId: first.order.id })).toEqual({ handled: true, action: "applied" });
+    const second = await s.svc.createCheckout(s.req); // same key, same day
+    expect(second.order.id).not.toBe(first.order.id);
+    expect(second.redirectUrl).not.toBe(first.redirectUrl);
+    expect(second.order).toMatchObject({ status: "pending", idempotencyKey: "idem-1#2", amountMinor: 900 });
+    expect((await s.orders.get(first.order.id))!.status).toBe("failed"); // kept for history and late webhooks
+    const third = await s.svc.createCheckout(s.req);
+    expect(third.order.id).toBe(second.order.id);
+    expect(third.redirectUrl).toBe(second.redirectUrl);
+    // and again when the second one fails too
+    await s.hook("stripe", { eventId: "f2", type: "payment_failed", orderId: second.order.id });
+    expect((await s.svc.createCheckout(s.req)).order.idempotencyKey).toBe("idem-1#3");
+    expect((await s.orders.list()).length).toBe(3);
+    // paying the new order still works end to end
+    const live = (await s.orders.list({ status: "pending" }))[0]!;
+    expect(await s.hook("stripe", { eventId: "p1", type: "payment_succeeded", orderId: live.id, amountMinor: 900, currency: "USD" })).toEqual({ handled: true, action: "applied" });
+    expect((await s.billing.getEntitlements("u1")).plan).toBe("pro");
+  });
+  it("a session the provider reports as expired is replaced even when its webhook never arrived", async () => {
+    const s = await setup();
+    const first = await s.svc.createCheckout(s.req);
+    s.providers[0].statusFn = (o) => ({ providerRef: o.providerRef!, status: o.id === first.order.id ? "failed" : "pending", amountMinor: 900, currency: "USD" });
+    const second = await s.svc.createCheckout(s.req);
+    expect(second.order.id).not.toBe(first.order.id);
+    expect((await s.orders.get(first.order.id))!.status).toBe("failed");
+    expect((await s.svc.createCheckout(s.req)).order.id).toBe(second.order.id);
+  });
+  it("a pending session is reused while the provider says it is open, has nothing to say, or cannot be reached", async () => {
+    const s = await setup();
+    const first = await s.svc.createCheckout(s.req);
+    for (const statusFn of [
+      (o: PaymentOrder) => ({ providerRef: o.providerRef!, status: "pending" as const, amountMinor: 900, currency: "USD" }),
+      (o: PaymentOrder) => ({ providerRef: o.providerRef!, status: "abandoned" as const, amountMinor: 900, currency: "USD" }),
+      () => null,
+      () => { throw new ProviderError("down", 503); },
+    ]) {
+      s.providers[0].statusFn = statusFn;
+      const again = await s.svc.createCheckout(s.req);
+      expect(again.order.id).toBe(first.order.id);
+      expect(again.redirectUrl).toBe(first.redirectUrl);
+    }
+    expect((await s.orders.list()).length).toBe(1);
+    expect((await s.orders.get(first.order.id))!.status).toBe("pending");
+  });
   it("falls back to the next provider when one is down; does not retry rejected requests", async () => {
     const s = await setup({ providers: [new FakeProvider("flutterwave"), new FakeProvider("stripe")] });
     s.providers[0].failCheckout = new ProviderError("down", 503);

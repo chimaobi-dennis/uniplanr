@@ -16,7 +16,7 @@ export default async function RollForwardPage({ searchParams }: { searchParams: 
   const cap = Number(sp1(q.cap) ?? 25) * 1e6;
   const cost = previewCost({ programmes: published, unchanged: 0, perItemMicroUsd: 15_000, capMicroUsd: cap });
   return (
-    <main className="mx-auto max-w-4xl p-4">
+    <div className="mx-auto max-w-4xl p-4">
       <PageHeader title="Roll-forward: prepare the next intake" sub="Clone, re-ingest, match, review diffs, publish. Nothing is overwritten and AI never publishes." />
       <Flash ok={sp1(q.ok)} error={sp1(q.error)} />
       {sp1(q.created) && <p className="mb-3 rounded bg-green-50 px-3 py-2 text-sm text-green-800">{sp1(q.created)} draft editions created. Continue with the review queue.</p>}
@@ -37,6 +37,6 @@ export default async function RollForwardPage({ searchParams }: { searchParams: 
           <SubmitButton className={btnPrimary}>Create drafts</SubmitButton>
         </Form>
       </Card>
-    </main>
+    </div>
   );
 }
