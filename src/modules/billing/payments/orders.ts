@@ -23,6 +23,8 @@ export interface OrderStore {
 export interface PaymentEventStore {
   /** true if newly recorded; false if this (provider,eventId) was already seen. */
   record(provider: PaymentProviderKey, eventId: string, signatureVerified: boolean, at: Date): Promise<boolean>;
+  /** Forget an event whose handling did not finish, so the provider's retry is processed again. */
+  forget(provider: PaymentProviderKey, eventId: string): Promise<void>;
 }
 
 export class InMemoryOrderStore implements OrderStore {
@@ -49,6 +51,7 @@ export class InMemoryPaymentEvents implements PaymentEventStore {
     this.seen.add(k);
     return true;
   }
+  async forget(p: PaymentProviderKey, id: string) { this.seen.delete(`${p}|${id}`); }
 }
 
 export type WebhookOutcome =
@@ -166,7 +169,17 @@ export class OrderService {
 
     const order = (ev.orderId ? await this.d.orders.get(ev.orderId) : null) ?? (ev.providerRef ? await this.d.orders.findByProviderRef(provider, ev.providerRef) : null);
     if (!order) return { handled: true, action: "order_not_found" };
-    return { handled: true, action: await this.apply(order, ev, adapter) };
+    // An event counts as seen only once it has been handled. If handling throws, or the provider cannot confirm the payment yet,
+    // the record is removed so the provider's retry is processed again (every branch of apply is safe to repeat).
+    let action: "applied" | "ignored" | "amount_mismatch" | "unconfirmed";
+    try {
+      action = await this.apply(order, ev, adapter);
+    } catch (e) {
+      await this.d.events.forget(provider, ev.eventId).catch(() => undefined);
+      throw e;
+    }
+    if (action === "unconfirmed") await this.d.events.forget(provider, ev.eventId);
+    return { handled: true, action };
   }
 
   private async apply(order: PaymentOrder, ev: NormalizedEvent, adapter: PaymentProvider): Promise<"applied" | "ignored" | "amount_mismatch" | "unconfirmed"> {
@@ -213,9 +226,13 @@ export class OrderService {
     }
   }
 
+  /**
+   * Access first, "paid" last. activateSubscription is idempotent per order, so if a later write fails the order stays
+   * pending and the provider's retry (or reconcile) finishes the job. A paid order therefore always has its subscription.
+   */
   private async markPaid(order: PaymentOrder) {
-    await this.d.orders.put({ ...order, status: "paid", paidAt: this.now() });
     await this.d.billing.activateSubscription({ userId: order.userId, plan: order.plan, periodKind: order.period, orderId: order.id });
+    await this.d.orders.put({ ...order, status: "paid", paidAt: order.paidAt ?? this.now() });
     if (order.couponCode) await this.d.coupons.redeem(order.couponCode, order.userId, order.id);
   }
 
@@ -272,6 +289,9 @@ export class OrderService {
               await this.markPaid(order);
               report.healed.push(order.id);
             } else report.mismatches.push({ orderId: order.id, reason: "amount_or_currency" });
+          } else if (t.status === "paid" && order.status === "paid") {
+            // Heals an order marked paid whose subscription was never written (no-op when it exists, also after a revoke).
+            await this.d.billing.activateSubscription({ userId: order.userId, plan: order.plan, periodKind: order.period, orderId: order.id });
           } else if (t.status === "paid" && order.status === "failed") report.mismatches.push({ orderId: order.id, reason: "paid_at_provider_failed_locally" });
           else if (t.status === "failed" && order.status === "paid") report.mismatches.push({ orderId: order.id, reason: "failed_at_provider_paid_locally" });
         }

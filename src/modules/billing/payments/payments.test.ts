@@ -319,6 +319,39 @@ describe("order service", () => {
     expect(await s.hook("remita", { ...ev, eventId: "n2" })).toEqual({ handled: true, action: "applied" });
     expect((await s.billing.getEntitlements("u1")).plan).toBe("pro");
   });
+  it("a webhook that fails midway is processed again on the provider's retry", async () => {
+    const s = await setup();
+    const { order } = await s.svc.createCheckout(s.req);
+    const real = s.billing.activateSubscription.bind(s.billing);
+    let fail = true;
+    s.billing.activateSubscription = async (p) => { if (fail) { fail = false; throw new Error("db blip"); } return real(p); };
+    const ev = { eventId: "e1", type: "payment_succeeded", orderId: order.id, amountMinor: 900, currency: "USD" };
+    await expect(s.hook("stripe", ev)).rejects.toThrow("db blip");
+    expect((await s.orders.get(order.id))!.status).toBe("pending"); // never "paid" without access
+    expect(await s.hook("stripe", ev)).toEqual({ handled: true, action: "applied" }); // the retry is not a duplicate
+    expect((await s.orders.get(order.id))!.status).toBe("paid");
+    expect((await s.billing.getEntitlements("u1")).plan).toBe("pro");
+    expect(await s.hook("stripe", ev)).toEqual({ handled: true, action: "duplicate" });
+  });
+  it("an unconfirmed hint can be retried with the same event id", async () => {
+    const rem = new FakeProvider("remita", { currencies: ["NGN"], countries: ["NG"], methods: ["card"] }, true);
+    const s = await setup({ providers: [rem] });
+    const { order } = await s.svc.createCheckout({ ...s.req, country: "NG" });
+    const ev = { eventId: "n1", type: "payment_succeeded", providerRef: order.providerRef };
+    expect(await s.hook("remita", ev)).toEqual({ handled: true, action: "unconfirmed" });
+    rem.statusFn = (o) => ({ providerRef: o.providerRef!, status: "paid", amountMinor: o.amountMinor, currency: o.currency });
+    expect(await s.hook("remita", ev)).toEqual({ handled: true, action: "applied" });
+    expect((await s.billing.getEntitlements("u1")).plan).toBe("pro");
+  });
+  it("reconciliation restores access for an order marked paid without a subscription", async () => {
+    const s = await setup();
+    const { order } = await s.svc.createCheckout(s.req);
+    await s.orders.put({ ...order, status: "paid", paidAt: NOW });
+    s.providers[0].txns = [{ providerRef: order.providerRef!, orderId: order.id, status: "paid", amountMinor: order.amountMinor, currency: "USD" }];
+    expect((await s.billing.getEntitlements("u1")).plan).toBe("free");
+    await s.svc.reconcile(new Date(0), new Date("2027-01-01"));
+    expect((await s.billing.getEntitlements("u1")).plan).toBe("pro");
+  });
   it("reconciliation heals a missed webhook, flags mismatches and unknown payments", async () => {
     const s = await setup();
     const a = (await s.svc.createCheckout(s.req)).order;

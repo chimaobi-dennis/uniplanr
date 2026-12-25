@@ -60,6 +60,30 @@ describe("registration and login", () => {
     await expectCode(w.device().svc.login({ email: "ada@example.test", password: "wrong-password" }), "unauthenticated");
   });
 
+  it("someone who registers another person's address loses access when the owner proves the mailbox", async () => {
+    const w = world();
+    const attacker = w.device();
+    await attacker.svc.register({ email: "victim@example.test", password: PW });
+    expect(await attacker.svc.getSession()).not.toBeNull();
+    // The real owner opens the verification link in their own browser.
+    const owner = w.device();
+    expect(await owner.svc.verifyEmail(w.tokenFrom("verify_email"))).toEqual({ signInAgain: true });
+    expect(await attacker.svc.getSession()).toBeNull();
+    await expectCode(attacker.svc.login({ email: "victim@example.test", password: PW }), "unauthenticated");
+  });
+
+  it("a magic link on an unverified account also drops the registrant's password and sessions", async () => {
+    const w = world();
+    const attacker = w.device();
+    await attacker.svc.register({ email: "victim2@example.test", password: PW });
+    const owner = w.device();
+    await owner.svc.requestMagicLink("victim2@example.test");
+    expect((await owner.svc.consumeMagicLink(w.tokenFrom("magic_link"))).status).toBe("ok");
+    expect(await attacker.svc.getSession()).toBeNull();
+    expect(await owner.svc.getSession()).not.toBeNull();
+    await expectCode(w.device().svc.login({ email: "victim2@example.test", password: PW }), "unauthenticated");
+  });
+
   it("verification tokens are single use and expire", async () => {
     const w = world();
     await w.device().svc.register({ email: "a@example.test", password: PW });

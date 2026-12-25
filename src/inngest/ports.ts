@@ -48,7 +48,12 @@ export interface JobPorts {
     purgeConversations(olderThan: Date): Promise<number>;
     purgeAuditLogs(olderThan: Date): Promise<number>;
   };
-  billing: { dailyUsage?(from: Date, to: Date): Promise<RollupRow[]>; saveRollup?(rows: RollupRow[]): Promise<void> };
+  billing: {
+    dailyUsage?(from: Date, to: Date): Promise<RollupRow[]>;
+    saveRollup?(rows: RollupRow[]): Promise<void>;
+    /** Compares provider records with orders and applies payments whose webhook was missed. */
+    reconcilePayments?(from: Date, to: Date): Promise<{ checked: number; healed: string[]; missingOrders: string[]; mismatches: { orderId: string; reason: string }[]; errors: string[] }>;
+  };
   config: JobConfig;
 }
 

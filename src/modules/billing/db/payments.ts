@@ -75,6 +75,9 @@ export class PrismaPaymentEvents implements PaymentEventStore {
     const r = await this.db.paymentEvent.createMany({ skipDuplicates: true, data: [{ provider, eventId, type: "webhook", payload: {}, signatureVerified, receivedAt: at, processedAt: at }] });
     return r.count === 1;
   }
+  async forget(provider: PaymentProviderKey, eventId: string) {
+    await this.db.paymentEvent.deleteMany({ where: { provider, eventId } });
+  }
 }
 
 type ConfigRow = Awaited<ReturnType<Db["paymentProviderConfig"]["findMany"]>>[number];

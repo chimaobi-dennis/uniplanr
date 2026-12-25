@@ -1,6 +1,6 @@
 import { getContainer } from "@/server/container";
 import { inngest } from "./client";
-import { checkLinkHealth, expireScholarships, purgeDeletedDocuments, rollupBudgets, runIngestionRefresh, runRollForward, runRetention, scanDeadlineReminders } from "./jobs";
+import { checkLinkHealth, expireScholarships, purgeDeletedDocuments, reconcilePayments, rollupBudgets, runIngestionRefresh, runRollForward, runRetention, scanDeadlineReminders } from "./jobs";
 import { buildJobPorts } from "./ports-from-container";
 import { createMemoryRunLog, type JobPorts, type RunLog } from "./ports";
 import { createRetentionPort } from "./retention-sql";
@@ -37,4 +37,7 @@ export const scholarshipExpiry = mk("scholarship-expiry", { cron: "45 1 * * *" }
 /** GDPR retention: anonymous sessions 30 days, chat 12 months, audit log 24 months. */
 export const dataRetention = mk("data-retention", { cron: "20 3 * * *" }, runRetention);
 
-export const functions = [deadlineScan, rollForward, ingestionRefresh, documentPurge, linkHealth, budgetRollup, scholarshipExpiry, dataRetention];
+/** Hourly: applies payments whose webhook was missed or failed midway. */
+export const paymentReconcile = mk("payment-reconcile", { cron: "10 * * * *" }, reconcilePayments);
+
+export const functions = [deadlineScan, rollForward, ingestionRefresh, documentPurge, linkHealth, budgetRollup, scholarshipExpiry, dataRetention, paymentReconcile];

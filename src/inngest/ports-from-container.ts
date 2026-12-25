@@ -1,4 +1,5 @@
 import type { Container } from "@/server/container";
+import { getBillingRuntime } from "@/modules/billing";
 import { DEFAULT_JOB_CONFIG, createMemoryRunLog, jobConfigFromEnv, type JobPorts, type LinkHealth, type PortalLink, type RunLog } from "./ports";
 
 type Loose = Record<string, unknown>;
@@ -60,7 +61,11 @@ export function buildJobPorts(c: Container, o: BuildJobPortsOptions = {}): JobPo
     },
     linkChecker: o.linkChecker ?? { check: (u) => httpLinkCheck(u) },
     documents: { purgeDeleted: fn(apis.documents, "purgeDeleted") },
-    billing: { dailyUsage: fn(apis.billing, "dailyUsage"), saveRollup: fn(apis.billing, "saveRollup") },
+    billing: {
+      dailyUsage: fn(apis.billing, "dailyUsage"), saveRollup: fn(apis.billing, "saveRollup"),
+      // The runtime exists only once real billing is wired; without it the job reports `skipped`.
+      reconcilePayments: async (from, to) => getBillingRuntime().orders.reconcile(from, to),
+    },
     config: { ...DEFAULT_JOB_CONFIG, ...jobConfigFromEnv(env) },
   };
 }

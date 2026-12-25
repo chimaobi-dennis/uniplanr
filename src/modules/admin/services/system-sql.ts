@@ -11,7 +11,7 @@ import type * as T from "../types";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? new Date(String(v)).toISOString() : "");
 /** The Inngest functions the console may re-run (ids from src/inngest/functions.ts). */
-export const KNOWN_JOBS = ["deadline-scan", "roll-forward", "ingestion-refresh", "document-purge", "link-health", "budget-rollup", "scholarship-expiry"] as const;
+export const KNOWN_JOBS = ["deadline-scan", "roll-forward", "ingestion-refresh", "document-purge", "link-health", "budget-rollup", "scholarship-expiry", "payment-reconcile"] as const;
 
 export function createSqlSystemOverrides(db: SqlTx) {
   const q = <X = Record<string, unknown>>(sql: string, ...v: unknown[]) => db.$queryRawUnsafe<X[]>(sql, ...v);

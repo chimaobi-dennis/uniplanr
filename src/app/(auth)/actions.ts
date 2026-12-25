@@ -84,8 +84,9 @@ export async function resetPasswordAction(_prev: FormState, f: FormData): Promis
 }
 
 export async function verifyEmailAction(_prev: FormState, f: FormData): Promise<FormState> {
-  try { await getAccounts().verifyEmail(str(f, "token")); } catch (e) { return back(f, msgOf(e)); }
-  redirect("/verify?done=1");
+  let again = false;
+  try { again = (await getAccounts().verifyEmail(str(f, "token"))).signInAgain; } catch (e) { return back(f, msgOf(e)); }
+  redirect(again ? "/verify?done=signin" : "/verify?done=1");
 }
 
 export async function resendVerificationAction(_prev: FormState, f: FormData): Promise<FormState> {

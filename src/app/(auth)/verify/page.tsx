@@ -13,7 +13,9 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
   return (
     <AuthCard title="Verify your email">
       <ErrorNote message={one(q.error)} />
-      {one(q.done) ? <InfoNote>Your email is verified. <Link className="underline" href="/">Continue</Link></InfoNote> : null}
+      {one(q.done) === "signin" ? (
+        <InfoNote>Your email is verified. To keep your account safe, the password chosen at sign-up was removed because this link was opened in a different browser. <Link className="underline" href="/login">Sign in with an emailed link</Link> or <Link className="underline" href="/forgot-password">set a new password</Link>.</InfoNote>
+      ) : one(q.done) ? <InfoNote>Your email is verified. <Link className="underline" href="/">Continue</Link></InfoNote> : null}
       {one(q.sent) ? <InfoNote>Check your inbox for the verification link.</InfoNote> : null}
       {token ? (
         <Form action={verifyEmailAction}>

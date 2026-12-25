@@ -163,6 +163,18 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
     await ctx.set(SESSION_COOKIE, token, { maxAgeSeconds: Math.floor(ttl / 1000) });
     return sessionFromRecord(rec, user);
   }
+  /**
+   * First proof that someone controls the mailbox of an account that was never verified. Whoever registered it may not be the
+   * mailbox owner (anyone can register someone else's address and stay signed in), so the password they chose and every session
+   * they hold are dropped. The mailbox owner then signs in by link or sets a new password.
+   */
+  async function takeOverUnverified(user: UserRecord, via: string): Promise<void> {
+    user.passwordHash = null;
+    user.emailVerifiedAt = nowIso();
+    await store.users.save(user);
+    await store.sessions.revokeForUser(user.id);
+    await audit(user.id, "auth.unverified_account_secured", { type: "user", id: user.id }, { via });
+  }
   async function finishLogin(user: UserRecord): Promise<LoginResult> {
     user.lastLoginAt = nowIso();
     await store.users.save(user);
@@ -369,7 +381,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
         };
         await store.users.save(user);
       } else if (user.status !== "active") throw new AppError("unauthenticated", "Account unavailable");
-      else if (!user.emailVerifiedAt) { user.emailVerifiedAt = nowIso(); await store.users.save(user); }
+      else if (!user.emailVerifiedAt) await takeOverUnverified(user, "oauth");
       await audit(user.id, "auth.oauth_login", { type: "user", id: user.id }, { provider: p.provider });
       return finishLogin(user);
     },
@@ -386,8 +398,16 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       if (!rec) throw badLink();
       const user = await store.users.byId(rec.identifier);
       if (!user) throw badLink();
-      user.emailVerifiedAt = nowIso();
-      await store.users.save(user);
+      if (user.emailVerifiedAt) return { signInAgain: false };
+      // Confirmed in the browser that registered: the same person set the password and reads the mailbox.
+      const c = await current();
+      if (c?.user.id === user.id) {
+        user.emailVerifiedAt = nowIso();
+        await store.users.save(user);
+        return { signInAgain: false };
+      }
+      await takeOverUnverified(user, "verify_link");
+      return { signInAgain: true };
     },
     async resendVerification(email) {
       const user = await store.users.byEmail(lc(email));
@@ -431,7 +451,7 @@ export function createAccountsService(deps: AccountsDeps): AccountsApi {
       if (!rec) throw badLink();
       const user = await store.users.byId(rec.identifier);
       if (!user || user.status !== "active") throw badLink();
-      user.emailVerifiedAt ??= nowIso();
+      if (!user.emailVerifiedAt) await takeOverUnverified(user, "magic_link");
       return finishLogin(user);
     },
     async changePassword(currentPw, next) {

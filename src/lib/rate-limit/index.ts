@@ -9,6 +9,10 @@ export { createMemoryStore, createSqlStore, createUpstashStore } from "./stores"
 /** Named limits. The accounts module keeps its own table (login, register, password reset, phone code, 2FA) and uses the same store. */
 export const POLICIES = {
   chat: { limit: 20, windowMs: 60_000 },
+  // Guests have no account budget, so their AI cost is bounded here: per network address, per guest session, and across all guests.
+  chatGuestIp: { limit: 60, windowMs: 60 * 60_000 },
+  chatGuestDay: { limit: 40, windowMs: 24 * 60 * 60_000 },
+  chatGuestGlobal: { limit: 3000, windowMs: 24 * 60 * 60_000 },
   documentGeneration: { limit: 30, windowMs: 60 * 60_000 },
   ingestionTrigger: { limit: 10, windowMs: 60 * 60_000 },
   webhook: { limit: 300, windowMs: 60_000 },

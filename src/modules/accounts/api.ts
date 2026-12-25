@@ -70,7 +70,8 @@ export interface AccountsApi {
   /** Called by the OAuth callback (Google) after the provider verified the identity. */
   loginWithOAuth(p: { provider: string; providerAccountId: string; email: string; emailVerified: boolean; name?: string }): Promise<LoginResult>;
   logout(): Promise<void>;
-  verifyEmail(token: string): Promise<void>;
+  /** signInAgain: the link was opened outside the browser that registered, so the password set at sign-up was removed and all sessions ended. */
+  verifyEmail(token: string): Promise<{ signInAgain: boolean }>;
   resendVerification(email: string): Promise<void>;
   requestPasswordReset(email: string, botToken?: string): Promise<void>;
   resetPassword(token: string, newPassword: string): Promise<void>;

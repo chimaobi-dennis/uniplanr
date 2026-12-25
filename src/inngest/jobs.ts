@@ -114,6 +114,20 @@ export async function rollupBudgets(p: JobPorts): Promise<JobResult<{ days: Roll
   return { days: rows, alert };
 }
 
+/**
+ * Payment reconciliation: the safety net for missed or failed webhooks. Looks back three days so a payment whose webhook
+ * handling failed is applied within the hour. Idempotent: an order already paid and active is left alone.
+ */
+export async function reconcilePayments(p: JobPorts): Promise<JobResult<{ checked: number; healed: string[]; mismatches: number; missingOrders: number; errors: string[] }>> {
+  if (!p.billing.reconcilePayments) return { skipped: "billing exposes no reconcilePayments" };
+  let r;
+  try { r = await p.billing.reconcilePayments(new Date(+p.now() - 3 * DAY), p.now()); }
+  catch (e) { return { skipped: `payments not configured: ${e instanceof Error ? e.message : "error"}` }; }
+  if (r.healed.length) p.log("warn", "payments applied by reconciliation (webhook was missed)", { orders: r.healed });
+  if (r.mismatches.length || r.missingOrders.length || r.errors.length) p.log("error", "payment reconciliation needs finance review", { mismatches: r.mismatches, missingOrders: r.missingOrders, errors: r.errors });
+  return { checked: r.checked, healed: r.healed, mismatches: r.mismatches.length, missingOrders: r.missingOrders.length, errors: r.errors };
+}
+
 /** 6. Scholarship expiry: published editions past their deadline (or whose cycle year has ended) are archived. Idempotent per edition. */
 export async function expireScholarships(p: JobPorts): Promise<JobResult<{ expired: string[]; dryRun: boolean }>> {
   const now = p.now();
