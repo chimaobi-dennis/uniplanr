@@ -11,7 +11,7 @@ export function PasteBox({ name = "content", rows = 12, className, required }: {
   return (
     <div>
       <textarea name={name} rows={rows} required={required} value={text} onChange={(e) => setText(e.target.value)} className={className} />
-      <p className="mt-1 text-xs text-neutral-600" aria-live="polite">{text ? `${kb < 1 ? "<1" : kb} KB pasted, ${guess}.` : "Nothing pasted yet."}</p>
+      <p className="mt-1 text-xs text-muted" aria-live="polite">{text ? `${kb < 1 ? "<1" : kb} KB pasted, ${guess}.` : "Nothing pasted yet."}</p>
     </div>
   );
 }

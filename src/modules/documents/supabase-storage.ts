@@ -38,12 +38,23 @@ export function createSupabaseStorage(cfg: SupabaseStorageConfig): ObjectStorage
       const { signedURL } = (await r.json()) as { signedURL: string };
       return `${base}${signedURL}${signedURL.includes("?") ? "&" : "?"}download=${encodeURIComponent(filename)}`;
     },
+    supportsDirectUpload: true,
     async signedUploadUrl(key) {
       // Supabase fixes the signed-upload lifetime (2 h); size and MIME are enforced by the bucket's own limits and by the post-upload scan.
-      const r = await f(`${base}/object/upload/sign/${bucket}/${path(key)}`, { method: "POST", headers: headers({ "x-upsert": "true" }) });
+      // No `x-upsert` here on purpose: upsert is decided when the URL is signed, and without it a second PUT to the same path is refused
+      // ("The resource already exists"). That stops the holder of the URL from swapping the bytes after they have been scanned.
+      const r = await f(`${base}/object/upload/sign/${bucket}/${path(key)}`, { method: "POST", headers: headers() });
       if (!r.ok) await fail("sign upload", r);
       const { url } = (await r.json()) as { url: string };
       return `${base}${url}`;
+    },
+    async sizeOf(key) {
+      // Best effort: any failure means "unknown" and the caller falls back to checking the downloaded bytes.
+      try {
+        const r = await f(`${base}/object/authenticated/${bucket}/${path(key)}`, { method: "HEAD", headers: headers() });
+        const n = Number(r.headers.get("content-length"));
+        return r.ok && Number.isFinite(n) && n > 0 ? n : null;
+      } catch { return null; }
     },
   };
 }

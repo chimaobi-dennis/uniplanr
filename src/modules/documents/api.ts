@@ -66,8 +66,15 @@ export interface DocumentsApi {
   usage(userId: string, projectId?: string): Promise<UsageMeter>;
   // ── store
   uploadFile(userId: string, input: UploadInput): Promise<StoredFile>;
+  /** Refused with `provider_unavailable` when the storage adapter cannot take browser uploads. The file stays hidden until completed. */
   createDirectUpload(userId: string, input: { name: string; mime: string; sizeBytes: number; docType: string; target?: DocumentTarget }): Promise<{ fileId: string; uploadUrl: string; expiresInSeconds: number }>;
+  /**
+   * Reads the uploaded object back, checks size and kind, scans it and makes the file usable; marks the plan step when the upload
+   * was created with a target. Oversized, unsupported and infected objects are deleted. Idempotent once finished.
+   */
   completeDirectUpload(userId: string, fileId: string): Promise<StoredFile>;
+  /** Drops a direct upload that never completed (record and any bytes). A finished file is left alone. */
+  abandonDirectUpload(userId: string, fileId: string): Promise<void>;
   listFiles(userId: string, filter?: { folderId?: string }): Promise<StoredFile[]>;
   listFolders(userId: string): Promise<(Folder & { count: number })[]>;
   downloadUrl(userId: string, fileId: string): Promise<string>;

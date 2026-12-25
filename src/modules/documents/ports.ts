@@ -50,8 +50,15 @@ export interface ObjectStorage {
   get(key: string): Promise<Uint8Array | null>;
   delete(key: string): Promise<void>;
   signedDownloadUrl(key: string, opts: { ttlSeconds: number; filename: string }): Promise<string>;
-  /** Direct-to-storage upload for large files (> 10 MB). */
+  /**
+   * Direct-to-storage upload for files too large for a request body. The URL must accept one browser `PUT` of the raw bytes with a
+   * `Content-Type` header, and must not allow the object to be replaced once it exists (it is scanned after the first upload).
+   */
   signedUploadUrl(key: string, opts: { ttlSeconds: number; mime: string; maxBytes: number }): Promise<string>;
+  /** True only when `signedUploadUrl` returns a URL a browser can really upload to. Absent or false: direct uploads are refused. */
+  readonly supportsDirectUpload?: boolean;
+  /** Stored size in bytes without downloading the object, or null when unknown. Lets an oversized upload be dropped unread. */
+  sizeOf?(key: string): Promise<number | null>;
 }
 export interface VirusScanner { scan(bytes: Uint8Array): Promise<"clean" | "infected"> }
 

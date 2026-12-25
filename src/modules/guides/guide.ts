@@ -184,7 +184,9 @@ export function completeStep(g: Guide, instanceKey: string, env: GuideEnv, answe
     next.events = next.events.filter((x) => x.id !== ev.id).concat(ev);
     events.push(ev);
   }
-  for (const u of profileUpdates) setFact(next.facts, u.path, u.value);
+  // Written at both roots: the bare path (as before) and under `profile.`, where factsFromProfile puts the same data at plan creation,
+  // so a condition such as `profile.academic.highestDegree.country` sees an answer given in a step as well as one already in the profile.
+  for (const u of profileUpdates) { setFact(next.facts, u.path, u.value); setFact(next.facts, `profile.${u.path}`, u.value); }
   step.answers = { ...step.answers, ...answers };
   step.status = "done";
   step.completedAt = env.now();

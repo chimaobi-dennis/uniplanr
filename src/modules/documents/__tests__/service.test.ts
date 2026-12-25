@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "@/contracts";
-import { createTestKit, synthEditions } from "../testkit";
+import { createTestKit, synthEditions, type TestKit } from "../testkit";
+import { createDocumentsService } from "../service";
+import { fileKey } from "../file-key";
 import { limitStatus, trimToLimit } from "../limits";
 import { sanitiseUntrusted } from "../injection";
 import { wordCount } from "../text";
@@ -19,6 +21,7 @@ async function ready(kit = createTestKit(), target = DS, type = "sop") {
   await kit.api.interview(U, p.id, TEXTS.map((answer, i) => ({ questionId: iv.questions[i]!.id, answer })));
   return { kit, p };
 }
+const createDocumentsServiceWith = (kit: TestKit, config: NonNullable<TestKit["deps"]["config"]>) => createDocumentsService({ ...kit.deps, config });
 const code = async (f: () => Promise<unknown>) => { try { await f(); } catch (e) { return (e as AppError).code; } return "ok"; };
 
 describe("slots and plan limits", () => {
@@ -237,11 +240,117 @@ describe("store: folders, upload, scan, soft delete, purge", () => {
     expect(await code(() => kit.api.uploadFile(U, { name: "x.exe", bytes: new TextEncoder().encode("MZ binary"), docType: "transcript" }))).toBe("validation_failed");
     expect(await code(() => kit.api.uploadFile(U, { name: "big.pdf", bytes: new Uint8Array(11 * 1024 * 1024), docType: "transcript" }))).toBe("validation_failed");
     expect(kit.storage.objects.size).toBe(0);
+    kit.storage.supportsDirectUpload = true;
     const d = await kit.api.createDirectUpload(U, { name: "big.pdf", mime: "application/pdf", sizeBytes: 20 * 1024 * 1024, docType: "transcript" });
-    expect(d.uploadUrl).toContain("upload"); expect((await kit.api.listFiles(U)).length).toBe(1);
-    const key = (await kit.api.listFiles(U)).find((f) => f.id === d.fileId)!.storageKey;
-    await kit.storage.put(key, pdf);
+    expect(d.uploadUrl).toContain("upload");
+    await kit.storage.put(fileKey(U, d.fileId, null, false), pdf);
     const done = await kit.api.completeDirectUpload(U, d.fileId); expect(done.scan).toBe("clean");
+    expect((await kit.api.listFiles(U)).map((f) => f.id)).toEqual([d.fileId]);
+  });
+  describe("direct uploads (browser to storage)", () => {
+    const MB = 1024 * 1024;
+    const big = { name: "big.pdf", mime: "application/pdf", sizeBytes: 20 * MB, docType: "transcript" };
+    const direct = () => { const kit = createTestKit(); kit.storage.supportsDirectUpload = true; return kit; };
+    const keyOf = (id: string) => fileKey(U, id, null, false);
+
+    it("refuses clearly when storage cannot take browser uploads, and records nothing", async () => {
+      const kit = createTestKit(); // in-memory storage: its upload URL is a placeholder
+      const err = await kit.api.createDirectUpload(U, big).catch((e) => e as AppError);
+      expect(err).toBeInstanceOf(AppError); expect((err as AppError).code).toBe("provider_unavailable"); expect((err as AppError).message).toMatch(/can't be uploaded yet/);
+      expect(await kit.deps.repo.listFiles(U, { includeDeleted: true })).toEqual([]);
+    });
+    it("validates size, kind and type before reserving anything", async () => {
+      const kit = direct();
+      expect(await code(() => kit.api.createDirectUpload(U, { ...big, sizeBytes: 50 * MB + 1 }))).toBe("validation_failed");
+      expect(await code(() => kit.api.createDirectUpload(U, { ...big, sizeBytes: 0 }))).toBe("validation_failed");
+      expect(await code(() => kit.api.createDirectUpload(U, { ...big, sizeBytes: 1.5 }))).toBe("validation_failed");
+      expect(await code(() => kit.api.createDirectUpload(U, { ...big, mime: "text/html" }))).toBe("validation_failed");
+      expect(await code(() => kit.api.createDirectUpload(U, { ...big, docType: "recommendation_request" }))).toBe("validation_failed");
+      expect(await kit.deps.repo.listFiles(U, { includeDeleted: true })).toEqual([]);
+      expect((await kit.api.createDirectUpload(U, { ...big, sizeBytes: 50 * MB })).fileId).toBeTruthy();
+    });
+    it("a pending upload is not a usable file: not listed, counted, on the checklist, downloadable or shareable", async () => {
+      const kit = direct(); kit.billing.plan = "premium";
+      const d = await kit.api.createDirectUpload(U, { ...big, target: DS });
+      expect(await kit.api.listFiles(U)).toEqual([]);
+      expect((await kit.api.listFolders(U))[0]!.count).toBe(0);
+      expect((await kit.api.checklist(U, DS)).find((i) => i.type === "transcript")!.status).toBe("missing");
+      expect(await code(() => kit.api.downloadUrl(U, d.fileId))).toBe("forbidden");
+      expect(await code(() => kit.api.grantAdvisorAccess(U, "adv_1", { fileId: d.fileId }))).toBe("not_found");
+      expect(kit.marked).toEqual([]);
+      expect(await code(() => kit.api.completeDirectUpload(U, d.fileId))).toBe("validation_failed"); // nothing arrived yet; still pending
+      expect(await kit.api.listFiles(U)).toEqual([]);
+    });
+    it("completing marks the plan step from the folder chosen at creation, once", async () => {
+      const kit = direct();
+      const d = await kit.api.createDirectUpload(U, { ...big, target: DS });
+      await kit.storage.put(keyOf(d.fileId), pdf);
+      const done = await kit.api.completeDirectUpload(U, d.fileId);
+      expect(done.scan).toBe("clean"); expect(done.sizeBytes).toBe(pdf.length); expect(done.contentHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(kit.marked).toEqual([`${U}|program_edition:ed_ds|transcript`]);
+      expect((await kit.api.checklist(U, DS)).find((i) => i.type === "transcript")!.status).toBe("uploaded");
+      expect((await kit.api.listFolders(U))[0]!.count).toBe(1);
+      expect((await kit.api.completeDirectUpload(U, d.fileId)).id).toBe(d.fileId); // idempotent
+      expect(kit.marked.length).toBe(1);
+    });
+    it("without a target no plan step is marked", async () => {
+      const kit = direct();
+      const d = await kit.api.createDirectUpload(U, big);
+      await kit.storage.put(keyOf(d.fileId), pdf); await kit.api.completeDirectUpload(U, d.fileId);
+      expect(kit.marked).toEqual([]);
+    });
+    it("only the owner can complete or abandon", async () => {
+      const kit = direct();
+      const d = await kit.api.createDirectUpload(U, big); await kit.storage.put(keyOf(d.fileId), pdf);
+      expect(await code(() => kit.api.completeDirectUpload("user_2", d.fileId))).toBe("not_found");
+      await kit.api.abandonDirectUpload("user_2", d.fileId);
+      expect(kit.storage.objects.size).toBe(1); expect(await kit.deps.repo.getFile(d.fileId)).not.toBeNull();
+      expect(await kit.api.listFiles("user_2")).toEqual([]);
+    });
+    it("deletes the object and the record when the upload is oversized (unread), unsupported or infected", async () => {
+      const kit = createTestKit(); kit.storage.supportsDirectUpload = true;
+      const small = createDocumentsServiceWith(kit, { maxUploadBytes: 64 });
+      for (const bytes of [new Uint8Array(65).fill(0x25), new TextEncoder().encode("MZ binary"), new TextEncoder().encode("%PDF EICAR")]) {
+        const d = await small.createDirectUpload(U, { ...big, sizeBytes: 60, target: DS });
+        await kit.storage.put(keyOf(d.fileId), bytes);
+        const gets = kit.storage.gets;
+        expect(await code(() => small.completeDirectUpload(U, d.fileId))).toBe("validation_failed");
+        if (bytes.length > 64) expect(kit.storage.gets).toBe(gets); // size came from metadata; the bytes were never downloaded
+        expect(kit.storage.objects.size).toBe(0); expect(await kit.deps.repo.getFile(d.fileId)).toBeNull();
+      }
+      expect(kit.marked).toEqual([]); expect(await small.listFiles(U)).toEqual([]);
+    });
+    it("abandon drops a pending upload but never a finished file", async () => {
+      const kit = direct();
+      const a = await kit.api.createDirectUpload(U, big); await kit.storage.put(keyOf(a.fileId), pdf);
+      await kit.api.abandonDirectUpload(U, a.fileId);
+      expect(kit.storage.objects.size).toBe(0); expect(await kit.deps.repo.getFile(a.fileId)).toBeNull();
+      const b = await kit.api.createDirectUpload(U, big); await kit.storage.put(keyOf(b.fileId), pdf); await kit.api.completeDirectUpload(U, b.fileId);
+      await kit.api.abandonDirectUpload(U, b.fileId);
+      expect((await kit.api.listFiles(U)).map((f) => f.id)).toEqual([b.fileId]); expect(kit.storage.objects.size).toBe(1);
+    });
+    it("uploads that never complete are removed after a day, by the purge job and on the owner's next attempt", async () => {
+      const kit = direct();
+      const a = await kit.api.createDirectUpload(U, big); await kit.storage.put(keyOf(a.fileId), pdf);
+      const other = await kit.api.createDirectUpload("user_2", big);
+      kit.clock.t = "2026-12-22T20:00:00Z";
+      expect(await kit.api.purgeDeletedCounts()).toEqual({ projects: 0, files: 0 }); // 11 hours old: left alone
+      kit.clock.t = "2026-12-23T10:00:00Z";
+      const b = await kit.api.createDirectUpload(U, big); // sweeps this user's stale attempt
+      expect(await kit.deps.repo.getFile(a.fileId)).toBeNull(); expect(kit.storage.objects.size).toBe(0);
+      expect(await kit.deps.repo.getFile(b.fileId)).not.toBeNull();
+      expect(await kit.api.purgeDeletedCounts()).toEqual({ projects: 0, files: 1 }); // user_2's stale attempt; the fresh one stays
+      expect(await kit.deps.repo.getFile(other.fileId)).toBeNull(); expect(await kit.deps.repo.getFile(b.fileId)).not.toBeNull();
+    });
+    it("an advisor cannot open a shared file that is not scanned clean", async () => {
+      const kit = direct(); kit.billing.plan = "premium";
+      const f = await kit.api.uploadFile(U, { name: "t.pdf", bytes: pdf, docType: "transcript" });
+      const g = await kit.api.grantAdvisorAccess(U, "adv_1", { fileId: f.id });
+      expect((await kit.api.advisorRead("adv_1", g.id)).fileUrl).toContain("storage.test");
+      await kit.deps.repo.saveFile({ ...f, scan: "pending" });
+      expect(await code(() => kit.api.advisorRead("adv_1", g.id))).toBe("forbidden");
+      expect(await kit.api.advisorList("adv_1")).toEqual([]);
+    });
   });
   it("extracts text from DOCX and treats it as untrusted", async () => {
     const { renderDocx } = await import("../export");

@@ -26,7 +26,7 @@ export default async function StaffPage({ searchParams }: { searchParams: SP }) 
             <Field label="Email" name="email" type="email" required /><Field label="Name" name="name" required />
             <Select label="Role" name="role" options={PICK.filter((o) => o.value !== "student")} defaultValue="support" /><ReasonField />
           </ActionForm></div>
-          <p className="mt-2 text-xs text-neutral-500">They get an email with a link to set a password, and must set up two-factor before they can use the console.</p>
+          <p className="mt-2 text-xs text-muted">They get an email with a link to set a password, and must set up two-factor before they can use the console.</p>
         </Card>
         <Card title={`Staff (${staff.length})`}>
           <Table head={["Name", "Email", "Roles", "Status", "Last active", ""]} empty="No staff yet.">
@@ -36,7 +36,7 @@ export default async function StaffPage({ searchParams }: { searchParams: SP }) 
                 <Td>{u.roles.filter((r) => r !== "student").map((r) => <Badge key={r} tone={r === "owner" ? "red" : "blue"}>{label(r)}</Badge>)}</Td>
                 <Td><Badge tone={statusTone(u.status)}>{u.status.replace("_", " ")}</Badge></Td><Td>{when(u.lastActiveAt)}</Td>
                 <Td>{u.id === ctx.actor.userId || u.roles.includes("owner")
-                  ? <span className="text-xs text-neutral-500">{u.id === ctx.actor.userId ? "You" : "Owner"}</span>
+                  ? <span className="text-xs text-muted">{u.id === ctx.actor.userId ? "You" : "Owner"}</span>
                   : <ActionForm title="Change role" button="Save role" action={changeStaffRole}><Hidden name="userId" value={u.id} />
                     <Select label="Role" name="role" options={PICK} defaultValue={u.roles.find((r) => r !== "student") ?? "student"} /><ReasonField /></ActionForm>}</Td>
               </tr>

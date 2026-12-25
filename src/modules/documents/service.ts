@@ -19,13 +19,17 @@ import { sanitiseUntrusted } from "./injection";
 import type { Folder, ShareGrant, StoredFile, StoryEntry, UsageMeter } from "./types";
 
 const TEN_MB = 10 * 1024 * 1024;
+/** A direct upload that was started but never finished is dropped after this long (the signed URL itself lasts 2 hours). */
+const STALE_PENDING_MS = 24 * 60 * 60_000;
+/** Files that are still waiting for their bytes or their scan are not usable: never listed, counted, shared or downloadable. */
+const usable = (f: StoredFile) => f.scan !== "pending" && f.scan !== "infected";
 export const INTEGRITY_NOTICE =
   "This draft is a starting point. Edit it so it is truly yours: it must reflect your own experience, and anything in [brackets] needs your real details. Uniplanr never invents achievements, grades or references.";
 
 export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
   const now = deps.now ?? (() => new Date().toISOString());
   const newId = deps.newId ?? ((p: string) => `${p}_${randomUUID()}`);
-  const cfg = { maxUploadBytes: 50 * TEN_MB, maxInlineUploadBytes: TEN_MB, retentionDays: 30, signedUrlTtlSeconds: 300, ...deps.config };
+  const cfg = { maxUploadBytes: 5 * TEN_MB, maxInlineUploadBytes: TEN_MB, retentionDays: 30, signedUrlTtlSeconds: 300, ...deps.config };
   const repo = deps.repo;
   /** Maps gateway errors (WS-N GatewayError codes) to app errors; everything else propagates unchanged. */
   const ai: DocumentsDeps["ai"] = {
@@ -203,7 +207,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
         reqs = r.documents.filter((d) => !(d.type === "scholarship_essay" && r.essayPrompts.length)).map((d) => ({ type: d.type, required: d.required, wordLimit: d.wordLimit, pageLimit: d.pageLimit }));
         for (const p of r.essayPrompts) reqs.push({ type: "scholarship_essay", required: true, wordLimit: p.wordLimit, promptId: p.id });
       }
-      const projects = await repo.listProjects(userId); const files = await repo.listFiles(userId);
+      const projects = await repo.listProjects(userId); const files = (await repo.listFiles(userId)).filter(usable);
       const folder = (await repo.listFolders(userId)).find((f) => f.target && targetKey(f.target) === targetKey(target));
       return reqs.map((r): ChecklistItem => {
         const p = projects.find((x) => targetKey(x.project.target) === targetKey(target) && x.project.docType === r.type && (r.promptId === undefined || x.meta.promptId === r.promptId));
@@ -380,8 +384,16 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
     // ───────── store
     async uploadFile(userId, input) { return storeUpload(userId, input); },
     async createDirectUpload(userId, input) {
-      if (input.sizeBytes > cfg.maxUploadBytes) throw new AppError("validation_failed", "File is too large.");
+      // Asked of the storage adapter, not guessed from the URL: the in-memory store has no address a browser could upload to.
+      if (!deps.storage.supportsDirectUpload) throw new AppError("provider_unavailable", "Large files can't be uploaded yet: file storage isn't set up for direct uploads on this site. Compress the file or export a smaller PDF, then try again.");
+      if (!Number.isInteger(input.sizeBytes) || input.sizeBytes <= 0) throw new AppError("validation_failed", "Choose a file to upload.");
+      if (input.sizeBytes > cfg.maxUploadBytes) throw new AppError("validation_failed", `That file is over ${mb(cfg.maxUploadBytes)} MB. Compress it or export a smaller PDF, then try again.`);
+      if (!Object.values(MIME_BY_KIND).includes(input.mime)) throw new AppError("validation_failed", "Unsupported file type. Upload a PDF, DOCX, PNG or JPEG.");
       assertUploadable(input.docType);
+      // Abandoned attempts by this user (the daily purge does the same for everyone).
+      for (const old of await repo.listFiles(userId, { includeDeleted: true })) {
+        if (old.scan === "pending" && Date.parse(old.createdAt) <= Date.parse(now()) - STALE_PENDING_MS) await dropFile(old);
+      }
       const id = newId("file");
       const folder = input.target ? await ensureFolder(userId, input.target) : null;
       const f: StoredFile = {
@@ -395,14 +407,24 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
     async completeDirectUpload(userId, fileId) {
       const f = await ownFile(userId, fileId);
       if (f.scan !== "pending") return f;
+      const tooLarge = async () => { await dropFile(f); return new AppError("validation_failed", `That file is over ${mb(cfg.maxUploadBytes)} MB and was not saved.`); };
+      // Size first, from storage metadata where the adapter has it, so an oversized object is never pulled into memory.
+      const stored = await deps.storage.sizeOf?.(f.storageKey);
+      if (stored != null && stored > cfg.maxUploadBytes) throw await tooLarge();
       const bytes = await deps.storage.get(f.storageKey);
       if (!bytes) throw new AppError("validation_failed", "The upload did not arrive. Please try again.");
-      if (bytes.length > cfg.maxUploadBytes) { await deps.storage.delete(f.storageKey); await repo.hardDeleteFile(f.id); throw new AppError("validation_failed", "File is too large."); }
-      return finishUpload(f, bytes);
+      if (bytes.length > cfg.maxUploadBytes) throw await tooLarge();
+      // The plan step to mark comes from the folder chosen when the upload was created (server-side record), never from the browser.
+      const target = f.folderId ? (await repo.listFolders(userId)).find((x) => x.id === f.folderId)?.target ?? undefined : undefined;
+      return finishUpload(f, bytes, target);
     },
-    async listFiles(userId, filter) { return (await repo.listFiles(userId)).filter((f) => !filter?.folderId || f.folderId === filter.folderId); },
+    async abandonDirectUpload(userId, fileId) {
+      const f = await repo.getFile(fileId);
+      if (f && f.userId === userId && f.scan === "pending") await dropFile(f);
+    },
+    async listFiles(userId, filter) { return (await repo.listFiles(userId)).filter((f) => usable(f) && (!filter?.folderId || f.folderId === filter.folderId)); },
     async listFolders(userId) {
-      const files = await repo.listFiles(userId); const projects = await repo.listProjects(userId);
+      const files = (await repo.listFiles(userId)).filter(usable); const projects = await repo.listProjects(userId);
       return (await repo.listFolders(userId)).map((f) => ({ ...f, count: files.filter((x) => x.folderId === f.id).length + projects.filter((p) => p.meta.folderId === f.id).length }));
     },
     async downloadUrl(userId, fileId) {
@@ -442,6 +464,11 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
         if (!(await repo.getFile(f.id))) continue;
         await deps.storage.delete(f.storageKey); await repo.hardDeleteFile(f.id); files++;
       }
+      // Direct uploads that were started and never completed: remove the record and whatever reached storage.
+      for (const f of await repo.listStalePending(new Date(Date.parse(now()) - STALE_PENDING_MS).toISOString())) {
+        if (!(await repo.getFile(f.id))) continue;
+        await dropFile(f); files++;
+      }
       return { projects, files };
     },
     async deleteAllForUser(userId) {
@@ -456,7 +483,8 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       const e = await deps.billing.getEntitlements(userId);
       if (!e.features.documentReview) throw new AppError("entitlement_required", "Document review by an advisor is part of Premium.", { upgrade: { feature: "document_review", requiredPlan: "premium", message: "Premium includes advisor document review." } });
       if (!(await deps.advisors.isAssigned(userId, advisorId))) throw new AppError("forbidden", "You can only share with your assigned advisor.");
-      if (subject.projectId) await own(userId, subject.projectId); else await ownFile(userId, subject.fileId!);
+      if (subject.projectId) await own(userId, subject.projectId);
+      else if (!usable(await ownFile(userId, subject.fileId!))) throw new AppError("not_found", "File not found");
       const existing = (await repo.listGrants({ ownerId: userId })).find((g) => g.advisorId === advisorId && !g.revokedAt && g.projectId === (subject.projectId ?? null) && g.fileId === (subject.fileId ?? null));
       if (existing) return existing;
       const g: ShareGrant = { id: newId("grant"), ownerId: userId, advisorId, projectId: subject.projectId ?? null, fileId: subject.fileId ?? null, grantedAt: now(), revokedAt: null };
@@ -476,7 +504,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
       const out = [];
       for (const g of (await repo.listGrants({ advisorId })).filter((x) => !x.revokedAt)) {
         if (g.projectId) { const r = await repo.getProject(g.projectId); if (r && !r.meta.deletedAt) out.push({ grant: g, title: r.project.docType, docType: r.project.docType, review: r.meta.review }); }
-        else if (g.fileId) { const f = await repo.getFile(g.fileId); if (f && !f.deletedAt) out.push({ grant: g, title: f.name, docType: f.docType, review: f.review }); }
+        else if (g.fileId) { const f = await repo.getFile(g.fileId); if (f && !f.deletedAt && usable(f)) out.push({ grant: g, title: f.name, docType: f.docType, review: f.review }); }
       }
       return out;
     },
@@ -488,6 +516,7 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
         return { title: r.project.docType, body: v?.body ?? "", versionId: v?.id ?? null, fileUrl: null, review: r.meta.review };
       }
       const f = (await repo.getFile(g.fileId!))!;
+      if (!usable(f)) throw new AppError("forbidden", "This file has not passed the security scan.");
       return { title: f.name, body: f.extractedText ?? "", versionId: null, fileUrl: await deps.storage.signedDownloadUrl(f.storageKey, { ttlSeconds: 300, filename: f.name }), review: f.review };
     },
     async advisorSetReview(advisorId, grantId, state, reason) {
@@ -550,11 +579,13 @@ export function createDocumentsService(deps: DocumentsDeps): DocumentsApi {
     if (!g || g.revokedAt) throw new AppError("forbidden", "No active access grant for this document.");
     return g;
   }
+  const mb = (bytes: number) => Math.floor(bytes / (1024 * 1024));
+  async function dropFile(f: StoredFile) { await deps.storage.delete(f.storageKey); await repo.hardDeleteFile(f.id); }
   const safeName = (n: string) => n.replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 120) || "document";
   function assertUploadable(docType: string) { if (!getDocumentType(docType)?.uploadable) throw new AppError("validation_failed", `Uploads of type ${docType} are not accepted.`); }
   async function storeUpload(userId: string, input: UploadInput): Promise<StoredFile> {
     assertUploadable(input.docType);
-    if (input.bytes.length > cfg.maxInlineUploadBytes) throw new AppError("validation_failed", "Files over 10 MB must use a direct upload.");
+    if (input.bytes.length > cfg.maxInlineUploadBytes) throw new AppError("validation_failed", `Files over ${mb(cfg.maxInlineUploadBytes)} MB must use a direct upload.`);
     const id = newId("file");
     const folder = input.target ? await ensureFolder(userId, input.target) : null;
     const kind = sniff(input.bytes);

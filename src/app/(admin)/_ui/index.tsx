@@ -40,7 +40,15 @@ export const statusTone = (s: string): keyof typeof TONES => (["active", "paid",
 
 /** One focus style for the admin area: a dark outline with a gap, only for keyboard focus. (The yellow ring used before was too faint on white.) */
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
-const inputCls = `w-full rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm focus-visible:border-ink ${focusRing}`;
+/** The one input style. Exported for pages that write their own <input>, <select> or <textarea> (inside `Labeled`, or with an aria-label). */
+export const inputCls = `w-full rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm focus-visible:border-ink ${focusRing}`;
+/** Button looks for a <Link> or a SubmitButton: `btn` is the quiet one, `btnPrimary` the main action. */
+export const btn = `inline-flex items-center rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm font-medium hover:bg-black/5 ${focusRing}`;
+export const btnPrimary = `inline-flex items-center rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-white hover:bg-ink-soft ${focusRing}`;
+/** A label around any control passed as children (a select with its own options, a textarea, a checkbox). The control sits inside the <label>, so it is tied to it. Use `Field` when a plain input is enough. */
+export function Labeled({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (<label className="block text-sm"><span className="mb-1 block font-medium">{label}</span>{children}{hint && <span className="mt-0.5 block text-xs text-muted">{hint}</span>}</label>);
+}
 export function Field({ label, name, type = "text", defaultValue, required, help, placeholder, min, max, minLength, inputMode }: { label: string; name: string; type?: string; defaultValue?: string | number; required?: boolean; help?: string; placeholder?: string; min?: number; max?: number; minLength?: number; inputMode?: "decimal" | "numeric" | "text" }) {
   return (<label className="block text-sm"><span className="mb-1 block font-medium">{label}</span><input className={inputCls} name={name} type={type} defaultValue={defaultValue} required={required} placeholder={placeholder} min={min} max={max} minLength={minLength} inputMode={inputMode} autoComplete="off" />{help && <span className="mt-0.5 block text-xs text-muted">{help}</span>}</label>);
 }
@@ -56,7 +64,7 @@ export const Hidden = ({ name, value }: { name: string; value: string | number }
 export const Submit = ({ children, danger }: { children: ReactNode; danger?: boolean }) => (
   <SubmitButton className={`rounded-lg px-3 py-1.5 text-sm font-medium ${focusRing} ${danger ? "bg-red-600 text-white hover:bg-red-700" : "bg-ink text-white hover:bg-ink-soft"}`}>{children}</SubmitButton>
 );
-export const LinkButton = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className={`rounded-lg border border-black/15 bg-white px-3 py-1.5 text-sm font-medium hover:bg-black/5 ${focusRing}`}>{children}</Link>;
+export const LinkButton = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className={btn}>{children}</Link>;
 /** Collapsible action form: keeps tables tidy and makes the action a deliberate click. */
 export function ActionForm({ title, action, children, danger, button }: { title: string; action: (prev: FormState, fd: FormData) => Promise<FormState>; children: ReactNode; danger?: boolean; button?: string }) {
   return (

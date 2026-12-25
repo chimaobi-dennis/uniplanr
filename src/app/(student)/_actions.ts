@@ -8,7 +8,7 @@ import { failAction } from "./_lib/action-errors";
 import { loadStudent, requireStudent, applyOverlay } from "./_lib/context";
 import { programsOverride } from "./_lib/store";
 import { acceptOffer, isSelectionLocked, moveProgram, recordOutcome, type Outcome } from "./_lib/decisions";
-import { collectWrites, eventInstant, validateAnswers } from "./_lib/forms";
+import { collectWrites, eventInstant, mergeDegreePatch, validateAnswers } from "./_lib/forms";
 import { matchImpact, type MatchImpact } from "./_lib/impact";
 import { revokeAccess, shareAccess, studentVault } from "./_lib/portal-access";
 import { REMINDER_TYPES, isE164, normalizePhone, sanitizeMatrix, smsState, validateQuietHours, type ChannelMatrix } from "./_lib/settings";
@@ -48,7 +48,11 @@ export async function submitFormAction(guideId: string, stepId: string, blockId:
     const v = validateAnswers(block.fields, raw);
     if (!v.ok) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: v.errors };
     const writes = collectWrites(block.fields, v.values);
-    if (Object.keys(writes.profilePatch).length) await (await apis()).accounts.updateProfile(actor, writes.profilePatch as ProfilePatch);
+    if (Object.keys(writes.profilePatch).length) {
+      const accounts = (await apis()).accounts;
+      const patch = mergeDegreePatch(writes.profilePatch as ProfilePatch, await accounts.getProfile(actor));
+      if (Object.keys(patch).length) await accounts.updateProfile(actor, patch);
+    }
     const tz = g.timeZone;
     for (const e of writes.events) {
       const startsAt = eventInstant(e.date, e.time, tz);

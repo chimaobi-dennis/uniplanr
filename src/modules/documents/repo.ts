@@ -48,6 +48,8 @@ export interface DocumentsRepo {
   listFiles(userId: string, opts?: { includeDeleted?: boolean }): Promise<StoredFile[]>;
   /** Soft-deleted projects/files with deletedAt <= cutoff (ISO). Used by the purge job. */
   listSoftDeleted(cutoffIso: string): Promise<{ projects: ProjectRecord[]; files: StoredFile[] }>;
+  /** Files of any user still waiting for a direct upload (scan "pending") and created at or before cutoff (ISO). Used by the purge job. */
+  listStalePending(cutoffIso: string): Promise<StoredFile[]>;
   hardDeleteFile(id: string): Promise<void>;
   hardDeleteProject(id: string): Promise<void>;
   saveGrant(g: ShareGrant): Promise<void>;
@@ -105,6 +107,7 @@ export function createMemoryRepo(): DocumentsRepo {
         files: [...files.values()].filter((f) => f.deletedAt && f.deletedAt <= c).map(clone),
       };
     },
+    async listStalePending(c) { return [...files.values()].filter((f) => f.scan === "pending" && Date.parse(f.createdAt) <= Date.parse(c)).map(clone); },
     async hardDeleteFile(id) { files.delete(id); for (const [k, g] of grants) if (g.fileId === id) grants.delete(k); },
     async hardDeleteProject(id) {
       projects.delete(id);

@@ -495,6 +495,8 @@ model User {
   studentActivity      StudentActivity[]     @relation("StudentActivityUser")
   reminderChannelPrefs ReminderChannelPref[] @relation("ReminderChannelPrefUser")
   portalShareEvents    PortalShareEvent[]    @relation("PortalShareEventUser")
+  staffNotesAbout      StaffNote[]           @relation("StaffNoteSubject")
+  staffNotesWritten    StaffNote[]           @relation("StaffNoteAuthor")
 
   @@index([status])
   @@index([lastActiveAt])
@@ -2077,6 +2079,25 @@ model PortalAccess {
   @@index([advisorId])
   @@index([expiresAt])
   @@map("portal_access")
+}
+
+/// Internal staff notes about a user: an advisor's plan notes and support notes on the user page. Never shown to the student.
+/// The audit log records that a note was added (its id only), not its text.
+model StaffNote {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  subjectUserId String    @map("subject_user_id") @db.Uuid
+  authorId      String?   @map("author_id") @db.Uuid
+  authorRef     String?   @map("author_ref") /// author that is not a user row (system jobs, "owner-env"); null when authorId is set
+  kind          String /// plan | user
+  body          String
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz
+  subject       User      @relation("StaffNoteSubject", fields: [subjectUserId], references: [id], onDelete: Cascade)
+  author        User?     @relation("StaffNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([subjectUserId, kind, createdAt])
+  @@map("staff_note")
 }
 
 // ═════════════════════════ Audit, settings ═════════════════════════

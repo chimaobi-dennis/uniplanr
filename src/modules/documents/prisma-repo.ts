@@ -146,6 +146,9 @@ export function createPrismaRepo(db: PrismaClient): DocumentsRepo {
       const [p, f] = await Promise.all([db.documentProject.findMany({ where: { deletedAt: { lte: cutoff } } }), db.documentFile.findMany({ where: { deletedAt: { lte: cutoff } } })]);
       return { projects: await Promise.all(p.map(toProject)), files: await Promise.all(f.map(toFile)) };
     },
+    async listStalePending(cutoffIso) {
+      return Promise.all((await db.documentFile.findMany({ where: { scanStatus: "pending", createdAt: { lte: new Date(cutoffIso) } } })).map(toFile));
+    },
     async hardDeleteFile(id) { await db.shareGrant.deleteMany({ where: { fileId: id } }); await db.documentFile.deleteMany({ where: { id } }); },
     async hardDeleteProject(id) {
       // explicit (not relying on ON DELETE CASCADE) so purge is correct on any engine configuration

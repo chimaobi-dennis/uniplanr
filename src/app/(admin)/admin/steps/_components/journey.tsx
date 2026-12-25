@@ -2,9 +2,9 @@ import { Form } from "@/components/ui/form";
 import Link from "next/link";
 import type { StepTemplate } from "@/contracts";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { Badge, btn, input } from "../../catalog/_components/ui";
 import { overrideStep } from "../actions";
 import { LEVEL_LABEL, scopeRefOf, type MapRow, type ScopeSel } from "../_lib/scope";
+import { Badge, btn, inputCls } from "../../../_ui";
 
 export const countryName = (c: string) => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(c) ?? c; } catch { return c; } };
 
@@ -28,11 +28,11 @@ export function ScopeFields({ sel, back }: { sel: ScopeSel; back: string }) {
   );
 }
 
-const ORIGIN: Record<MapRow["origin"], { label: (r: MapRow, names: Record<string, string>) => string; tone: "neutral" | "good" | "warn" | "bad" }> = {
-  inherited: { label: (r, n) => `Inherited from ${r.from === "global" ? "Global" : `${LEVEL_LABEL[r.from]}${scopeRefOf(r.template.scope) ? `: ${n[scopeRefOf(r.template.scope)!] ?? scopeRefOf(r.template.scope)}` : ""}`}`, tone: "neutral" },
-  added: { label: () => "Added here", tone: "good" },
-  overridden: { label: () => "Overridden here", tone: "warn" },
-  hidden: { label: (r) => (r.from === "global" ? "Hidden" : "Hidden here"), tone: "bad" },
+const ORIGIN: Record<MapRow["origin"], { label: (r: MapRow, names: Record<string, string>) => string; tone: "gray" | "green" | "amber" | "red" }> = {
+  inherited: { label: (r, n) => `Inherited from ${r.from === "global" ? "Global" : `${LEVEL_LABEL[r.from]}${scopeRefOf(r.template.scope) ? `: ${n[scopeRefOf(r.template.scope)!] ?? scopeRefOf(r.template.scope)}` : ""}`}`, tone: "gray" },
+  added: { label: () => "Added here", tone: "green" },
+  overridden: { label: () => "Overridden here", tone: "amber" },
+  hidden: { label: (r) => (r.from === "global" ? "Hidden" : "Hidden here"), tone: "red" },
 };
 
 export function JourneyRows({ rows, sel, back, names, canEdit }: { rows: MapRow[]; sel: ScopeSel; back: string; names: Record<string, string>; canEdit: boolean }) {
@@ -43,14 +43,14 @@ export function JourneyRows({ rows, sel, back, names, canEdit }: { rows: MapRow[
         const t: StepTemplate = r.template;
         const readOnly = r.origin === "inherited" && sel.level !== "global";
         return (
-          <li key={r.key} className="flex flex-wrap items-center gap-2 rounded border border-neutral-200 bg-white px-3 py-2 text-sm">
-            <span className="w-6 text-neutral-500">{n + 1}</span>
+          <li key={r.key} className="flex flex-wrap items-center gap-2 rounded border border-black/10 bg-white px-3 py-2 text-sm">
+            <span className="w-6 text-muted">{n + 1}</span>
             <span className="min-w-48 flex-1">
               <Link className={`underline ${r.origin === "hidden" ? "line-through" : ""}`} href={`/admin/steps/${t.id}`}>{t.title}</Link>
-              <span className="ml-2 text-xs text-neutral-500">{t.stepType} · v{t.version}</span>
+              <span className="ml-2 text-xs text-muted">{t.stepType} · v{t.version}</span>
             </span>
             <Badge tone={o.tone}>{o.label(r, names)}</Badge>
-            {r.pending && <Badge tone="warn">draft: students do not see it yet</Badge>}
+            {r.pending && <Badge tone="amber">draft: students do not see it yet</Badge>}
             {canEdit && readOnly && (
               <>
                 <Form action={overrideStep}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="mode" value="override" /><ScopeFields sel={sel} back={back} /><SubmitButton className={btn}>Override</SubmitButton></Form>
@@ -65,4 +65,4 @@ export function JourneyRows({ rows, sel, back, names, canEdit }: { rows: MapRow[
   );
 }
 
-export const selectCls = `${input} max-w-xs`;
+export const selectCls = `${inputCls} max-w-xs`;

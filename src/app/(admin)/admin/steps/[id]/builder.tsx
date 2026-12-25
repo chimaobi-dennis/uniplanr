@@ -4,8 +4,8 @@ import { ContentBlockTypes, type ContentBlock, type ContentBlockType, type StepT
 import { improveTemplate, previewImpact, saveTemplateJson, simulateTrack } from "../actions";
 import { moveBlock, newBlock, removeBlock } from "../../catalog/_lib/steps";
 
-const inp = "w-full rounded border border-neutral-300 px-2 py-1 text-sm";
-const btn = "rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-50";
+const inp = "w-full rounded border border-black/15 px-2 py-1 text-sm";
+const btn = "rounded border border-black/15 bg-white px-3 py-1.5 text-sm hover:bg-black/5";
 
 export function Builder({ initial, tracks, siblingKeys }: { initial: StepTemplate; tracks: { key: string; name: string }[]; siblingKeys: string[] }) {
   const [t, setT] = useState<StepTemplate>(initial);
@@ -21,7 +21,7 @@ export function Builder({ initial, tracks, siblingKeys }: { initial: StepTemplat
   return (
     <div className="grid grid-cols-[2fr_1fr] gap-4">
       <div>
-        <section className="mb-4 rounded border border-neutral-200 p-3">
+        <section className="mb-4 rounded border border-black/10 p-3">
           <div className="grid grid-cols-3 gap-2">
             <label className="text-sm">Title<input className={inp} value={t.title} onChange={(e) => set("title", e.target.value)} /></label>
             <label className="text-sm">Track<select className={inp} value={t.trackKey} onChange={(e) => set("trackKey", e.target.value)}>{tracks.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</select></label>
@@ -46,7 +46,7 @@ export function Builder({ initial, tracks, siblingKeys }: { initial: StepTemplat
         <h2 className="mb-2 text-sm font-semibold">Content blocks (drag to reorder)</h2>
         <ol className="space-y-2">
           {t.blocks.map((b, i) => (
-            <li key={b.id} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag !== null) setBlocks(moveBlock(t.blocks, drag, i)); setDrag(null); }} className="rounded border border-neutral-300 bg-white p-2">
+            <li key={b.id} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag !== null) setBlocks(moveBlock(t.blocks, drag, i)); setDrag(null); }} className="rounded border border-black/15 bg-white p-2">
               <div className="mb-1 flex items-center justify-between text-xs">
                 <span className="cursor-grab font-medium" aria-label="Drag handle">⠿ {b.type}</span>
                 <span className="space-x-1">
@@ -65,16 +65,16 @@ export function Builder({ initial, tracks, siblingKeys }: { initial: StepTemplat
       </div>
 
       <aside className="space-y-3">
-        <div className="rounded border border-neutral-200 p-3">
+        <div className="rounded border border-black/10 p-3">
           <button type="button" className={`${btn} mr-2`} disabled={pending} onClick={() => run("Save draft", () => saveTemplateJson(JSON.stringify(t)))}>Save draft</button>
           <button type="button" className={btn} disabled={pending} onClick={() => run("Impact", () => previewImpact(t.id))}>Preview affected plans</button>
           <div className="mt-2 flex gap-2">
             <button type="button" className={btn} disabled={pending} onClick={() => run("Student preview", () => simulateTrack({ trackKey: t.trackKey, tier: "free" }))}>Student view</button>
             <button type="button" className={btn} disabled={pending} onClick={() => run("AI check", () => improveTemplate(t.id))}>AI improve/check</button>
           </div>
-          <p role="status" className="mt-2 text-xs text-neutral-700">{msg}</p>
+          <p role="status" className="mt-2 text-xs text-ink-soft">{msg}</p>
         </div>
-        {out && <pre className="max-h-96 overflow-auto rounded bg-neutral-50 p-2 text-xs">{out}</pre>}
+        {out && <pre className="max-h-96 overflow-auto rounded bg-black/[0.03] p-2 text-xs">{out}</pre>}
       </aside>
     </div>
   );

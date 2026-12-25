@@ -85,8 +85,13 @@ export class FakeBilling {
 
 export class MemoryStorage implements ObjectStorage {
   objects = new Map<string, Uint8Array>();
+  /** Off by default: the upload URL below is a placeholder no browser can use. Tests that exercise the direct flow switch it on. */
+  supportsDirectUpload = false;
+  async sizeOf(k: string) { return this.objects.get(k)?.length ?? null; }
   async put(k: string, b: Uint8Array) { this.objects.set(k, b); }
-  async get(k: string) { return this.objects.get(k) ?? null; }
+  /** How many times bytes were read back (tests assert an oversized object is dropped unread). */
+  gets = 0;
+  async get(k: string) { this.gets++; return this.objects.get(k) ?? null; }
   async delete(k: string) { this.objects.delete(k); }
   async signedDownloadUrl(k: string, o: { ttlSeconds: number; filename: string }) { return `https://storage.test/${encodeURIComponent(k)}?ttl=${o.ttlSeconds}&name=${encodeURIComponent(o.filename)}`; }
   async signedUploadUrl(k: string, o: { ttlSeconds: number; maxBytes: number }) { return `https://storage.test/upload/${encodeURIComponent(k)}?ttl=${o.ttlSeconds}&max=${o.maxBytes}`; }

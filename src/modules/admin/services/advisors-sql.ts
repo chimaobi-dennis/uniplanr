@@ -1,5 +1,5 @@
 /**
- * The advisor workspace on the real database: `advisor_assignment` (with the milestone), `thread` and `thread_message`, `portal_access`, plan notes in the audit log.
+ * The advisor workspace on the real database: `advisor_assignment` (with the milestone), `thread` and `thread_message`, `portal_access`, plan notes in `staff_note`.
  * Document review goes through the documents module's advisor API (that is where review state lives); with no documents port it says so instead of showing fixtures.
  * Reading a shared portal login needs the vault: without one the reveal is refused, never faked.
  */
@@ -125,13 +125,15 @@ export function createSqlAdvisorOverrides(db: SqlTx, users: () => UsersPort, ext
 
     async planNotes(studentId: string): Promise<T.Note[]> {
       if (!UUID.test(studentId)) return [];
-      const rows = await q("SELECT id::text, target_id, COALESCE(actor_ref, actor_id::text) AS author, after, created_at FROM audit_log WHERE action = 'advisors.plan_note.add' AND target_id = $1 ORDER BY id DESC LIMIT 100", studentId);
-      return rows.map((r) => ({ id: String(r.id), userId: String(r.target_id), authorId: String(r.author ?? ""), body: String((r.after as { body?: string } | null)?.body ?? ""), at: iso(r.created_at), internal: true }));
+      const rows = await q(`SELECT id::text, subject_user_id::text AS user_id, COALESCE(author_id::text, author_ref, '') AS author, body, ${STAFF_NOTE_AT} FROM staff_note
+        WHERE subject_user_id = $1::uuid AND kind = 'plan' AND deleted_at IS NULL ORDER BY staff_note.created_at DESC, id DESC LIMIT 500`, studentId);
+      return rows.map((r) => ({ id: String(r.id), userId: String(r.user_id), authorId: String(r.author), body: String(r.body), at: iso(r.created_at), internal: true }));
     },
     async addPlanNote(ctx: AdminContext, input: { studentId: string; body: string }): Promise<T.Note> {
       await users().get(asUuid(input.studentId, "Student"));
-      await ctx.write("advisors.plan_note.add", { type: "student", id: input.studentId }, { after: { body: input.body } });
-      return { id: "", userId: input.studentId, authorId: ctx.actor.userId, body: input.body, at: ctx.at, internal: true };
+      const n = await insertStaffNote(db, { subjectUserId: input.studentId, kind: "plan", authorId: ctx.actor.userId, body: input.body });
+      await ctx.write("advisors.plan_note.add", { type: "student", id: input.studentId }, { after: { noteId: n.id } }); // the id only: the text lives in staff_note
+      return { id: n.id, userId: input.studentId, authorId: ctx.actor.userId, body: input.body, at: n.at, internal: true };
     },
     async setMilestone(ctx: AdminContext, input: { studentId: string; milestone: T.Assignment["milestone"] }) {
       const [before] = await q<{ milestone: string }>("SELECT milestone FROM advisor_assignment WHERE student_id = $1::uuid AND status = 'active' AND ended_at IS NULL LIMIT 1", asUuid(input.studentId, "Student"));
@@ -159,4 +161,20 @@ export function createSqlAdvisorOverrides(db: SqlTx, users: () => UsersPort, ext
     },
   };
   return svc;
+}
+
+/** Read as UTC text so the time does not depend on the driver's or the session's time zone (same as the audit store). */
+export const STAFF_NOTE_AT = `to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at`;
+
+/**
+ * One staff note about a user, in `staff_note`. The author is linked when it is a user row; any other actor ("owner-env", a job)
+ * is kept as text. Shared by the advisor workspace (kind `plan`) and the Users console (kind `user`).
+ */
+export async function insertStaffNote(db: Pick<SqlTx, "$queryRawUnsafe">, n: { subjectUserId: string; kind: "plan" | "user"; authorId: string; body: string }): Promise<{ id: string; at: string }> {
+  const [row] = await db.$queryRawUnsafe<{ id: string; created_at: unknown }[]>(
+    `WITH a AS (SELECT (SELECT id FROM app_user WHERE id = $3::uuid) AS id)
+     INSERT INTO staff_note (id, subject_user_id, author_id, author_ref, kind, body)
+     SELECT gen_random_uuid(), $1::uuid, a.id, CASE WHEN a.id IS NULL THEN $4::text END, $2, $5 FROM a RETURNING id::text, ${STAFF_NOTE_AT}`,
+    n.subjectUserId, n.kind, UUID.test(n.authorId) ? n.authorId : null, n.authorId, n.body);
+  return { id: row!.id, at: iso(row!.created_at) };
 }

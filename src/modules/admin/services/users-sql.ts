@@ -1,6 +1,6 @@
 /**
  * The admin Users console on the real database: `app_user` rows with uuid ids, roles from `user_role`, plan from the active subscription,
- * orders from `payment_order`, grants from `entitlement_grant`. Replaces the demo-fixture methods when a database is configured.
+ * orders from `payment_order`, grants from `entitlement_grant`, notes from `staff_note`. Replaces the demo-fixture methods when a database is configured.
  * Things with no table yet (GDPR queue, merge, campaign sends) say so instead of showing fixtures.
  */
 import { AppError, type PlanKey, type Role } from "@/contracts";
@@ -11,6 +11,7 @@ import type * as T from "../types";
 import type { ExternalPorts } from "../ports";
 import type { SqlTx } from "../sql-audit";
 import { EXPORT_COLUMNS } from "./users";
+import { insertStaffNote, STAFF_NOTE_AT } from "./advisors-sql";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PII_COLS = new Set(["email", "phone", "name"]);
@@ -88,7 +89,7 @@ export function createSqlUserOverrides(db: SqlTx, ext: () => ExternalPorts = () 
       reason: String(x.reason ?? ""), by: String(x.by), at: iso(x.created_at), ...(x.revoked ? { revokedAt: iso(x.expires_at) } : {}) }));
     return toUser(rows[0], grants);
   }
-  const note = (r: R): T.Note => ({ id: String(r.id), userId: String(r.target_id), authorId: String(r.actor_ref ?? r.actor_id ?? ""), body: String((r.after as { body?: string } | null)?.body ?? ""), at: iso(r.created_at), internal: true });
+  const note = (r: R): T.Note => ({ id: String(r.id), userId: String(r.user_id), authorId: String(r.author ?? ""), body: String(r.body), at: iso(r.created_at), internal: true });
   const exportRows = async (f: T.UserFilter) => { const w = whereOf(f); return (await q(`${BASE} SELECT * FROM x ${w.sql} ORDER BY last_active_at DESC LIMIT 20000`, ...w.v)).map((r) => toUser(r)); };
   const row = (u: T.AdminUser, col: string): Cell => (col === "role" ? u.roles.join("|") : col === "phone" ? u.phone ?? "" : (u as unknown as Record<string, Cell>)[col]);
 
@@ -98,7 +99,7 @@ export function createSqlUserOverrides(db: SqlTx, ext: () => ExternalPorts = () 
     async detail(id: string) {
       const user = await find(id);
       const [notes, orders, asg, imps] = await Promise.all([
-        q("SELECT id::text, target_id, actor_ref, actor_id::text, after, created_at FROM audit_log WHERE action = 'users.note.add' AND target_id = $1 ORDER BY id DESC LIMIT 100", id),
+        q(`SELECT id::text, subject_user_id::text AS user_id, COALESCE(author_id::text, author_ref, '') AS author, body, ${STAFF_NOTE_AT} FROM staff_note WHERE subject_user_id = $1::uuid AND kind = 'user' AND deleted_at IS NULL ORDER BY staff_note.created_at DESC, id DESC LIMIT 500`, id),
         q(`SELECT o.id::text, o.user_id::text, u.email, COALESCE(p.key, 'free') AS plan, COALESCE(o.provider::text, '') AS provider, o.status::text, o.amount_minor, o.currency, o.refunded_minor, o.created_at, COALESCE(o.provider_ref, '') AS provider_ref
            FROM payment_order o JOIN app_user u ON u.id = o.user_id LEFT JOIN plan p ON p.id = o.plan_id WHERE o.user_id = $1::uuid ORDER BY o.created_at DESC LIMIT 50`, id),
         q("SELECT advisor_id::text, student_id::text, started_at FROM advisor_assignment WHERE student_id = $1::uuid AND status = 'active' AND ended_at IS NULL LIMIT 1", id),
@@ -167,8 +168,9 @@ export function createSqlUserOverrides(db: SqlTx, ext: () => ExternalPorts = () 
     },
     async addNote(ctx: AdminContext, input: { userId: string; body: string }): Promise<T.Note> {
       const u = await find(input.userId);
-      await ctx.write("users.note.add", { type: "user", id: u.id }, { after: { body: input.body } });
-      return { id: "", userId: u.id, authorId: ctx.actor.userId, body: input.body, at: ctx.at, internal: true };
+      const n = await insertStaffNote(db, { subjectUserId: u.id, kind: "user", authorId: ctx.actor.userId, body: input.body });
+      await ctx.write("users.note.add", { type: "user", id: u.id }, { after: { noteId: n.id } }); // the id only: the text lives in staff_note
+      return { id: n.id, userId: u.id, authorId: ctx.actor.userId, body: input.body, at: n.at, internal: true };
     },
     async merge(): Promise<void> { throw new AppError("conflict", "Merging accounts is not available yet on the live database. Ask engineering to run it as a reviewed migration."); },
     async invite(ctx: AdminContext, input: { email: string; name: string; roles?: Role[] }) {

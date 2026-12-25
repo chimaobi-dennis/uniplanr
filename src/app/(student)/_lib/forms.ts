@@ -90,3 +90,19 @@ export function eventInstant(date: string | undefined, time: string | undefined,
   const offset = asUtc - guess.getTime();
   return new Date(guess.getTime() - offset).toISOString();
 }
+
+/**
+ * A step may ask for one part of the highest degree (e.g. the country it is from). The profile stores the degree as one object that
+ * needs a level, and a patch replaces it whole, so the answer is merged into the degree on file. With no degree on file and no level
+ * in the answer there is nothing valid to save: the degree is left out of the patch (the plan still keeps the answer).
+ */
+export function mergeDegreePatch(patch: ProfilePatch, current: { academic?: { highestDegree?: Record<string, unknown> } } | null | undefined): ProfilePatch {
+  const academic = (patch as { academic?: Record<string, unknown> }).academic;
+  const part = academic?.highestDegree as Record<string, unknown> | undefined;
+  if (!academic || !part) return patch;
+  const merged = { ...(current?.academic?.highestDegree ?? {}), ...part };
+  const { highestDegree: _drop, ...rest } = academic; void _drop;
+  const nextAcademic = merged.level ? { ...rest, highestDegree: merged } : rest;
+  const { academic: _a, ...others } = patch as Record<string, unknown>; void _a;
+  return (Object.keys(nextAcademic).length ? { ...others, academic: nextAcademic } : others) as ProfilePatch;
+}

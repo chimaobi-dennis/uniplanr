@@ -45,7 +45,9 @@ describe("admin writes on the real tables", () => {
     await users.grant(ctx, { userId: sid, kind: "ai_budget", amount: 500000, reason: "compensation" });
     await users.setPlan(ctx, { userId: sid, plan: "pro", reason: "legacy student" });
     const d = await users.detail(sid);
-    expect(d.notes[0]!.body).toBe("called the student");
+    expect(d.notes).toMatchObject([{ userId: sid, authorId: OWNER, body: "called the student", internal: true }]);
+    // the note's text is in staff_note; the audit row names the note and nothing more
+    expect(await db.$queryRawUnsafe("SELECT after FROM audit_log WHERE action = 'users.note.add' AND target_id = $1", sid)).toEqual([{ after: { noteId: d.notes[0]!.id } }]);
     expect(d.grants.length).toBe(2);
     await users.revokeGrant(ctx, { userId: sid, grantId: d.grants[0]!.id, reason: "given in error" });
     expect((await users.detail(sid)).grants.some((g) => g.revokedAt)).toBe(true);
