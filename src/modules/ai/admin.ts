@@ -50,6 +50,16 @@ export interface AdminDeps {
 }
 
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
+/** Free-text answers: `{ contains, excludes }` word lists (case-insensitive). Null when `expected` is not that shape. */
+export function textScore(output: unknown, expected: unknown): number | null {
+  if (typeof output !== "string" || expected === null || typeof expected !== "object" || Array.isArray(expected)) return null;
+  const e = expected as { contains?: unknown; excludes?: unknown };
+  if (!Array.isArray(e.contains) && !Array.isArray(e.excludes)) return null;
+  const text = output.toLowerCase();
+  if (!text.trim()) return 0;
+  const has = (w: unknown) => typeof w === "string" && text.includes(w.toLowerCase());
+  return (Array.isArray(e.contains) ? e.contains.every(has) : true) && (Array.isArray(e.excludes) ? !e.excludes.some(has) : true) ? 1 : 0;
+}
 const subset = (out: unknown, exp: unknown): boolean => {
   if (exp === null || typeof exp !== "object") return out === exp;
   if (out === null || typeof out !== "object") return false;
@@ -197,7 +207,7 @@ export function createAiAdmin(deps: AdminDeps) {
       try {
         const r = await gateway.run(taskKey, c.input, {}, { forceModelId: modelId });
         cost += r.usage.costMicroUsd;
-        const s = handler.score ? handler.score(r.output as never, c.expected) : subset(r.output, c.expected) ? 1 : 0;
+        const s = handler.score ? handler.score(r.output as never, c.expected) : textScore(r.output, c.expected) ?? (subset(r.output, c.expected) ? 1 : 0);
         if (s >= 0.5) passed++;
       } catch { /* a failed call is a failed case */ }
       lat.push(now() - t0);

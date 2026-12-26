@@ -11,7 +11,8 @@ import { createAiReal } from "./real";
 import { createEnvAdapterResolver } from "./adapters/ai-sdk";
 import { createAdapterResolver } from "./credentials";
 import { createAiAdmin } from "./admin";
-import { jsonlGoldenSource, type GoldenSource } from "./admin";
+import type { GoldenSource } from "./admin";
+import { defaultGoldenSource } from "./golden";
 import { keyringFromEnv } from "@/lib/crypto";
 import type { GatewayDeps, BudgetPort } from "./gateway";
 import { InMemoryAiRegistry } from "./registry/memory";
@@ -102,7 +103,7 @@ async function ensureSeeded(repo: AiRegistryRepository) {
 }
 
 /** Admin console services bound to the live gateway (WS-J1 calls these after its RBAC check). */
-export function getAiAdmin(golden: GoldenSource = jsonlGoldenSource("evals/ai/dataset.jsonl")) {
+export function getAiAdmin(golden: GoldenSource = defaultGoldenSource()) {
   return createAiAdmin({
     gateway: getGateway(), golden, // The resolver the gateway runs with (stored keys read from the database at call time). Taken from process-wide state, not a module variable:
     // the admin bundle can hold its own copy of this module, where a module variable is empty and only env keys were seen ("no API key configured").
