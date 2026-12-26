@@ -68,6 +68,9 @@ export function createAiConfigRepo(db: SqlTx) {
       const rows = await q<{ id: string }>(`INSERT INTO ai_model (id, provider_id, model_id, display_name, status, input_price_micros, output_price_micros, capabilities, updated_at)
         VALUES (gen_random_uuid(), $1::uuid, $2, $3, 'disabled', $4, $5, $6::jsonb, now()) ON CONFLICT (provider_id, model_id) DO UPDATE SET display_name = EXCLUDED.display_name, input_price_micros = EXCLUDED.input_price_micros, output_price_micros = EXCLUDED.output_price_micros, capabilities = EXCLUDED.capabilities, updated_at = now() RETURNING id`,
         p[0].id, i.providerModelId, i.displayName, i.inMicro, i.outMicro, JSON.stringify({ tools: !!i.tools, structuredOutput: !!i.structuredOutput, vision: !!i.vision }));
+      // Registering an OpenRouter model is the owner approving its vendor: the gateway only routes to vendors on this list.
+      const vendor = i.providerModelId.includes("/") ? i.providerModelId.split("/")[0]! : "";
+      if (vendor) await db.$executeRawUnsafe("UPDATE ai_provider SET vendor_allow_list = array_append(COALESCE(vendor_allow_list, '{}'), $2), updated_at = now() WHERE id = $1::uuid AND key = 'openrouter' AND NOT ($2 = ANY(COALESCE(vendor_allow_list, '{}')))", p[0].id, vendor);
       return rows[0]!.id;
     },
     async setModelEnabled(id: string, enabled: boolean) {
@@ -86,7 +89,7 @@ export function createAiConfigRepo(db: SqlTx) {
     },
     async draftRoute(actor: string, i: { task: string; primaryModelId: string; fallbackModelIds: string[]; canaryPercent?: number; note?: string }) {
       return db.$transaction(async (tx) => {
-        await tx.$executeRawUnsafe("INSERT INTO ai_route (id, task_key) VALUES (gen_random_uuid(), $1) ON CONFLICT (task_key) DO NOTHING", i.task);
+        await tx.$executeRawUnsafe("INSERT INTO ai_route (id, task_key, updated_at) VALUES (gen_random_uuid(), $1, now()) ON CONFLICT (task_key) DO NOTHING", i.task);
         const r = (await tx.$queryRawUnsafe<{ id: string; v: number }[]>("SELECT r.id, COALESCE(MAX(v.version), 0) AS v FROM ai_route r LEFT JOIN ai_route_version v ON v.route_id = r.id WHERE r.task_key = $1 GROUP BY r.id", i.task))[0]!;
         const version = n(r.v) + 1;
         await tx.$executeRawUnsafe(`INSERT INTO ai_route_version (id, route_id, version, status, primary_model_id, fallback_model_ids, canary_percent, note, created_by)

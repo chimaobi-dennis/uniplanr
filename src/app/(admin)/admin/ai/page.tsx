@@ -62,6 +62,13 @@ export default async function AiPage({ searchParams }: { searchParams: SP }) {
           <Field label="Display name" name="displayName" required />
           <Field label="Input price (USD per million tokens)" name="inUsd" required inputMode="decimal" placeholder="e.g. 0.10" help="Type dollars as the vendor shows them: 0.10 means $0.10 per million tokens (stored as 100000 micro-USD)." />
           <Field label="Output price (USD per million tokens)" name="outUsd" required inputMode="decimal" placeholder="e.g. 0.50" help="Same: 0.50 means $0.50 per million tokens (stored as 500000 micro-USD)." />
+          <fieldset className="text-sm">
+            <legend className="font-medium">What the model can do</legend>
+            <p className="text-xs text-muted">A task only uses a model that has what it needs: the main chat needs tool calls. Register a model again with the same id to change these.</p>
+            <label className="mt-1 flex items-center gap-2"><input type="checkbox" name="tools" defaultChecked /> Tool calls</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="structuredOutput" defaultChecked /> Structured (JSON) output</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="vision" /> Reads images</label>
+          </fieldset>
           <ReasonField />
         </ActionForm></div>
       )}
